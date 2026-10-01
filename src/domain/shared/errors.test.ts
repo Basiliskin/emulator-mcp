@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { DomainError } from './errors.js';
+
+describe('DomainError', () => {
+  it('carries code, message and hint', () => {
+    const error = new DomainError('ADB_NOT_FOUND', 'adb is missing', 'Install platform-tools');
+    expect(error).toBeInstanceOf(Error);
+    expect(error.code).toBe('ADB_NOT_FOUND');
+    expect(error.message).toBe('adb is missing');
+    expect(error.hint).toBe('Install platform-tools');
+  });
+
+  it('leaves hint undefined when none is given', () => {
+    const error = new DomainError('COMMAND_FAILED', 'boom');
+    expect(error.hint).toBeUndefined();
+  });
+});

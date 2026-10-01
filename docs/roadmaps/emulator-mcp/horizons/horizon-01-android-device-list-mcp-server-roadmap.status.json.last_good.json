@@ -1,0 +1,47 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-01-android-device-list-mcp-server-roadmap.json",
+  "roadmapTask": "Build an MCP (Model Context Protocol) server, similar to claude-in-chrome but for mobile emulators and simulators, per docs/emulator_mcp.md. Must follow DDD/SOLID/KISS/DRY.",
+  "createdAt": "2026-10-01T13:39:05.063Z",
+  "updatedAt": "2026-10-01T13:40:38.997Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "project-scaffold",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "startedAt": "2026-10-01T13:39:05.063Z",
+      "notes": "Files: package.json, package-lock.json, tsconfig.json, eslint.config.js, vitest.config.ts, .gitignore, src/placeholder.test.ts, src/{domain,application,infrastructure,interface}/.gitkeep. Scaffold: ESM strict TS, Vitest, ESLint flat config; layer boundaries + fs/child_process ban via core no-restricted-imports (no boundary plugin, KISS); no-console allows only console.error. Pre-existing dirty: docs/roadmaps/. Self-check during implementation: every forbidden edge, node:/bare child_process+fs in domain and application, console.log/info all fail lint; console.error and infra fs import pass; fresh install + check passes twice (also after build); type error fails check. VERIFY must re-run gates and grade. Tooling defaults chosen (ESM, strict TS, Vitest, ESLint flat, bin emulator-mcp) are redirectable.",
+      "unplannedFiles": [
+        "package-lock.json",
+        "src/placeholder.test.ts"
+      ]
+    },
+    {
+      "phaseId": "domain-model",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "list-devices-use-case",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "command-runner",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "android-device-catalog",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "mcp-server-device-list",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

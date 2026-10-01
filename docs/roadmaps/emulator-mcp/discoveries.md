@@ -1,0 +1,3 @@
+# Discoveries — emulator-mcp (append-only, facts about the system)
+- 2026-10-01 | horizon 1 | android-cli | `adb emu avd name` prints the AVD name then `OK`, CRLF-terminated; for an unknown serial it prints nothing and exits 1 [src/infrastructure/android/__fixtures__/] → parse first non-empty line, treat empty as unresolved
+- 2026-10-01 | horizon 1 | android-cli | While booting, `adb devices -l` lists the emulator as `offline` (no product/model fields); `device` only once adb is connected [src/infrastructure/android/__fixtures__/adb-devices-l.booting.txt] → offline is a real transient state device_boot must wait through

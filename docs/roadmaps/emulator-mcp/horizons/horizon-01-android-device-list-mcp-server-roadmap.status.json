@@ -1,0 +1,278 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-01-android-device-list-mcp-server-roadmap.json",
+  "roadmapTask": "Build an MCP (Model Context Protocol) server, similar to claude-in-chrome but for mobile emulators and simulators, per docs/emulator_mcp.md. Must follow DDD/SOLID/KISS/DRY.",
+  "createdAt": "2026-10-01T13:39:05.063Z",
+  "updatedAt": "2026-10-01T16:07:37Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "project-scaffold",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "startedAt": "2026-10-01T13:39:05.063Z",
+      "notes": "Files: package.json, package-lock.json, tsconfig.json, eslint.config.js, vitest.config.ts, .gitignore, src/placeholder.test.ts, src/{domain,application,infrastructure,interface}/.gitkeep. Scaffold: ESM strict TS, Vitest, ESLint flat config; layer boundaries + fs/child_process ban via core no-restricted-imports (no boundary plugin, KISS); no-console allows only console.error. Pre-existing dirty: docs/roadmaps/. Self-check during implementation: every forbidden edge, node:/bare child_process+fs in domain and application, console.log/info all fail lint; console.error and infra fs import pass; fresh install + check passes twice (also after build); type error fails check. VERIFY must re-run gates and grade. Tooling defaults chosen (ESM, strict TS, Vitest, ESLint flat, bin emulator-mcp) are redirectable. VERIFY: gates green, graded pass (10/8/9/10); scratch probe files removed.",
+      "unplannedFiles": [
+        "package-lock.json",
+        "src/placeholder.test.ts"
+      ],
+      "completedAt": "2026-10-01T15:29:12Z",
+      "gateRun": "npm install; npm run check (x2, second after npm run build); npm run build; per-edge eslint scratch probes (6 layer edges, child_process/fs x4 forms in domain+application, console.log/info/debug/error); deliberate type error -> check exit 2. All as expected.",
+      "gradeResult": {
+        "phaseId": "project-scaffold",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "layer-boundary-rule-complete",
+            "score": 10,
+            "pass": true,
+            "evidence": "all six forbidden edges and all child_process/fs forms individually fail lint; permitted edges pass"
+          },
+          {
+            "dimensionId": "stdout-protection-lint",
+            "score": 8,
+            "pass": true,
+            "evidence": "console.log/info/debug fail, console.error passes; process.stdout.write not restricted"
+          },
+          {
+            "dimensionId": "gates-repeatable-fresh-clone",
+            "score": 9,
+            "pass": true,
+            "evidence": "fresh install + check passes twice incl. after build; type error fails check; lockfile exists but repo has no commit yet"
+          },
+          {
+            "dimensionId": "scaffold-no-speculation",
+            "score": 10,
+            "pass": true,
+            "evidence": "no runtime deps; every devDependency traces to a script/config line; layer dirs only .gitkeep"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "domain-model",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T15:34:29Z",
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "notes": "Files: src/domain/shared/errors.ts(+test), src/domain/device/{device,device-id,device-catalog}.ts, device.test.ts; removed src/domain/.gitkeep. Adds ErrorCode (4 codes), DomainError, readonly Device, branded DeviceId with DeviceId.parse whitelist, single-method DeviceCatalog. DeviceId is a branded string type + companion parse (not a class), so the DTO mapping needs no unwrapping. npm run check green during implementation; VERIFY must re-run gates and grade. VERIFY: gates green, graded pass (8/9/9/10); no demotions; no files outside plan.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-01T15:36:34.402Z",
+      "gateRun": "npm run typecheck; npm run lint; npm run test (each exit 0, output not read)",
+      "gradeResult": {
+        "phaseId": "domain-model",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "domain-purity",
+            "score": 8,
+            "pass": true,
+            "evidence": "domain imports stay in src/domain; no envelope; Device has exactly 5 fields; errors.ts comment mentions tool/docs path so not 10"
+          },
+          {
+            "dimensionId": "device-id-validation",
+            "score": 9,
+            "pass": true,
+            "evidence": "regex anchored, no m flag, trailing/embedded newline rejected and tested; branded type, only internal cast in parse; no length bound so not 10"
+          },
+          {
+            "dimensionId": "minimal-ports-and-codes",
+            "score": 9,
+            "pass": true,
+            "evidence": "one-method DeviceCatalog, exactly 4 ErrorCodes, no subclasses; no comment on where later ports come from so not 10"
+          },
+          {
+            "dimensionId": "stable-name-contract",
+            "score": 10,
+            "pass": true,
+            "evidence": "readonly literal unions; Device.name comment gives concrete serial vs AVD-name example, which a 9 would lack"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "list-devices-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T15:37:21Z",
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "notes": "Files: src/application/{tool-result,list-devices}.ts + .test.ts; removed src/application/.gitkeep. Adds ToolResult/ok/fail/toFailure (single error mapping, no stack leak) and ListDevices (sequential catalogs, order kept, any catalog failure fails whole call) mapping Device to plain DeviceDto. npm run check green (29 tests). Pre-existing dirty: docs/roadmaps/, package*.json, configs, earlier src/. VERIFY must re-run gates and grade. VERIFY: gates green, graded pass (9/10/10/10); no demotions; grading payload: full 4 files, 171 lines; no files outside plan.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-01T15:39:39.955Z",
+      "gateRun": "npm run typecheck; npm run lint; npm run test (each exit 0, output not read)",
+      "gradeResult": {
+        "phaseId": "list-devices-use-case",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "application-layer-direction",
+            "score": 9,
+            "pass": true,
+            "evidence": "imports limited to domain/application, catalogs injected, plain fakes; error-code/message in test fakes are adb-flavoured so not 10"
+          },
+          {
+            "dimensionId": "single-error-mapping",
+            "score": 10,
+            "pass": true,
+            "evidence": "toFailure sole mapper; tests also cover thrown string, undefined and empty string, which a 9 would lack"
+          },
+          {
+            "dimensionId": "envelope-shape-exact",
+            "score": 10,
+            "pass": true,
+            "evidence": "merge test round-trips through JSON.stringify/parse and pins five fields and absent hint"
+          },
+          {
+            "dimensionId": "catalog-merge-behaviour",
+            "score": 10,
+            "pass": true,
+            "evidence": "mixed ok/failing catalog pinned in both orders, making whole-call failure a decision"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "command-runner",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T15:41:17Z",
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "unplannedFiles": [],
+      "notes": "Files: src/infrastructure/command/{command-runner,fake-command-runner,node-command-runner}.ts, fake-command-runner.test.ts, node-command-runner.test.ts; removed src/infrastructure/.gitkeep. Adds CommandRunner interface + CommandNotFoundError, FakeCommandRunner (scripted, records calls, throws on unscripted), NodeCommandRunner (spawn shell:false, stdio ignore/pipe/pipe, SIGKILL on timeout, ENOENT mapped, settle-once guard). Tests use real node processes incl. hostile-argument and pid-gone checks. npm run check green; VERIFY must re-run gates and grade. Pre-existing dirty: docs/roadmaps/, earlier src/. VERIFY: gates green, graded pass (8/8/8/10); no demotions; grading payload: full 5 files, 226 lines; no files outside plan. Not 10s: no test for quotes/spaces/glob/empty arg, multi-byte UTF-8 split across chunks, or open-handle check (all within minScore).",
+      "completedAt": "2026-10-01T15:44:15.404Z",
+      "gateRun": "npm run typecheck; npm run lint; npm run test (each exit 0, output not read)",
+      "gradeResult": {
+        "phaseId": "command-runner",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "no-shell-contract",
+            "score": 8,
+            "pass": true,
+            "evidence": "single array-only run signature, shell:false, injection test asserts verbatim argv; no test for quotes/spaces/glob/empty arg so not 10"
+          },
+          {
+            "dimensionId": "timeout-kill-and-settle-once",
+            "score": 8,
+            "pass": true,
+            "evidence": "required timeoutMs, SIGKILL, settle-once guard clears timer, pid-gone test; no open-handle proof and message assertion checks only the timeout value so not 10"
+          },
+          {
+            "dimensionId": "stdout-isolation-and-capture",
+            "score": 8,
+            "pass": true,
+            "evidence": "stdio ignore/pipe/pipe, no inherit, Buffer.concat decoded once, non-zero exit resolved; no split multi-byte UTF-8 test so not 10"
+          },
+          {
+            "dimensionId": "single-doorway-and-honest-fake",
+            "score": 10,
+            "pass": true,
+            "evidence": "child_process only in node-command-runner.ts; fake failNotFound/failTimeout use the same CommandNotFoundError and DomainError(COMMAND_TIMEOUT) types as the real runner, asserted in tests, which a 9 would lack"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "android-device-catalog",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T15:49:13.359Z",
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "unplannedFiles": [],
+      "notes": "Files: src/infrastructure/android/{android-device-catalog,adb-devices-parser,android-device-catalog.test}.ts, __fixtures__/{adb-devices-l.no-device,adb-devices-l.booting,adb-devices-l.booted,emulator-list-avds,adb-emu-avd-name,adb-emu-avd-name.unknown-serial,adb-version,emulator-version}.txt. Fixtures captured from real adb 37.0.1 / emulator 37.1.11 by booting Medium_Phone_API_36.1 headless (then killed with adb emu kill; no emulator left running). Adds parseAdbDevices/parseAvdList/parseAvdName and AndroidDeviceCatalog (id=serial running, AVD name shutdown, name=AVD name; non-emulator serials skipped; unreadable AVD name falls back to serial; missing emulator binary still returns running devices; single adb() helper maps CommandNotFoundError to ADB_NOT_FOUND). npm run check green (56 tests). Pre-existing dirty: docs/roadmaps/, earlier src/. VERIFY must re-run gates and grade. VERIFY: gates green, graded pass (8/9/10/10); no demotions; grading payload: grader read all 3 ts files + fixtures (313 lines); no files outside plan. Not 10s: daemon-noise/unauthorized rows and CRLF only as inline strings, not captured fixtures; failed AVD-name lookup falls back to serial so that AVD could also appear as a shutdown duplicate (untested).",
+      "completedAt": "2026-10-01T15:58:04.255Z",
+      "gateRun": "npm run typecheck; npm run lint; npm run test (each exit 0, output not read)",
+      "gradeResult": {
+        "phaseId": "android-device-catalog",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "parser-grounded-in-real-output",
+            "score": 8,
+            "pass": true,
+            "evidence": "captured fixtures for no-device/booted/booting/avd name/list-avds/versions; parsers pure; noise and unauthorized only inline so not 10"
+          },
+          {
+            "dimensionId": "id-name-rule-correct",
+            "score": 9,
+            "pass": true,
+            "evidence": "rule in class comment, DeviceId.parse, shutdown vs booted, no-dup, offline, two AVDs, non-emulator serial tested; name-lookup-failure duplicate untested so not 10"
+          },
+          {
+            "dimensionId": "command-building-safe-and-single",
+            "score": 10,
+            "pass": true,
+            "evidence": "exact argv + timeoutMs asserted; ADB_NOT_FOUND mapping only in single adb() helper, which a 9 would lack via per-call copies"
+          },
+          {
+            "dimensionId": "degraded-tool-availability",
+            "score": 10,
+            "pass": true,
+            "evidence": "adb missing, emulator missing, non-zero exit COMMAND_FAILED and COMMAND_TIMEOUT all tested with codes preserved, which a 9 would lack"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "mcp-server-device-list",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T16:00:23Z",
+      "baseRef": "de6fb9ed6c24828af445306b8a249e315532b694",
+      "baseDirty": true,
+      "notes": "Pre-existing dirty: all earlier-phase work + docs/roadmaps/ (uncommitted). Files: package.json (+@modelcontextprotocol/sdk 1.31.0, zod 4.6.5 exact), package-lock.json, src/interface/main.ts, src/interface/mcp/server.ts, src/interface/mcp/tool-result-mapper.ts, src/interface/mcp/server.test.ts; removed src/interface/.gitkeep. Adds stdio MCP server registering device_list via ListDevices->AndroidDeviceCatalog->NodeCommandRunner; Tool Result mapped to JSON text content with isError on failure. Self-check: npm run check + build green; built binary smoke over stdio returned shutdown Medium_Phone_API_36.1, stderr-only logging. NOT yet done: booted-emulator smoke and real MCP client registration (claude mcp add) - VERIFY/user. Version read from ../../../package.json relative to server.ts (same depth in src and dist). VERIFY: gates green. First grade 9/9/7/8 failed tool-contract-through-sdk; preHealRef=b7982f6b07579cacf45deef8d1f67b9b0c7435eb; test-only fix; only that dimension re-graded (9), others carried forward. Final 9/9/9/8, no demotions. Smoke via raw stdio JSON-RPC client against dist/interface/main.js. Shut down: {\"ok\":true,\"devices\":[{\"id\":\"Medium_Phone_API_36.1\",\"platform\":\"android\",\"name\":\"Medium_Phone_API_36.1\",\"state\":\"shutdown\",\"type\":\"emulator\"}]}. Booted: {\"ok\":true,\"devices\":[{\"id\":\"emulator-5554\",\"platform\":\"android\",\"name\":\"Medium_Phone_API_36.1\",\"state\":\"booted\",\"type\":\"emulator\"}]}. Emulator killed afterwards. NOT done: real client registration (claude mcp add) and removal step.",
+      "unplannedFiles": [
+        "package-lock.json",
+        "src/interface/.gitkeep (removed)"
+      ],
+      "completedAt": "2026-10-01T16:07:37Z",
+      "gateRun": "npm run typecheck; npm run lint; npm run test; npm run build (each exit 0, output not read); built binary stdio exchange (initialize + tools/call): stdout JSON-RPC only, startup log on stderr; npm run check re-run after test fix: exit 0",
+      "failures": [
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "tool-contract-through-sdk"
+          ],
+          "detail": "tool-contract-through-sdk 7 < minScore 8: test did not assert empty inputSchema, nor hint, nor name-stays-same wording",
+          "resolvedBy": "healer-fix",
+          "resolution": "server.test.ts now asserts empty-object inputSchema, description wording and failure hint"
+        }
+      ],
+      "gradeResult": {
+        "phaseId": "mcp-server-device-list",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "interface-is-translation-only",
+            "score": 9,
+            "pass": true,
+            "evidence": "server.ts imports no infrastructure, handler is toMcpContent(await execute()), concretes only in main.ts; main.ts also logs startup and server.ts has version helper so not 10"
+          },
+          {
+            "dimensionId": "stdout-protocol-clean",
+            "score": 9,
+            "pass": true,
+            "evidence": "console.error only, fatal caught and exit 1, built binary emitted JSON-RPC only on stdout; check is manual and not repeatable so not 10"
+          },
+          {
+            "dimensionId": "tool-contract-through-sdk",
+            "score": 9,
+            "pass": true,
+            "evidence": "real Client over InMemoryTransport; empty inputSchema, description wording, full success envelope, failure code+hint asserted; failure only toMatchObject and no single-content-item assertion so not 10"
+          },
+          {
+            "dimensionId": "runnable-binary-and-smoke",
+            "score": 8,
+            "pass": true,
+            "evidence": "shebang, bin path, exact pins, version from package.json, 30s timeout, real JSON for both states recorded; no real claude mcp add/remove so not 10"
+          }
+        ]
+      }
+    }
+  ]
+}
