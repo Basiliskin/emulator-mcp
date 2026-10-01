@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { BootDevice } from '../../application/boot-device.js';
 import type { GetDeviceStatus } from '../../application/get-device-status.js';
 import type { ListDevices } from '../../application/list-devices.js';
+import type { ShutdownDevice } from '../../application/shutdown-device.js';
 import { toMcpContent } from './tool-result-mapper.js';
 
 const DEVICE_LIST_DESCRIPTION =
@@ -20,10 +21,15 @@ const DEVICE_STATUS_DESCRIPTION =
   'Reports the current state of one device by AVD name or adb serial. `booted` means adb reports the device ' +
   'online; only device_boot waits for boot completion.';
 
+const DEVICE_SHUTDOWN_DESCRIPTION =
+  'Stops a running Android emulator and waits until it is gone. `device` is the AVD name or adb serial. ' +
+  'Succeeds without doing anything if the device is already shut down. Returns the device in state `shutdown`.';
+
 export interface ServerDeps {
   readonly listDevices: ListDevices;
   readonly bootDevice: BootDevice;
   readonly getDeviceStatus: GetDeviceStatus;
+  readonly shutdownDevice: ShutdownDevice;
 }
 
 export function createServer(deps: ServerDeps): McpServer {
@@ -43,6 +49,11 @@ export function createServer(deps: ServerDeps): McpServer {
     'device_status',
     { description: DEVICE_STATUS_DESCRIPTION, inputSchema: { device: z.string() } },
     async (args) => toMcpContent(await deps.getDeviceStatus.execute({ device: args.device })),
+  );
+  server.registerTool(
+    'device_shutdown',
+    { description: DEVICE_SHUTDOWN_DESCRIPTION, inputSchema: { device: z.string() } },
+    async (args) => toMcpContent(await deps.shutdownDevice.execute({ device: args.device })),
   );
   return server;
 }

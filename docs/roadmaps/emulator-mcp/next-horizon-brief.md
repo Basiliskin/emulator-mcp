@@ -1,42 +1,43 @@
-# Planning brief for the next horizon (horizon 3)
+# Planning brief for the next horizon (horizon 4)
 
-Written by horizon 2's planning run. A scope hint and a list of open questions — not a phase list.
+Written by horizon 3's planning run. A scope hint and a list of open questions — not a phase list.
 
 ## Recommended scope
 
-Horizon 3 should first finish the Android device lifecycle by delivering device_shutdown end to end — starting with a real-emulator capture of `adb emu kill` (success, unknown serial, offline device, time until the serial disappears) that resolves the 'emu kill behaviour / foreign emulators' blocker, then a ShutdownDevice use case behind a small separate stopper port with DEVICE_NOT_BOOTED added by that tool, the Android adapter that confirms the device is gone and leaves the registry consistent, the tool registration, and a manual smoke run of list -> boot -> status -> shutdown -> list. That is about three phases, so there is room for one or two more: the most useful additions are groundwork that unblocks the following horizon without committing to its design — the adb shell quoting probe captured as fixtures, and, only if a test .apk is available and the scope decision above favours it, the first thin app-management slice (AppId value object plus app_install or app_info). Hold off on UI/input tools, screenshots (binary stdout in the Command Runner), the config loader, the per-device action queue, `--check` and everything iOS until shutdown is proven on the real emulator and the Ownership and quoting decisions are recorded.
+With the Android device lifecycle complete, the largest untouched part of the vision that needs no new infrastructure capability is Android app management, so a reasonable hint is a capture-first horizon for a subset of app tools (for example an app identifier value object plus install, info, launch and terminate, with uninstall and clear_data if they fit), proven by a manual smoke run on the real emulator. The user explicitly excluded this slice from horizon 3, so confirm the choice with the user before planning; the alternative is the open_url / set_permission / ui_type group, which first needs further real-emulator probes of the `am start -d`, `pm grant` and `input text` command shapes because the horizon-3 probe covers only device-shell parsing. Either way the horizon must settle the still-open 'is booted safe enough' blocker and decide whether DEVICE_NOT_BOOTED and APP_NOT_INSTALLED are introduced, since the first non-lifecycle tool cannot avoid them. Keep screenshots (binary stdout, artifacts directory), the UI tree and input tools, logs, `--check`, the config loader and all of iOS out unless the user asks, and keep the fixture-first, one-vertical-slice-per-tool pattern within the roughly seven-phase ceiling used so far.
 
 ## Unknowns
 
-- Does `adb -s <serial> emu kill` end the emulator process cleanly on API 36.1, what does it print, and how long until the serial disappears from `adb devices`?
-- What do `adb -s <unknown-serial> emu kill` and emu kill against an offline/mid-boot emulator return (stdout, stderr, exit code)?
-- After emu kill of a server-started emulator, does the tracked child emit 'exit' on its own so the registry entry clears, or must the adapter call registry.stop too?
-- Is 'booted' (adb state = device) safe enough for app tools, or must they see 'offline' until sys.boot_completed=1?
+- What do `adb install`, `adb uninstall`, `pm list packages`, `dumpsys package`, `am start` / `monkey`, `am force-stop` and `pm clear` actually print (stdout, stderr, exit code) on Medium_Phone_API_36.1 for success, not-installed app, bad .apk and offline device? No app-command fixtures exist, and several of these are known to report failure in text while exiting 0.
+- Which app can be used for captures and smoke runs: is there a small .apk that can be installed (and committed or referenced), or must the app tools be proven only against a preinstalled system package?
+- Is adb state `device` ('booted') safe enough for app tools, or do install/launch fail until `sys.boot_completed=1`? This horizon-2 blocker is still open and horizon 3 does not touch it.
+- How do `input text` (with its own `%s` handling), `am start -a android.intent.action.VIEW -d <url>` and `pm grant|revoke` treat an argument after the device shell has parsed it? The horizon-3 probe covers only `adb shell printf %s <argument>` on API 36.1 and leaves that horizon-1 blocker open.
+- Can the Command Runner return binary stdout unmodified (needed for `adb exec-out screencap -p`), or does it decode to text? Nobody has checked; it only matters if screenshots enter the next horizon.
+- Where does an agent-supplied host file path (.apk in, screenshot out) get validated, and what is the 'configured artifacts directory' when every path and timeout is still a hard-coded literal in main.ts?
 
 ## Research to do first
 
-- Read discoveries.md and decisions.md as left by horizon 2: the recorded SIGTERM/process-handover facts, the early-exit texts, the Ownership/Cleanup policy, the Command Runner amendment and the { device } argument convention — and check the horizon-2 smoke-run result before building on it.
-- Capture on the real Medium_Phone_API_36.1 emulator, as fixtures: `adb emu kill` success output (expect CRLF), unknown-serial and offline-device output, exit codes, and seconds until the serial leaves `adb devices -l`; do it once for a server-started and once for a hand-started emulator.
-- Re-read the final shape of EmulatorProcessRegistry (keyed by AVD name; only start/findByName/stop/stopAll) and AndroidEmulatorBooter to see whether shutdown needs findBySerial or can resolve name via findDevice first.
-- Read docs/emulator_mcp.md sections for device_shutdown, the app_* tools, section 25 (error codes) and section 29 (login smoke flow) to see what input/output shapes and codes the spec actually fixes versus leaves open.
-- If any app tool is considered: check whether a test .apk exists or can be obtained, and capture `adb install`, `pm list packages`, `am start` and `pm clear` output (success and failure) before designing parsers.
-- Check whether exporting the catalog's adb helper in horizon 2 left duplication that a third Android adapter (shutdown) would now justify extracting into a shared infrastructure/android module.
+- Read the horizon-3 lines of discoveries.md, decisions.md and blockers.md first: whether the conditional registry.stop fallback was built, the chosen shutdown timeout, whether `emu avd name` works mid-boot, and any new blocker raised about offline emulators.
+- Read src/infrastructure/android/__fixtures__/adb-shell-quoting-probe.json and its discoveries line to see which characters survive, are mangled or execute, and whether the `echo` fallback was used (backslash results then unreliable).
+- Read the app_*, open_url, set_permission, ui_type sections, section 22 (Android Text Input Strategy), section 25 (error codes) and the v0.1 Android tool list plus milestones in docs/emulator_mcp.md for the input/output shapes and command lines the spec gives, and where it is silent.
+- Check how the Command Runner decodes stdout, what its CommandOutput type holds, and whether non-zero exits are returned or thrown, to judge what app tools and a later screenshot tool can rely on.
+- Count how many test files now re-declare the FakeChild / fake timer / fake clock harness and how many callers repeat 'adb devices -l + parse'; the deferred extractions were held back until another copy appears.
+- Confirm on the machine that an installable test .apk is available (or pick a preinstalled package) before planning a capture phase that depends on it.
 
 ## Decisions the next horizon cannot avoid
 
-- Ownership rule for device_shutdown: may it stop an emulator the server did not start when the agent names it explicitly, or only server-started ones (and which error/hint otherwise)?
-- Shutdown mechanism for server-owned emulators: `adb emu kill` only, registry.stop (SIGTERM) only, or emu kill with registry.stop as fallback — and what counts as confirmed shutdown (poll until serial gone, with which timeout and resulting code).
-- What device_shutdown returns for a known-but-not-running device: DEVICE_NOT_BOOTED error versus idempotent success (mirroring the idempotent device_boot decision), and how it treats a mid-boot (offline) device.
-- Whether horizon 3 stops at device_shutdown or also opens the app-management slice (AppId value object, first app tool), given no .apk or app-command fixtures exist yet.
-- Whether to resolve the adb shell quoting blocker now by a capture probe (it gates ui_type, open_url, set_permission) or keep it open until the first tool that sends agent text through the device shell.
-- Whether 'booted' in AndroidDeviceCatalog is refined with the Boot Completion check once tools other than device_boot act on a booted device.
+- Which slice comes next: app management (excluded from horizon 3 by the user, not rejected), the text/URL/permission tools the quoting probe prepares for, or screenshots. The user's scope choice should be asked, not assumed.
+- Port shape for app capabilities: one app port or several small ones, given the vision's rule of segregated driver ports and that iOS lacks app_clear_data.
+- When and how new error codes enter: APP_NOT_INSTALLED, and whether DEVICE_NOT_BOOTED is now emitted by app tools on a shut-down or mid-boot device (it was deliberately not added for shutdown).
+- Whether non-boot tools require Boot Completion (`sys.boot_completed=1`) or accept adb state `device`; this settles the open horizon-2 blocker and may change what the catalog reports.
+- Strategy for agent-supplied values reaching `adb shell`: strict whitelist value objects (package id, permission name) versus escaping, and whether further command-shape probes must run before any such value object is designed.
+- Whether cross-cutting items deferred so far are pulled in now or deferred again: config loader / artifacts directory, per-device action queue (boot/shutdown/install races), a lint rule enforcing the Command Runner rule in infrastructure, and the shared test-support module.
 
 ## Artifacts to inspect
 
-- src/infrastructure/process/emulator-process-registry.ts
-- src/infrastructure/android/android-emulator-booter.ts
-- src/infrastructure/android/android-device-catalog.ts
-- src/application/find-device.ts
-- src/domain/device/device-booter.ts
-- src/interface/mcp/server.ts
-- docs/roadmaps/emulator-mcp/discoveries.md
+- src/infrastructure/android/__fixtures__/adb-shell-quoting-probe.json (created by horizon 3) and the adb-emu-kill.* fixture set beside it, as the evidence base and the naming convention for new captures.
+- src/infrastructure/android/android-device-catalog.ts (runAdb, the newly exported commandFailed, the 'booted' vs 'offline' rule and the name-falls-back-to-serial edge case) and src/infrastructure/android/adb-devices-parser.ts.
+- src/infrastructure/android/android-emulator-stopper.ts and src/application/shutdown-device.ts with src/domain/device/device-stopper.ts (created by horizon 3): the latest adapter, use-case and port pattern, including the name-not-readable refusal rule.
+- src/infrastructure/command/ (the Node command runner and fake-command-runner.ts): output type, text decoding, timeout handling, respondWithSequence.
+- src/interface/main.ts and src/interface/mcp/server.ts with server.test.ts: hard-coded paths and timeouts, ServerDeps growth per tool, the describe.each test pattern, no annotations convention.
+- src/domain/shared/errors.ts, src/domain/device/ (DeviceId and the flat one-port-per-file layout) and eslint.config.js (import-boundary guards; no child_process restriction in infrastructure).

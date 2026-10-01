@@ -1,0 +1,255 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-03-android-device-shutdown-quoting-probe-roadmap.json",
+  "roadmapTask": "Horizon 3 of emulator-mcp: finish the Android device lifecycle by delivering the device_shutdown tool end to end (real-emulator capture, use case, Android adapter, MCP registration, manual smoke run), and run a groundwork-only real-emulator probe of how adb shell treats special characters.",
+  "createdAt": "2026-10-01T17:56:53.283Z",
+  "updatedAt": "2026-10-01T18:27:35.269Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-emu-kill-facts",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T17:56:53.283Z",
+      "baseRef": "70397af47cc392b7c0dc8860301e96f840a9d589",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md; untracked horizon-03 roadmap .json/.md; Changed: 15 new src/infrastructure/android/__fixtures__/adb-emu-kill.{success-server-started,success-hand-started,unknown-serial,offline,offline-server-started}.{stdout,stderr,exitcode}.txt, discoveries.md (+8 lines), blockers.md (4 emu kill blockers resolved in place). Captured with adb + an MCP SDK stdio client script (kept one session open) instead of the interactive Inspector UI; hand-started with -no-window -no-audio. Proposed shutdown timeout 15 s. npm run check green (143 tests). | VERIFY: graded 8/7/8/8/8 (min 7), overallPass true, no 10s to demote; no compensation needed. Grading payload: notes + file list, grader read files itself.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-01T18:02:39.000Z",
+      "gateRun": "npm run check (typecheck+lint+test, 143 tests): pass; repoGuards g1-g4 run via eslint . inside it",
+      "gradeResult": {
+        "phaseId": "capture-emu-kill-facts",
+        "dimensionScores": [
+          {
+            "dimensionId": "emu-kill-fixture-set-raw-and-complete",
+            "score": 8,
+            "pass": true,
+            "evidence": "15 files, raw bytes, 0-byte empties; no per-case command recorded"
+          },
+          {
+            "dimensionId": "emu-kill-case-provenance",
+            "score": 7,
+            "pass": true,
+            "evidence": "SDK stdio script replaced Inspector; offline state recorded as a word, not the adb devices line"
+          },
+          {
+            "dimensionId": "emu-kill-facts-traceable-to-fixtures",
+            "score": 8,
+            "pass": true,
+            "evidence": "exit codes/timings match; timeout 3.4x3 to 15 s; avd-name line combined"
+          },
+          {
+            "dimensionId": "emu-kill-blockers-ledger-accurate",
+            "score": 8,
+            "pass": true,
+            "evidence": "4 blockers resolved in place with pointers"
+          },
+          {
+            "dimensionId": "emu-kill-capture-footprint",
+            "score": 8,
+            "pass": true,
+            "evidence": "only 15 txt under src; no emulator left"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "shutdown-device-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T18:06:26.626Z",
+      "baseRef": "70397af47cc392b7c0dc8860301e96f840a9d589",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md; untracked horizon-03 roadmap files and adb-emu-kill fixtures (phase 1). | Changed: src/domain/device/device-stopper.ts, src/application/shutdown-device.ts, src/application/shutdown-device.test.ts, decisions.md (+3 lines). Adds ShutdownDevice (idempotent not-running, unreadable-name refusal COMMAND_FAILED) over a new DeviceStopper port. npm run check green (152 tests). | VERIFY: graded 9/8/8/9/8 (min 7), overallPass true, no 10s to demote; no compensation needed. Grading payload: notes + file list, grader read files itself.",
+      "completedAt": "2026-10-01T18:09:21.565Z",
+      "gateRun": "npm run check (typecheck+lint+test, 152 tests): pass; repoGuards g1-g4 run via eslint . inside it",
+      "gradeResult": {
+        "phaseId": "shutdown-device-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "shutdown-rule-order-and-stopper-calls",
+            "score": 9,
+            "pass": true,
+            "evidence": "all in one try/catch; string compare covers booted+offline; stopper called once name/serial correct; DeviceId.parse is an argument of findDevice, not its own first statement"
+          },
+          {
+            "dimensionId": "shutdown-success-identity",
+            "score": 8,
+            "pass": true,
+            "evidence": "result built from found Device, id=AVD name, no re-listing; no test pins zero catalog calls after stop"
+          },
+          {
+            "dimensionId": "shutdown-tests-discriminate-rules",
+            "score": 8,
+            "pass": true,
+            "evidence": "all cases present, offline/booted unreadable-name split; offline stop test asserts only length 1, timeout test omits stopper args"
+          },
+          {
+            "dimensionId": "shutdown-port-and-use-case-stay-business",
+            "score": 9,
+            "pass": true,
+            "evidence": "exact port signature, no mechanism vocabulary, errors.ts unchanged; port has no contract doc comment"
+          },
+          {
+            "dimensionId": "shutdown-decisions-appended",
+            "score": 8,
+            "pass": true,
+            "evidence": "(a)(b)(c) appended as own lines; (a) does not name the automatic situations or which earlier line it narrows"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "android-emulator-stopper",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T18:10:23.032Z",
+      "baseRef": "70397af47cc392b7c0dc8860301e96f840a9d589",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md; untracked horizon-03 roadmap files, adb-emu-kill fixtures, src/application/shutdown-device{,.test}.ts, src/domain/device/device-stopper.ts. | Changed: src/infrastructure/android/android-emulator-stopper.ts, android-emulator-stopper.test.ts, android-device-catalog.ts (export commandFailed), decisions.md (+2), discoveries.md (+1). Adds AndroidEmulatorStopper: emu kill via runAdb, poll adb devices -l, race tracked process exit against the shared deadline (15 s config); registry.stop fallback not built (capture: process exits by itself). npm run check green (162 tests). | VERIFY: graded 9/8/9/9/9 (min 8/7/7/7/7), overallPass true, no 10s to demote; no compensation needed. Grading payload: notes + file list, grader read files itself.",
+      "completedAt": "2026-10-01T18:12:57.000Z",
+      "gateRun": "npm run check (typecheck+lint+test, 162 tests): pass; repoGuards g1-g4 run via eslint . inside it",
+      "gradeResult": {
+        "phaseId": "android-emulator-stopper",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "stopper-externals-through-runner-only",
+            "score": 9,
+            "pass": true,
+            "evidence": "no child_process/spawn/setTimeout/Date.now; runAdb + config.sleep/now; devices -l argv/timeout not asserted"
+          },
+          {
+            "dimensionId": "stopper-single-deadline-never-hangs",
+            "score": 8,
+            "pass": true,
+            "evidence": "deadline computed once; exited raced against remaining time; both timeouts via one helper; no test shows remaining-time wait"
+          },
+          {
+            "dimensionId": "stopper-kill-outcome-from-fixtures",
+            "score": 9,
+            "pass": true,
+            "evidence": "all five fixtures loaded; commandFailed export only; already-gone match is stderr-only regex after exit 0 early return"
+          },
+          {
+            "dimensionId": "stopper-registry-consistency-and-conditional-fallback",
+            "score": 9,
+            "pass": true,
+            "evidence": "ownership by serial; fallback not built, recorded in decisions.md; no same-name different-serial test"
+          },
+          {
+            "dimensionId": "stopper-test-harness-realism",
+            "score": 9,
+            "pass": true,
+            "evidence": "real registry on fake child/spawn/timer; cadence pinned; devices -l argv not asserted"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "register-device-shutdown-tool",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T18:14:05.000Z",
+      "baseRef": "70397af47cc392b7c0dc8860301e96f840a9d589",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phases 1-3 changes (fixtures, shutdown-device, device-stopper, android-emulator-stopper, android-device-catalog.ts) and docs/roadmaps memory files. | Changed: src/interface/mcp/server.ts, server.test.ts, main.ts, discoveries.md (+7 smoke lines), decisions.md (+1 timeout line). Registers device_shutdown, wires AndroidEmulatorStopper (shared runner/registry, hoisted sleep/now, 15_000 ms). npm run check green (167 tests), build ok. Smoke run done with an MCP SDK stdio client script instead of the Inspector UI: all steps passed, second boot new pid, clean exit. | VERIFY: graded 8/9/8/8 (min 7), overallPass true, no 10s to demote; no compensation needed. Ledger was truncated and rebuilt from backup + earlier read. Grading payload: notes + file list + small diffs.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-01T18:19:26.000Z",
+      "gateRun": "npm run check (typecheck+lint+test, 167 tests): pass; npm run build: pass; repoGuards g1-g4 run via eslint . inside check",
+      "gradeResult": {
+        "phaseId": "register-device-shutdown-tool",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "shutdown-tool-registration-contract",
+            "score": 8,
+            "pass": true,
+            "evidence": "one registerTool, description+inputSchema only, all four points; wording terser than boot/status; SDK client used instead of inspector --cli"
+          },
+          {
+            "dimensionId": "shutdown-interface-thin-and-composition-shared",
+            "score": 9,
+            "pass": true,
+            "evidence": "one-line delegate; single registry/runner shared; sleep/now hoisted; 15_000 matches decisions line citing 3.4s x3"
+          },
+          {
+            "dimensionId": "shutdown-server-test-shared-cases",
+            "score": 8,
+            "pass": true,
+            "evidence": "added to shared describe.each via lifecycleKey; own shutdown stub; exact 4-tool list kept"
+          },
+          {
+            "dimensionId": "shutdown-smoke-run-evidence",
+            "score": 8,
+            "pass": true,
+            "evidence": "7 per-step lines; new qemu pid 90503->92151; post-close adb empty, 0 qemu; Inspector UI substituted by SDK client"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "capture-adb-shell-quoting-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T18:20:58.484Z",
+      "baseRef": "70397af47cc392b7c0dc8860301e96f840a9d589",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phases 1-4 changes (src fixtures/use case/stopper/server/main) and docs/roadmaps memory files. | Changed: src/infrastructure/android/__fixtures__/adb-shell-quoting-probe.json (23 entries: 19 characters + 4 extra payloads, printf %s shape, API 36.1), discoveries.md (+1), blockers.md (+1, horizon 1 blocker left open). Probe via throwaway execFileSync script outside repo; emulator started -no-window and shut down after. npm run check green (167 tests). | VERIFY: first grade 10/10/10/10/6, preHealRef=c209a09ff6005122d851cb9f9d31685b22c01c28; healer fix edited discoveries.md line and moved blockers.md line. | Re-graded probe-open-question-kept-open only: 9, pass; other four carried forward.",
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "at": "2026-10-01T18:27:02.531Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "probe-open-question-kept-open 6 < minScore 7: discoveries line omits survivors and lists * ambiguously; blockers line not directly below the horizon 1 line",
+          "dimensionIds": [
+            "probe-open-question-kept-open"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Rewrote discoveries line with all three groups; moved blockers line directly under horizon 1 line"
+        }
+      ],
+      "gradeResult": {
+        "phaseId": "capture-adb-shell-quoting-probe",
+        "dimensionScores": [
+          {
+            "dimensionId": "probe-case-coverage-and-schema",
+            "score": 10,
+            "pass": true,
+            "evidence": "first grading pass, carried forward unchanged"
+          },
+          {
+            "dimensionId": "probe-argv-and-output-fidelity",
+            "score": 10,
+            "pass": true,
+            "evidence": "first grading pass, carried forward unchanged"
+          },
+          {
+            "dimensionId": "probe-result-classification-consistent",
+            "score": 10,
+            "pass": true,
+            "evidence": "first grading pass, carried forward unchanged"
+          },
+          {
+            "dimensionId": "probe-payloads-harmless",
+            "score": 10,
+            "pass": true,
+            "evidence": "first grading pass, carried forward unchanged"
+          },
+          {
+            "dimensionId": "probe-open-question-kept-open",
+            "score": 9,
+            "pass": true,
+            "evidence": "re-graded after healer fix"
+          }
+        ],
+        "overallPass": true
+      },
+      "completedAt": "2026-10-01T18:27:35.268Z",
+      "gateRun": "npm run check (typecheck+lint+test, 167 tests): pass, run twice; repoGuards g1-g4 via eslint . inside it"
+    }
+  ]
+}

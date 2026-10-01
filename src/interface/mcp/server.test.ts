@@ -5,6 +5,7 @@ import type { BootDevice } from '../../application/boot-device.js';
 import type { DeviceDto } from '../../application/device-dto.js';
 import type { GetDeviceStatus } from '../../application/get-device-status.js';
 import { ListDevices } from '../../application/list-devices.js';
+import type { ShutdownDevice } from '../../application/shutdown-device.js';
 import { ok, toFailure, type ToolResult } from '../../application/tool-result.js';
 import type { DeviceCatalog } from '../../domain/device/device-catalog.js';
 import { DeviceId } from '../../domain/device/device-id.js';
@@ -24,12 +25,14 @@ async function connect(
   lifecycle: {
     boot?: (input: { device: string }, options?: { signal?: AbortSignal | undefined }) => LifecycleResult;
     status?: (input: { device: string }) => LifecycleResult;
+    shutdown?: (input: { device: string }) => LifecycleResult;
   } = {},
 ): Promise<Client> {
   const server = createServer({
     listDevices: new ListDevices([catalog]),
     bootDevice: { execute: lifecycle.boot ?? unused } as unknown as BootDevice,
     getDeviceStatus: { execute: lifecycle.status ?? unused } as unknown as GetDeviceStatus,
+    shutdownDevice: { execute: lifecycle.shutdown ?? unused } as unknown as ShutdownDevice,
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test-client', version: '0.0.0' });
@@ -51,7 +54,7 @@ describe('device_list MCP tool', () => {
   it('is listed by tools/list with the id rule in its description', async () => {
     const connected = await connect({ listDevices: () => Promise.resolve([]) });
     const { tools } = await connected.listTools();
-    expect(tools.map((tool) => tool.name)).toEqual(['device_list', 'device_boot', 'device_status']);
+    expect(tools.map((tool) => tool.name)).toEqual(['device_list', 'device_boot', 'device_status', 'device_shutdown']);
     expect(tools[0]?.description).toContain('adb serial');
     expect(tools[0]?.description).toContain('AVD name');
     expect(tools[0]?.description).toContain('stays the same across boot');
@@ -86,8 +89,10 @@ describe('device_list MCP tool', () => {
 
 const noDevices: DeviceCatalog = { listDevices: () => Promise.resolve([]) };
 
-describe.each(['device_boot', 'device_status'] as const)('%s MCP tool', (tool) => {
-  const lifecycle = (run: (input: { device: string }) => LifecycleResult) => (tool === 'device_boot' ? { boot: run } : { status: run });
+const lifecycleKey = { device_boot: 'boot', device_status: 'status', device_shutdown: 'shutdown' } as const;
+
+describe.each(['device_boot', 'device_status', 'device_shutdown'] as const)('%s MCP tool', (tool) => {
+  const lifecycle = (run: (input: { device: string }) => LifecycleResult) => ({ [lifecycleKey[tool]]: run });
 
   it('declares a required string device argument', async () => {
     const connected = await connect(noDevices);

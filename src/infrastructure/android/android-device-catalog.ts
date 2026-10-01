@@ -106,5 +106,5 @@ export async function runAdb(
   }
 }
 
-const commandFailed = (what: string, output: CommandOutput): DomainError =>
+export const commandFailed =(what: string, output: CommandOutput): DomainError =>
   new DomainError('COMMAND_FAILED', `${what} exited with code ${output.exitCode}: ${output.stderr.trim()}`);

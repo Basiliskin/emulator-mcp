@@ -1,0 +1,39 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-03-android-device-shutdown-quoting-probe-roadmap.json",
+  "roadmapTask": "Horizon 3 of emulator-mcp: finish the Android device lifecycle by delivering the device_shutdown tool end to end (real-emulator capture, use case, Android adapter, MCP registration, manual smoke run), and run a groundwork-only real-emulator probe of how adb shell treats special characters.",
+  "createdAt": "2026-10-01T17:56:53.283Z",
+  "updatedAt": "2026-10-01T17:59:49.443Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-emu-kill-facts",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-01T17:56:53.283Z",
+      "baseRef": "70397af47cc392b7c0dc8860301e96f840a9d589",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md; untracked horizon-03 roadmap .json/.md; Changed: 15 new src/infrastructure/android/__fixtures__/adb-emu-kill.{success-server-started,success-hand-started,unknown-serial,offline,offline-server-started}.{stdout,stderr,exitcode}.txt, discoveries.md (+8 lines), blockers.md (4 emu kill blockers resolved in place). Captured with adb + an MCP SDK stdio client script (kept one session open) instead of the interactive Inspector UI; hand-started with -no-window -no-audio. Proposed shutdown timeout 15 s. npm run check green (143 tests).",
+      "unplannedFiles": []
+    },
+    {
+      "phaseId": "shutdown-device-use-case",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "android-emulator-stopper",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "register-device-shutdown-tool",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "capture-adb-shell-quoting-probe",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

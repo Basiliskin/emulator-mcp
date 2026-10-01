@@ -1,0 +1,398 @@
+{
+  "command": "adb -s <serial> shell printf %s <argument>",
+  "apiLevel": "36.1",
+  "capturedAt": "2026-10-01",
+  "cases": [
+    {
+      "case": "space",
+      "character": " ",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a b"
+      ],
+      "stdout": "ab",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Split into two words (a, b); printf %s prints them run together as \"ab\"."
+    },
+    {
+      "case": "single-quote",
+      "character": "'",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a'b"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: no closing quote\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell reports an unclosed quote and runs nothing; stdout empty, exit 1."
+    },
+    {
+      "case": "double-quote",
+      "character": "\"",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a\"b"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: no closing quote\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell reports an unclosed quote and runs nothing; stdout empty, exit 1."
+    },
+    {
+      "case": "backslash",
+      "character": "\\",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a\\b"
+      ],
+      "stdout": "ab",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Backslash consumed as an escape: a\\b arrives as ab."
+    },
+    {
+      "case": "dollar",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a$b"
+      ],
+      "stdout": "a",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "$b expanded to an empty variable: a$b arrives as a."
+    },
+    {
+      "case": "dollar-home",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "$HOME"
+      ],
+      "stdout": "/",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "$HOME expanded to the device shell's home directory (/)."
+    },
+    {
+      "case": "dollar-subst",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "$(echo PROBE_RAN)"
+      ],
+      "stdout": "PROBE_RAN",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Command substitution ran echo; its output PROBE_RAN was the printed argument."
+    },
+    {
+      "case": "backtick",
+      "character": "`",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "`echo PROBE_RAN`"
+      ],
+      "stdout": "PROBE_RAN",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Backtick substitution ran echo; its output PROBE_RAN was the printed argument."
+    },
+    {
+      "case": "semicolon",
+      "character": ";",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a;echo PROBE_RAN"
+      ],
+      "stdout": "aPROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell split at ; and ran echo PROBE_RAN as a second command; stdout is a, then PROBE_RAN and a newline from echo."
+    },
+    {
+      "case": "ampersand",
+      "character": "&",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a&&echo PROBE_RAN"
+      ],
+      "stdout": "aPROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "&& chained: echo PROBE_RAN ran after printf; stdout is a, then PROBE_RAN and a newline from echo."
+    },
+    {
+      "case": "pipe",
+      "character": "|",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a|echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "printf output (a) was piped into echo, which ignores stdin; only PROBE_RAN and its newline appear."
+    },
+    {
+      "case": "less-than",
+      "character": "<",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a</dev/null"
+      ],
+      "stdout": "a",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Redirect took effect: stdin read from /dev/null, the text after < was not an argument; stdout is a."
+    },
+    {
+      "case": "greater-than",
+      "character": ">",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a>/dev/null"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Redirect took effect: printf output went to /dev/null; stdout empty."
+    },
+    {
+      "case": "parentheses",
+      "character": "()",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a(b)c"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: syntax error: unexpected '('\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell syntax error at the opening parenthesis; nothing ran, stdout empty, exit 1."
+    },
+    {
+      "case": "asterisk",
+      "character": "*",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a*b"
+      ],
+      "stdout": "a*b",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "No file matched a*b in the shell's working directory, so the pattern stayed literal; a glob that matches would expand."
+    },
+    {
+      "case": "asterisk-bare",
+      "character": "*",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "*"
+      ],
+      "stdout": "adb_keysapexbinbootstrap-apexbugreportscacheconfigddatadata_mirrordebug_ramdiskdevetcinitinit.environ.rclinkerconfigmetadatamntodmodm_dlkmoempostinstallprocproductsdcardsecond_stage_resourcesstoragesyssystemsystem_dlkmsystem_exttmpvendorvendor_dlkm",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "A lone * was glob-expanded to the names in the device shell's working directory (root), run together."
+    },
+    {
+      "case": "question-mark",
+      "character": "?",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a?b"
+      ],
+      "stdout": "a?b",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "No file matched a?b, so the pattern stayed literal; a glob that matches would expand."
+    },
+    {
+      "case": "hash",
+      "character": "#",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a#b"
+      ],
+      "stdout": "a#b",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "# mid-word does not start a comment."
+    },
+    {
+      "case": "exclamation",
+      "character": "!",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a!b"
+      ],
+      "stdout": "a!b",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "No history expansion in the device shell."
+    },
+    {
+      "case": "percent",
+      "character": "%",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a%sb"
+      ],
+      "stdout": "a%sb",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "a%sb printed unchanged; the % in the argument is not reinterpreted because it is not the format string."
+    },
+    {
+      "case": "newline",
+      "character": "\n",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a\necho PROBE_RAN"
+      ],
+      "stdout": "aPROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "A real newline ended the printf command and echo PROBE_RAN ran as a second command; stdout is a, then PROBE_RAN and a newline from echo."
+    },
+    {
+      "case": "backslash-n",
+      "character": "\\",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "a\\necho PROBE_RAN"
+      ],
+      "stdout": "anechoPROBE_RAN",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Backslash consumed; the text split into words: a\\necho PROBE_RAN arrives as anecho PROBE_RAN, printed run together."
+    },
+    {
+      "case": "non-ascii",
+      "character": "é",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "printf",
+        "%s",
+        "aéb"
+      ],
+      "stdout": "aéb",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "UTF-8 character é printed unchanged."
+    }
+  ]
+}
