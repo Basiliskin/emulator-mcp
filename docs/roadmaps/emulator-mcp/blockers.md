@@ -1,7 +1,11 @@
 # Blockers — emulator-mcp (open questions; resolved in place, never deleted)
-- 2026-10-01 | horizon 1 | When `emulator -avd <name>` is spawned, how does the server learn which adb serial that instance received, especially if another emulator is already running?
-- 2026-10-01 | horizon 1 | What is a reliable 'boot finished' signal on API 36.1 — is `getprop sys.boot_completed` = 1 enough, and what does adb return while the device is still offline or booting?
+- 2026-10-01 | horizon 1 | When `emulator -avd <name>` is spawned, how does the server learn which adb serial that instance received? — resolved by decision 2026-10-01 [adb-devices-l.booted.txt]
+- 2026-10-01 | horizon 1 | What is a reliable 'boot finished' signal on API 36.1: is `getprop sys.boot_completed` = 1 enough, and what does adb return while offline or booting? — resolved by decision 2026-10-01 [getprop-boot-completed.*]
 - 2026-10-01 | horizon 1 | Does `adb -s <serial> emu kill` end the emulator process cleanly, and how should device_shutdown treat an emulator the server did not start itself?
-- 2026-10-01 | horizon 1 | Should the emulator child survive server exit or be killed with it, and what happens to a detached emulator if the MCP client kills the server with SIGKILL?
-- 2026-10-01 | horizon 1 | What should device_boot do when the AVD is already running or mid-boot: return the existing serial, fail with DEVICE_BUSY, or wait?
+- 2026-10-01 | horizon 1 | Emulator child on server exit, and on SIGKILL? — resolved by decision 2026-10-01 (smoke: gone from adb devices+process list after disconnect and SIGINT; hand-started survived; SIGKILL untested)
+- 2026-10-01 | horizon 1 | What should device_boot do when the AVD is already running or mid-boot: return the existing serial, fail with DEVICE_BUSY, or wait? — resolved by decision 2026-10-01 [boot-device.test.ts]
 - 2026-10-01 | horizon 1 | Which exact characters survive, get mangled or execute when passed through `adb shell` on this emulator (needed before any input, open_url or set_permission tool)?
+- 2026-10-01 | horizon 2 | Does `adb -s <serial> emu kill` end the emulator process cleanly on API 36.1, what does it print, and how long until the serial disappears from `adb devices`?
+- 2026-10-01 | horizon 2 | What do `adb -s <unknown-serial> emu kill` and emu kill against an offline/mid-boot emulator return (stdout, stderr, exit code)?
+- 2026-10-01 | horizon 2 | After emu kill of a server-started emulator, does the tracked child emit 'exit' on its own so the registry entry clears, or must the adapter call registry.stop too?
+- 2026-10-01 | horizon 2 | Is 'booted' (adb state = device) safe enough for app tools, or must they see 'offline' until sys.boot_completed=1?

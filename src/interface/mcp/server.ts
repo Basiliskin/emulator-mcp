@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
+import type { BootDevice } from '../../application/boot-device.js';
+import type { GetDeviceStatus } from '../../application/get-device-status.js';
 import type { ListDevices } from '../../application/list-devices.js';
 import { toMcpContent } from './tool-result-mapper.js';
 
@@ -8,8 +11,19 @@ const DEVICE_LIST_DESCRIPTION =
   "(e.g. emulator-5554); a shut-down emulator's `id` is its AVD name. `name` is the AVD name in both " +
   'cases and stays the same across boot, so use `name` to match an entry before and after boot.';
 
+const DEVICE_BOOT_DESCRIPTION =
+  'Boots an Android emulator and waits until it has finished booting. `device` is the AVD name or adb serial. ' +
+  'May take up to 120 s; if your client times out, call device_boot again or device_status — a second emulator ' +
+  'is never started. Returns the booted device.';
+
+const DEVICE_STATUS_DESCRIPTION =
+  'Reports the current state of one device by AVD name or adb serial. `booted` means adb reports the device ' +
+  'online; only device_boot waits for boot completion.';
+
 export interface ServerDeps {
   readonly listDevices: ListDevices;
+  readonly bootDevice: BootDevice;
+  readonly getDeviceStatus: GetDeviceStatus;
 }
 
 export function createServer(deps: ServerDeps): McpServer {
@@ -18,6 +32,17 @@ export function createServer(deps: ServerDeps): McpServer {
     'device_list',
     { description: DEVICE_LIST_DESCRIPTION, inputSchema: {} },
     async () => toMcpContent(await deps.listDevices.execute()),
+  );
+  server.registerTool(
+    'device_boot',
+    { description: DEVICE_BOOT_DESCRIPTION, inputSchema: { device: z.string() } },
+    async (args, extra) =>
+      toMcpContent(await deps.bootDevice.execute({ device: args.device }, { signal: extra.signal })),
+  );
+  server.registerTool(
+    'device_status',
+    { description: DEVICE_STATUS_DESCRIPTION, inputSchema: { device: z.string() } },
+    async (args) => toMcpContent(await deps.getDeviceStatus.execute({ device: args.device })),
   );
   return server;
 }

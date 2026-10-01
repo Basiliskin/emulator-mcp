@@ -345,3 +345,11 @@ flutter devices
 At that point you should be able to develop and run **one Flutter codebase on both iOS and Android**.
 
 If you're starting from a completely clean Mac, I can also give you a **single copy-paste setup script** that installs and configures Flutter + Xcode + Android SDK + emulator + VS Code and then verifies the whole environment.
+
+---
+
+## emulator-mcp: emulator cleanup and its limits
+
+The server stops every emulator it started when the MCP client disconnects (stdin closes) or the process receives SIGINT or SIGTERM, then exits. Emulators it did not start are never touched.
+
+If the server is killed with SIGKILL, no handler runs and the emulator it started keeps running. The next `device_boot` for that AVD finds it running and reuses it instead of starting a second one.

@@ -9,14 +9,28 @@ export interface RecordedCall {
 
 type Scripted = { readonly output: CommandOutput } | { readonly error: Error };
 
+interface Sequence {
+  readonly steps: readonly Scripted[];
+  next: number;
+}
+
 const keyOf = (command: string, args: readonly string[]): string => JSON.stringify([command, args]);
 
 export class FakeCommandRunner implements CommandRunner {
   readonly calls: RecordedCall[] = [];
-  private readonly scripted = new Map<string, Scripted>();
+  private readonly scripted = new Map<string, Scripted | Sequence>();
 
   respondWith(command: string, args: readonly string[], output: Partial<CommandOutput>): this {
     this.scripted.set(keyOf(command, args), { output: { exitCode: 0, stdout: '', stderr: '', ...output } });
+    return this;
+  }
+
+  respondWithSequence(command: string, args: readonly string[], outputs: readonly (Partial<CommandOutput> | Error)[]): this {
+    const steps = outputs.map(
+      (output): Scripted =>
+        output instanceof Error ? { error: output } : { output: { exitCode: 0, stdout: '', stderr: '', ...output } },
+    );
+    this.scripted.set(keyOf(command, args), { steps, next: 0 });
     return this;
   }
 
@@ -34,10 +48,17 @@ export class FakeCommandRunner implements CommandRunner {
 
   run(command: string, args: readonly string[], options: { readonly timeoutMs: number }): Promise<CommandOutput> {
     this.calls.push({ command, args, timeoutMs: options.timeoutMs });
-    const response = this.scripted.get(keyOf(command, args));
+    const entry = this.scripted.get(keyOf(command, args));
+    const response = entry !== undefined && 'steps' in entry ? takeNext(entry) : entry;
     if (response === undefined) {
       return Promise.reject(new Error(`Unscripted command: ${command} ${JSON.stringify(args)}`));
     }
     return 'error' in response ? Promise.reject(response.error) : Promise.resolve(response.output);
   }
+}
+
+function takeNext(sequence: Sequence): Scripted | undefined {
+  const step = sequence.steps[Math.min(sequence.next, sequence.steps.length - 1)];
+  sequence.next += 1;
+  return step;
 }

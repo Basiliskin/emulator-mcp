@@ -48,4 +48,27 @@ describe('FakeCommandRunner', () => {
       code: 'COMMAND_TIMEOUT',
     });
   });
+
+  it('can script an error as one step of a sequence', async () => {
+    const runner = new FakeCommandRunner().respondWithSequence('adb', ['p'], [new DomainError('COMMAND_TIMEOUT', 't'), { stdout: '1' }]);
+    await expect(runner.run('adb', ['p'], { timeoutMs: 1 })).rejects.toMatchObject({ code: 'COMMAND_TIMEOUT' });
+    expect((await runner.run('adb', ['p'], { timeoutMs: 1 })).stdout).toBe('1');
+  });
+
+  it('returns each sequenced output in turn and repeats the last', async () => {
+    const runner = new FakeCommandRunner().respondWithSequence('adb', ['p'], [
+      { exitCode: 1, stderr: 'offline' },
+      { stdout: '\n' },
+      { stdout: '1\n' },
+    ]);
+    const outputs = [];
+    for (let i = 0; i < 4; i++) outputs.push(await runner.run('adb', ['p'], { timeoutMs: 1 }));
+    expect(outputs.map((o) => [o.exitCode, o.stdout])).toEqual([
+      [1, ''],
+      [0, '\n'],
+      [0, '1\n'],
+      [0, '1\n'],
+    ]);
+    expect(runner.calls).toHaveLength(4);
+  });
 });

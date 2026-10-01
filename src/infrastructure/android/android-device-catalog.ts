@@ -78,23 +78,31 @@ export class AndroidDeviceCatalog implements DeviceCatalog {
     }
   }
 
-  private async adb(args: readonly string[]): Promise<CommandOutput> {
-    try {
-      return await this.runner.run(this.config.adbPath, args, this.options());
-    } catch (error) {
-      if (error instanceof CommandNotFoundError) {
-        throw new DomainError(
-          'ADB_NOT_FOUND',
-          `adb was not found at "${this.config.adbPath}"`,
-          'Install Android platform-tools or set the adb path.',
-        );
-      }
-      throw error;
-    }
+  private adb(args: readonly string[]): Promise<CommandOutput> {
+    return runAdb(this.runner, this.config, args);
   }
 
   private options(): { readonly timeoutMs: number } {
     return { timeoutMs: this.config.commandTimeoutMs };
+  }
+}
+
+export async function runAdb(
+  runner: CommandRunner,
+  config: { readonly adbPath: string; readonly commandTimeoutMs: number },
+  args: readonly string[],
+): Promise<CommandOutput> {
+  try {
+    return await runner.run(config.adbPath, args, { timeoutMs: config.commandTimeoutMs });
+  } catch (error) {
+    if (error instanceof CommandNotFoundError) {
+      throw new DomainError(
+        'ADB_NOT_FOUND',
+        `adb was not found at "${config.adbPath}"`,
+        'Install Android platform-tools or set the adb path.',
+      );
+    }
+    throw error;
   }
 }
 

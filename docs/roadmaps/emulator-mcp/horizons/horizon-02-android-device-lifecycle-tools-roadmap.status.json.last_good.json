@@ -1,0 +1,195 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.json",
+  "roadmapTask": "Plan horizon 2 of emulator-mcp (per docs/emulator_mcp.md and the horizon-1 planning brief): the Android device lifecycle tools — device_boot and device_status this horizon, with a tracked long-running Emulator Process cleaned up on boot timeout and on server exit, and the error codes they emit; device_shutdown deferred to horizon 3 at the Alignment Preview.",
+  "createdAt": "2026-10-01T16:43:27Z",
+  "updatedAt": "2026-10-01T17:06:19Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-boot-facts",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T16:43:27Z",
+      "baseRef": "7cb4111b268bee452aef7eeaf24d42d057ba602a",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md and untracked horizon-02 roadmap json/md. Changed: 8 fixtures in src/infrastructure/android/__fixtures__/ (getprop-boot-completed.*, emulator-avd.*), boot-completed-parser.ts + test, discoveries.md, blockers.md. Captured real Medium_Phone_API_36.1 boot facts and added parseBootCompleted. Deviations: no clean port-in-use fixture (only one AVD; -read-only variant captured instead); booted output is LF not CRLF; discoveries.md was accidentally emptied mid-phase and rebuilt from HEAD + roadmap discoveryFindings. | VERIFY: first grade failed on fixtures-are-raw-captures (6) and facts-recorded-for-later-phases (5); healed via blockers.md fixture refs (preHealRef 36e22083322904af2c493cae2f9dbcbd62635ac8, blockers.md md5 e3d60f82...); those two dimensions re-graded, other two carried forward. Known gap: no true port-in-use fixture. Compensation: none defined/needed.",
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "at": "2026-10-01T16:48:03.605Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "fixtures-are-raw-captures 6/7; facts-recorded-for-later-phases 5/7 (blockers.md resolved lines named no fixture; true port-in-use fixture absent)",
+          "dimensionIds": [
+            "fixtures-are-raw-captures",
+            "facts-recorded-for-later-phases"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Added fixture refs to the two resolved blockers in blockers.md; re-grade 7 and 8"
+        }
+      ],
+      "completedAt": "2026-10-01T16:48:03.605Z",
+      "gateRun": "npm run check (typecheck + eslint incl. g1-g4 + vitest): pass, before and after heal",
+      "gradeResult": {
+        "phaseId": "capture-boot-facts",
+        "dimensionScores": [
+          {
+            "dimensionId": "fixtures-are-raw-captures",
+            "score": 7,
+            "pass": true,
+            "evidence": "Re-graded after heal. Raw getprop fixtures present; true port-in-use fixture absent (one AVD only), read-only substitute documented; capped at 7."
+          },
+          {
+            "dimensionId": "boot-completed-strictness",
+            "score": 10,
+            "pass": true,
+            "evidence": "Carried forward. Equality after trim; near-miss cases 0, 10, stderr-only 1 pinned (the rubric 10 criterion)."
+          },
+          {
+            "dimensionId": "parser-is-pure",
+            "score": 9,
+            "pass": true,
+            "evidence": "Carried forward. Only CommandOutput import; no throw/await/state; structure vs adb-devices-parser.ts not compared."
+          },
+          {
+            "dimensionId": "facts-recorded-for-later-phases",
+            "score": 8,
+            "pass": true,
+            "evidence": "Re-graded after heal. All five facts answered; blockers now name fixtures."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "boot-device-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T16:53:02.385Z",
+      "baseRef": "7cb4111b268bee452aef7eeaf24d42d057ba602a",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/blockers.md docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/next-horizon-brief.md docs/roadmaps/emulator-mcp/state.md docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.status.json docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.status.last_good.json src/infrastructure/android/__fixtures__/emulator-avd.port-in-use-read-only.txt src/infrastructure/android/__fixtures__/emulator-avd.same-avd-other-port.txt src/infrastructure/android/__fixtures__/emulator-avd.same-avd-same-port.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.booted.stdout.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.booting.stdout.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.offline.exitcode.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.offline.stderr.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.offline.stdout.txt src/infrastructure/android/boot-completed-parser.test.ts src/infrastructure/android/boot-completed-parser.ts  | Changed: src/domain/shared/errors.ts(+DEVICE_NOT_FOUND), src/domain/device/device-booter.ts, src/application/{boot-device,boot-device.test,find-device,device-dto}.ts, list-devices.ts (DTO moved), decisions.md, blockers.md. Adds BootDevice use case: finds device by name/serial, starts only if shutdown, waits for boot via DeviceBooter port. npm run check green (79 tests). | VERIFY: gates green first run; graded 5/5 at 10 with 10-vs-9 evidence clauses given, no demotions; no healer needed.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-01T16:55:35.058Z",
+      "gateRun": "npm run check (typecheck + eslint incl. g1-g4 + vitest, 79 tests): pass",
+      "gradeResult": {
+        "phaseId": "boot-device-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "never-a-second-instance",
+            "score": 10,
+            "pass": true,
+            "evidence": "Branch strictly on state===shutdown; tests assert exact booter call arrays and order (10: exact args/order asserted)."
+          },
+          {
+            "dimensionId": "identifier-validated-first",
+            "score": 10,
+            "pass": true,
+            "evidence": "DeviceId.parse before findDevice; '-wipe-data' pinned, no collaborator touched (10: option-injection case pinned)."
+          },
+          {
+            "dimensionId": "boot-failure-envelope-fidelity",
+            "score": 10,
+            "pass": true,
+            "evidence": "All planned failure paths plus plain Error to COMMAND_FAILED envelope; ErrorCode gained only DEVICE_NOT_FOUND (10: non-DomainError throw covered)."
+          },
+          {
+            "dimensionId": "lookup-and-success-shape",
+            "score": 10,
+            "pass": true,
+            "evidence": "Name/serial across two catalogs, id=serial, state booted, signal asserted by identity, DTO move pure (10: identity assertion + behaviour-neutral move)."
+          },
+          {
+            "dimensionId": "boot-port-speaks-domain",
+            "score": 10,
+            "pass": true,
+            "evidence": "Port has exactly two methods, no tuning params; decisions.md and blocker updated (10: exactly two methods)."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "device-status-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T16:57:17Z",
+      "baseRef": "7cb4111b268bee452aef7eeaf24d42d057ba602a",
+      "baseDirty": true,
+      "notes": "Already dirty at start: horizon-1/2 uncommitted work incl. src/application/{boot-device,find-device,device-dto}.ts, errors.ts, memory docs. | Changed: src/application/get-device-status.ts, get-device-status.test.ts, decisions.md (+1 line). Adds GetDeviceStatus use case: finds one device by name/serial via findDevice, returns DeviceDto. npm run check green (88 tests). | VERIFY: first grade failed status-failure-envelope (7/8); preHealRef 95479280f8e916d0a8196ec7984ab4a90a520440 | Re-graded status-failure-envelope only (9); other two carried forward. Compensation: none defined.",
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "at": "2026-10-01T17:00:07Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "status-failure-envelope 7 < minScore 8: invalid-id test never asserts catalog listDevices was not called",
+          "dimensionIds": [
+            "status-failure-envelope"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Invalid-id test now uses a spy catalog and asserts listDevices not called."
+        }
+      ],
+      "completedAt": "2026-10-01T17:00:33Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass (incl. repoGuards g1-g4); npm run test: pass (vitest, 88 tests)",
+      "gradeResult": {
+        "phaseId": "device-status-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "status-state-passthrough",
+            "score": 8,
+            "pass": true,
+            "evidence": "carried forward from first grade"
+          },
+          {
+            "dimensionId": "status-failure-envelope",
+            "score": 9,
+            "pass": true,
+            "evidence": "re-graded after healer fix: spy catalog asserts calls===0 for invalid ids; unknown->DEVICE_NOT_FOUND with device_list hint; ADB_NOT_FOUND carried"
+          },
+          {
+            "dimensionId": "status-stays-thin",
+            "score": 9,
+            "pass": true,
+            "evidence": "carried forward from first grade"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "emulator-process-registry",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-01T17:01:32Z",
+      "baseRef": "7cb4111b268bee452aef7eeaf24d42d057ba602a",
+      "baseDirty": true,
+      "notes": "Already dirty at start (horizon 1/2 uncommitted work): docs/roadmaps/emulator-mcp/blockers.md docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/next-horizon-brief.md docs/roadmaps/emulator-mcp/state.md src/application/list-devices.ts src/domain/shared/errors.ts docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.status.json docs/roadmaps/emulator-mcp/horizons/horizon-02-android-device-lifecycle-tools-roadmap.status.last_good.json src/application/boot-device.test.ts src/application/boot-device.ts src/application/device-dto.ts src/application/find-device.ts src/application/get-device-status.test.ts src/application/get-device-status.ts src/domain/device/device-booter.ts src/infrastructure/android/__fixtures__/emulator-avd.port-in-use-read-only.txt src/infrastructure/android/__fixtures__/emulator-avd.same-avd-other-port.txt src/infrastructure/android/__fixtures__/emulator-avd.same-avd-same-port.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.booted.stdout.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.booting.stdout.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.offline.exitcode.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.offline.stderr.txt src/infrastructure/android/__fixtures__/getprop-boot-completed.offline.stdout.txt src/infrastructure/android/boot-completed-parser.test.ts src/infrastructure/android/boot-completed-parser.ts  | Changed: src/infrastructure/process/emulator-process-registry.ts + .test.ts (new), decisions.md (+1 line, Command Runner amendment). Adds EmulatorProcessRegistry (start/findByName/stop/stopAll, injectable spawn+timer). Deviation: per discoveries.md failure text is on STDOUT, so stdout is piped into the same bounded tail buffer as stderr (stdio [ignore,pipe,pipe]). npm run check green (103 tests). | VERIFY: graded first pass, overallPass. Dimensions: no-shell-spawn-contract 9, emulator-output-contained 9, only-live-processes-tracked 8, stop-escalation-and-stopall 8, registry-scope-and-decision 9. No 10s. Grader noted untested edge: synchronous spawn throw leaves a ghost reservation (entries.set runs after the Promise constructor); stop on a not-yet-spawned child unspecified. Compensation: delete src/infrastructure/process/ and strike the decisions.md amendment.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-01T17:04:15Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (eslint . — covers guards g1-g4): pass; npm test: pass (103 tests)"
+    },
+    {
+      "phaseId": "android-emulator-booter",
+      "status": "in-progress",
+      "attempts": 1,
+      "startedAt": "2026-10-01T17:06:19Z",
+      "baseRef": "7cb4111b268bee452aef7eeaf24d42d057ba602a",
+      "baseDirty": true,
+      "notes": "Already dirty at start: horizon 1/2 uncommitted work (memory docs, src/application, src/domain, src/infrastructure/{android,process} files from earlier phases)."
+    },
+    {
+      "phaseId": "exit-cleanup",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "connect-lifecycle-tools",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}
