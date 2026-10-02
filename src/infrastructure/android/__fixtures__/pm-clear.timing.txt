@@ -1,0 +1,5 @@
+scenario	wall_clock_s	command
+pm-clear.success	0.22	adb -s emulator-5554 shell pm clear com.example.testapp
+pm-clear.not-installed	0.05	adb -s emulator-5554 shell pm clear com.example.testapp
+pm-clear.device-not-running	0.02	adb -s emulator-5554 shell pm clear com.example.testapp
+pm-clear.mid-boot	0.05	adb -s emulator-5554 shell pm clear com.example.testapp

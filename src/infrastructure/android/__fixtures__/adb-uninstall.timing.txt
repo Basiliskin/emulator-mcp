@@ -1,0 +1,5 @@
+scenario	wall_clock_s	command
+adb-uninstall.success	0.41	adb -s emulator-5554 uninstall com.example.testapp
+adb-uninstall.not-installed	0.08	adb -s emulator-5554 uninstall com.example.testapp
+adb-uninstall.device-not-running	0.02	adb -s emulator-5556 uninstall com.example.testapp
+adb-uninstall.mid-boot	0.04	adb -s emulator-5554 uninstall com.example.testapp

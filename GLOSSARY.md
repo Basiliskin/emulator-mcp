@@ -48,6 +48,14 @@ _Avoid_: Tracking, managed
 The single point of contact with the Android Debug Bridge: the one place that knows which emulators it lists and when a Device is not ready to take a command.
 _Avoid_: Adb Client, Device Bridge, adb helper, adb wrapper
 
+**Clear App Data**:
+Wiping everything an installed app has stored on a Device while leaving the app installed.
+_Avoid_: reset app, wipe app
+
+**Uninstall App**:
+Removing an installed app, identified by its App Identifier, from a Booted Device.
+_Avoid_: delete app, remove app
+
 **App Package File**:
 The validated absolute path, on the machine running the server, of an Android .apk an agent asks to install.
 _Avoid_: apk path, package, binary

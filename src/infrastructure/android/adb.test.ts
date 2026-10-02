@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { AppId } from '../../domain/app/app-id.js';
 import { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
 import { DomainError } from '../../domain/shared/errors.js';
@@ -242,5 +243,69 @@ describe('Adb.install', () => {
     const { runner, adb, args } = installSetup();
     runner.failTimeout(ADB, args);
     expect((await rejection(adb.install(serial, FILE, INSTALL_TIMEOUT_MS))).code).toBe('COMMAND_TIMEOUT');
+  });
+});
+
+describe('Adb.uninstall', () => {
+  const APP = AppId.parse('com.example.testapp');
+  const uninstallSetup = (serialValue: string = SERIAL) => {
+    const { runner, adb } = setup();
+    const args = ['-s', serialValue, 'uninstall', 'com.example.testapp'];
+    return { runner, adb, args };
+  };
+
+  it('runs adb uninstall once with the default timeout', async () => {
+    const { runner, adb, args } = uninstallSetup();
+    runner.respondWith(ADB, args, captured('adb-uninstall', 'success'));
+    await adb.uninstall(serial, APP);
+    expect(runner.calls).toEqual([
+      { command: ADB, args: ['-s', SERIAL, 'uninstall', 'com.example.testapp'], timeoutMs: TIMEOUT_MS },
+    ]);
+  });
+
+  it('raises DEVICE_NOT_BOOTED when the device has not finished booting', async () => {
+    const { runner, adb, args } = uninstallSetup();
+    runner.respondWith(ADB, args, captured('adb-uninstall', 'mid-boot'));
+    const error = await rejection(adb.uninstall(serial, APP));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5554 has not finished booting');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it('raises DEVICE_NOT_BOOTED when the device is not running', async () => {
+    const { runner, adb, args } = uninstallSetup('emulator-5556');
+    runner.respondWith(ADB, args, captured('adb-uninstall', 'device-not-running'));
+    const error = await rejection(adb.uninstall(DeviceId.parse('emulator-5556'), APP));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5556 is not running');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it.each(['success', 'not-installed'])('returns the %s output raw without throwing', async (kase) => {
+    const { runner, adb, args } = uninstallSetup();
+    const output = captured('adb-uninstall', kase);
+    runner.respondWith(ADB, args, output);
+    expect(await adb.uninstall(serial, APP)).toEqual(output);
+  });
+
+  it.each([
+    ['non-empty stdout', { exitCode: 20, stdout: 'Success\n', stderr: "cmd: Can't find service: package\n" }],
+    ['two stderr lines', { exitCode: 20, stdout: '', stderr: "cmd: Can't find service: package\nextra\n" }],
+  ])('returns exit 20 with %s raw', async (_name, output) => {
+    const { runner, adb, args } = uninstallSetup();
+    runner.respondWith(ADB, args, output);
+    expect(await adb.uninstall(serial, APP)).toEqual(output);
+  });
+
+  it('raises ADB_NOT_FOUND when adb is missing', async () => {
+    const { runner, adb, args } = uninstallSetup();
+    runner.failNotFound(ADB, args);
+    expect((await rejection(adb.uninstall(serial, APP))).code).toBe('ADB_NOT_FOUND');
+  });
+
+  it('passes COMMAND_TIMEOUT through', async () => {
+    const { runner, adb, args } = uninstallSetup();
+    runner.failTimeout(ADB, args);
+    expect((await rejection(adb.uninstall(serial, APP))).code).toBe('COMMAND_TIMEOUT');
   });
 });

@@ -1,0 +1,170 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-08-android-app-uninstall-clear-data-roadmap.json",
+  "roadmapTask": "Plan horizon 8 of emulator-mcp: Android app teardown — capture real `adb uninstall` and `adb shell pm clear` output, then deliver the `app_clear_data` Tool end to end over MCP (app_uninstall follows in horizon 9 on these captures).",
+  "createdAt": "2026-10-02T13:51:29Z",
+  "updatedAt": "2026-10-02T15:34:43Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-uninstall-and-pm-clear-output",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T13:51:37Z",
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "notes": "already dirty at start:  M docs/roadmaps/emulator-mcp/blockers.md; M docs/roadmaps/emulator-mcp/decisions.md; M docs/roadmaps/emulator-mcp/discoveries.md; D docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.status.json.last_good.json; M docs/roadmaps/emulator-mcp/next-horizon-brief.md; M docs/roadmaps/emulator-mcp/state.md;?? docs/roadmaps/emulator-mcp/archive/horizon-07-android-app-install-tool-roadmap.status.json.last_good.json;?? docs/roadmaps/emulator-mcp/horizons/horizon-08-android-app-uninstall-clear-data-roadmap.json;?? docs/roadmaps/emulator-mcp/horizons/horizon-08-android-app-uninstall-clear-data-roadmap.md;?? docs/roadmaps/emulator-mcp/horizons/horizon-08-android-app-uninstall-clear-data-roadmap.status.json; | Changed: 24 fixtures pm-clear.*/adb-uninstall.* (4 cases x 3 streams x 2) + 2 timing files under src/infrastructure/android/__fixtures__/; discoveries.md, decisions.md, blockers.md lines. Captures: both commands caught mid-boot on attempt 1 (exit 20 shell shape); absent app differs from success for both; run-as refused; max 0.41 s so default 30 s timeout kept. No TypeScript changed; npm run check green. | VERIFY 2026-10-02T15:05:42Z: gates green, graded by subagent, no demotions needed.",
+      "completedAt": "2026-10-02T15:05:42Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (repo guards g1-g4 covered by eslint .)",
+      "gradeResult": {
+        "phaseId": "capture-uninstall-and-pm-clear-output",
+        "dimensionScores": [
+          {
+            "dimensionId": "fixture-set-shape-and-naming",
+            "score": 9,
+            "pass": true,
+            "evidence": "26 files present, empty streams kept; timing header third column differs cosmetically from adb-install.timing.txt"
+          },
+          {
+            "dimensionId": "raw-output-fidelity",
+            "score": 9,
+            "pass": true,
+            "evidence": "exitcode files bare integers, streams separate, serials correct, quoted text matches fixtures"
+          },
+          {
+            "dimensionId": "mid-boot-proof-or-recorded-fallback",
+            "score": 10,
+            "pass": true,
+            "evidence": "Both commands: attempt 1 of 5, getprop still empty, uninstall explicitly NOT install shape"
+          },
+          {
+            "dimensionId": "findings-answer-the-three-questions",
+            "score": 8,
+            "pass": true,
+            "evidence": "a/b/c per command with commands and quotes; run-as probe omits pm clear step output; (c) line lacks fixture bracket"
+          },
+          {
+            "dimensionId": "timing-files-and-timeout-decision",
+            "score": 8,
+            "pass": true,
+            "evidence": "max 0.22 s and 0.41 s -> 5 s, default 30 s kept; slowest scenario not named"
+          },
+          {
+            "dimensionId": "blocker-entries-edited-in-place",
+            "score": 8,
+            "pass": true,
+            "evidence": "suffix appended, originals intact, files exist; first suffix names one stream file per command"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "clear-app-data-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T15:10:23Z",
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "notes": "already dirty at start: roadmap bookkeeping docs (blockers/decisions/discoveries/state/next-horizon-brief), horizon-08 files, phase-1 fixtures | Changed: GLOSSARY.md (Clear App Data), src/domain/app/app-data-clearer.ts, src/application/clear-app-data.ts, src/application/clear-app-data.test.ts. Adds ClearAppData use case (lookup -> AppId.parse -> clearer.clearData) with AppDataClearer port; npm run check green. | VERIFY 2026-10-02T15:22:28Z: gates green, graded by subagent, no demotions needed.",
+      "completedAt": "2026-10-02T15:22:28Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (repo guards g1-g4 covered by eslint .)",
+      "gradeResult": {
+        "phaseId": "clear-app-data-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "lookup-then-validate-order-proven",
+            "score": 10,
+            "pass": true,
+            "evidence": "Combined unknown-device+invalid-appId case asserts DEVICE_NOT_FOUND by code; every rejecting case asserts zero calls; extra not-booted+invalid case pins order for second check"
+          },
+          {
+            "dimensionId": "port-receives-resolved-device-and-parsed-app",
+            "score": 8,
+            "pass": true,
+            "evidence": "Both Name/Address cases assert one call and full result; fake records only address and app, not the whole Device"
+          },
+          {
+            "dimensionId": "port-error-passes-through-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "No try/catch or installed-check; unexpected Error asserted with toBe; DomainError case uses toMatchObject not identity"
+          },
+          {
+            "dimensionId": "application-and-domain-stay-technology-free",
+            "score": 10,
+            "pass": true,
+            "evidence": "One-method interface in own file; use case takes exactly catalogs and clearer, no branches or technical words; mirrors TerminateApp template"
+          },
+          {
+            "dimensionId": "glossary-term-defined-and-used",
+            "score": 9,
+            "pass": true,
+            "evidence": "Entry in neighbour shape with _Avoid_ line and app stays installed; definition starts with Wiping, an avoided word"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "pm-clear-output-parser",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "startedAt": "2026-10-02T15:23:39.568Z",
+      "notes": "Changed: src/infrastructure/android/pm-clear-parser.ts, pm-clear-parser.test.ts (new). parsePmClear classifies cleared / not-installed (exit 1, stderr Failed) / error from the pm-clear fixtures; mid-boot left to Adb.shell. Worktree was already dirty at start (horizon-08 work). npm run check exit 0. | VERIFY 2026-10-02T15:33:29Z: gates green, graded by subagent, no demotions needed.",
+      "completedAt": "2026-10-02T15:33:29Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (repo guards g1-g4 covered by eslint .)",
+      "gradeResult": {
+        "phaseId": "pm-clear-output-parser",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "outcome-set-justified-by-fixtures",
+            "score": 9,
+            "pass": true,
+            "evidence": "Outcome set cleared|not-installed|error matches fixture diffs; header does not say why device-not-running/error resolve as they do"
+          },
+          {
+            "dimensionId": "strict-shape-matching-near-misses",
+            "score": 10,
+            "pass": true,
+            "evidence": "Both branches check exit code + both trimmed streams with ===; near-misses for cleared and not-installed across wrong-exit, wrong-stream, extra-line, exception axes (a 9 would cover only cleared)"
+          },
+          {
+            "dimensionId": "tests-load-committed-fixtures",
+            "score": 9,
+            "pass": true,
+            "evidence": "All 4 triples loaded from disk with guard test on the set; no comment why device-not-running/mid-boot are error"
+          },
+          {
+            "dimensionId": "classifier-only-no-policy",
+            "score": 10,
+            "pass": true,
+            "evidence": "Only CommandOutput type imported, no throw/codes/I-O, helper unexported, adb.ts unchanged (a 9 would export a helper)"
+          },
+          {
+            "dimensionId": "outcome-fixture-traceability-comment",
+            "score": 7,
+            "pass": true,
+            "evidence": "cleared and not-installed mapped to real fixtures, mid-boot absence explained; error member has no fixture or reason, device-not-running unmentioned"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "android-app-data-clearer-adapter",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-02T15:34:16Z",
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "notes": "already dirty at start: horizon-08 docs, phases 1-3 files (fixtures, clear-app-data, pm-clear-parser), GLOSSARY.md | Changed: src/infrastructure/android/android-app-data-clearer.ts, android-app-data-clearer.test.ts (new), decisions.md line. AndroidAppDataClearer runs pm clear via Adb.shell, maps not-installed to APP_NOT_INSTALLED, error to COMMAND_FAILED; parser has no not-booted outcome so Adb.shell handles it. npm run check exit 0."
+    },
+    {
+      "phaseId": "app-clear-data-tool",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

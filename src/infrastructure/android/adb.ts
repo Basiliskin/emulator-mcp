@@ -1,3 +1,4 @@
+import type { AppId } from '../../domain/app/app-id.js';
 import type { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
 import { DomainError } from '../../domain/shared/errors.js';
@@ -48,6 +49,19 @@ export class Adb {
   async install(serial: DeviceId, file: AppPackageFile, timeoutMs: number): Promise<CommandOutput> {
     const output = await this.run(['-s', serial, 'install', '-r', file], timeoutMs);
     this.throwIfNotRunning(serial, output);
+    return output;
+  }
+
+  async uninstall(serial: DeviceId, app: AppId): Promise<CommandOutput> {
+    const output = await this.run(['-s', serial, 'uninstall', app]);
+    this.throwIfNotRunning(serial, output);
+    if (
+      output.exitCode === 20 &&
+      output.stdout.trim() === '' &&
+      SERVICE_MISSING.test(output.stderr.trim())
+    ) {
+      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} has not finished booting`, NOT_READY_HINT);
+    }
     return output;
   }
 

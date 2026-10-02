@@ -1,0 +1,106 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-09-android-app-uninstall-tool-roadmap.json",
+  "roadmapTask": "Horizon 9 of emulator-mcp: deliver the Android app_uninstall Tool end to end (Uninstall App use case with its App Uninstaller port, Adb.uninstall, uninstall output parser, Android App Uninstaller adapter, Tool definition with main.ts wiring and a recorded real-emulator smoke run). Uninstall only; existing Tools' code is not changed.",
+  "createdAt": "2026-10-02T16:30:32+00:00",
+  "updatedAt": "2026-10-02T16:37:51.717Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "uninstall-app-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:30:32+00:00",
+      "baseRef": "9740af64450770c56564353685de128efdfa2672",
+      "baseDirty": true,
+      "notes": "Baseline ref refs/baselines/horizon-09 created (working tree had 52 pre-existing dirty paths from horizon 8). Changed: GLOSSARY.md, docs/roadmaps/emulator-mcp/blockers.md, src/domain/app/app-uninstaller.ts, src/application/uninstall-app.ts, src/application/uninstall-app.test.ts. Adds UninstallApp use case + AppUninstaller port with 8-case test; npm run check green (420 tests). VERIFY: grade passed first attempt, no re-grade. compensation: none.",
+      "completedAt": "2026-10-02T16:32:06Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4): pass; npm run test: pass; baseline diff vs refs/baselines/horizon-09 (src, GLOSSARY.md): only GLOSSARY.md + 3 planned new files",
+      "gradeResult": {
+        "phaseId": "uninstall-app-use-case",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "error-precedence-order",
+            "score": 10,
+            "pass": true,
+            "evidence": "order lookup->parse->uninstall; both combined-fault cases assert exact code and zero port calls"
+          },
+          {
+            "dimensionId": "port-shape-and-layer",
+            "score": 10,
+            "pass": true,
+            "evidence": "one-method port, type-only imports; diff vs clear-app-data analogue is identifier renames only"
+          },
+          {
+            "dimensionId": "use-case-test-coverage",
+            "score": 10,
+            "pass": true,
+            "evidence": "8 cases; message/hint literals pinned; non-DomainError asserted by identity (toBe)"
+          },
+          {
+            "dimensionId": "glossary-scope-and-memory",
+            "score": 9,
+            "pass": true,
+            "evidence": "glossary entry exact, no extra terms, baseline diff shows only planned files; blocker resolved in place with paraphrased wording"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "adb-uninstall-command",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:34:15.971Z",
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "notes": "Changed: src/infrastructure/android/adb.ts (AppId type import + Adb.uninstall, exit-20 check duplicated inline), adb.test.ts (new Adb.uninstall block, 8 tests + AppId import), decisions.md (1 line), blockers.md (3 horizon 8 lines resolved). npm run check green (429 tests). VERIFY: grade passed first attempt, no re-grade. compensation: none.",
+      "completedAt": "2026-10-02T16:37:51.716Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4): pass; npm run test: pass; baseline diff vs refs/baselines/horizon-09 for adb.ts (+14) and adb.test.ts (+65): 0 removed lines",
+      "gradeResult": {
+        "phaseId": "adb-uninstall-command",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "command-shape-and-timeout",
+            "score": 9,
+            "pass": true,
+            "evidence": "args and timeoutMs asserted whole; raw captures returned; timeout test checks .code not identity"
+          },
+          {
+            "dimensionId": "readiness-rules-from-captures",
+            "score": 9,
+            "pass": true,
+            "evidence": "both captures exact message+hint, 5556 serial used, two near-misses returned raw"
+          },
+          {
+            "dimensionId": "existing-adb-paths-untouched",
+            "score": 10,
+            "pass": true,
+            "evidence": "additions only (one import, one method, one describe block); no helper extracted or modified"
+          },
+          {
+            "dimensionId": "adb-memory-lines",
+            "score": 8,
+            "pass": true,
+            "evidence": "decision line complete but install exclusion from exit-20 only implied; blocker questions abbreviated with ellipsis"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "adb-uninstall-parser",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "android-app-uninstaller",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "app-uninstall-tool",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

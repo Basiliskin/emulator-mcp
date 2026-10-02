@@ -16,9 +16,11 @@ function realDefinitions() {
   const launchApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const terminateApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const installApp = { execute: vi.fn((input: { device: string; path: string }) => Promise.resolve({ app: { file: input.path } })) };
+  const clearAppData = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
+  const uninstallApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
-    ...appTools({ getAppInfo, launchApp, terminateApp, installApp }),
+    ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
   ];
   return { definitions, bootDevice, getAppInfo, installApp };
 }
@@ -35,7 +37,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the eight Tools in the order agents see them', () => {
+  it('lists the ten Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -45,6 +47,8 @@ describe('Tool definitions', () => {
       'app_launch',
       'app_terminate',
       'app_install',
+      'app_clear_data',
+      'app_uninstall',
     ]);
   });
 
@@ -54,7 +58,7 @@ describe('Tool definitions', () => {
     for (const name of ['device_boot', 'device_status', 'device_shutdown']) {
       expect(requiredArguments(byName(definitions, name))).toEqual(['device']);
     }
-    for (const name of ['app_info', 'app_launch', 'app_terminate']) {
+    for (const name of ['app_info', 'app_launch', 'app_terminate', 'app_clear_data', 'app_uninstall']) {
       expect(requiredArguments(byName(definitions, name))).toEqual(['device', 'appId']);
     }
     expect(requiredArguments(byName(definitions, 'app_install'))).toEqual(['device', 'path']);
@@ -68,6 +72,8 @@ describe('Tool definitions', () => {
     ['app_info', ['installed: false', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_uninstall', ['Uninstalls an installed app', 'APP_NOT_INSTALLED', 'app_info', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;

@@ -1,0 +1,222 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-09-android-app-uninstall-tool-roadmap.json",
+  "roadmapTask": "Horizon 9 of emulator-mcp: deliver the Android app_uninstall Tool end to end (Uninstall App use case with its App Uninstaller port, Adb.uninstall, uninstall output parser, Android App Uninstaller adapter, Tool definition with main.ts wiring and a recorded real-emulator smoke run). Uninstall only; existing Tools' code is not changed.",
+  "createdAt": "2026-10-02T16:30:32+00:00",
+  "updatedAt": "2026-10-02T16:53:15Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "uninstall-app-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:30:32+00:00",
+      "baseRef": "9740af64450770c56564353685de128efdfa2672",
+      "baseDirty": true,
+      "notes": "Baseline ref refs/baselines/horizon-09 created (working tree had 52 pre-existing dirty paths from horizon 8). Changed: GLOSSARY.md, docs/roadmaps/emulator-mcp/blockers.md, src/domain/app/app-uninstaller.ts, src/application/uninstall-app.ts, src/application/uninstall-app.test.ts. Adds UninstallApp use case + AppUninstaller port with 8-case test; npm run check green (420 tests). VERIFY: grade passed first attempt, no re-grade. compensation: none.",
+      "completedAt": "2026-10-02T16:32:06Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4): pass; npm run test: pass; baseline diff vs refs/baselines/horizon-09 (src, GLOSSARY.md): only GLOSSARY.md + 3 planned new files",
+      "gradeResult": {
+        "phaseId": "uninstall-app-use-case",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "error-precedence-order",
+            "score": 10,
+            "pass": true,
+            "evidence": "order lookup->parse->uninstall; both combined-fault cases assert exact code and zero port calls"
+          },
+          {
+            "dimensionId": "port-shape-and-layer",
+            "score": 10,
+            "pass": true,
+            "evidence": "one-method port, type-only imports; diff vs clear-app-data analogue is identifier renames only"
+          },
+          {
+            "dimensionId": "use-case-test-coverage",
+            "score": 10,
+            "pass": true,
+            "evidence": "8 cases; message/hint literals pinned; non-DomainError asserted by identity (toBe)"
+          },
+          {
+            "dimensionId": "glossary-scope-and-memory",
+            "score": 9,
+            "pass": true,
+            "evidence": "glossary entry exact, no extra terms, baseline diff shows only planned files; blocker resolved in place with paraphrased wording"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "adb-uninstall-command",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:34:15.971Z",
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "notes": "Changed: src/infrastructure/android/adb.ts (AppId type import + Adb.uninstall, exit-20 check duplicated inline), adb.test.ts (new Adb.uninstall block, 8 tests + AppId import), decisions.md (1 line), blockers.md (3 horizon 8 lines resolved). npm run check green (429 tests). VERIFY: grade passed first attempt, no re-grade. compensation: none.",
+      "completedAt": "2026-10-02T16:37:51.716Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4): pass; npm run test: pass; baseline diff vs refs/baselines/horizon-09 for adb.ts (+14) and adb.test.ts (+65): 0 removed lines",
+      "gradeResult": {
+        "phaseId": "adb-uninstall-command",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "command-shape-and-timeout",
+            "score": 9,
+            "pass": true,
+            "evidence": "args and timeoutMs asserted whole; raw captures returned; timeout test checks .code not identity"
+          },
+          {
+            "dimensionId": "readiness-rules-from-captures",
+            "score": 9,
+            "pass": true,
+            "evidence": "both captures exact message+hint, 5556 serial used, two near-misses returned raw"
+          },
+          {
+            "dimensionId": "existing-adb-paths-untouched",
+            "score": 10,
+            "pass": true,
+            "evidence": "additions only (one import, one method, one describe block); no helper extracted or modified"
+          },
+          {
+            "dimensionId": "adb-memory-lines",
+            "score": 8,
+            "pass": true,
+            "evidence": "decision line complete but install exclusion from exit-20 only implied; blocker questions abbreviated with ellipsis"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "adb-uninstall-parser",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:40:05.000Z",
+      "baseRef": "ca5ac4b9c014b848daa3ab6a3d0ead9d54bf5d6b",
+      "baseDirty": true,
+      "notes": "Changed: src/infrastructure/android/adb-uninstall-parser.ts, adb-uninstall-parser.test.ts (new), docs/roadmaps/emulator-mcp/blockers.md (horizon 8 absent-package line resolved; horizon 9 generic-code line rewritten as open with consequence). parseAdbUninstall: three-field trimmed equality, 3 outcomes; test discovers 4 captures + 8 near-miss negatives. npm run check green (exit 0). Tree was already dirty at start (earlier phases/horizon 8); unplanned files: none from this phase. VERIFY: gates green, grade passed first attempt, no re-grade, no 10s to demote. compensation: none.",
+      "completedAt": "2026-10-02T16:43:19.316Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4, eslint .): pass; npm run test: pass; fixture baseline diff vs refs/baselines/horizon-09: empty",
+      "gradeResult": {
+        "phaseId": "adb-uninstall-parser",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "exact-match-classification",
+            "score": 9,
+            "pass": true,
+            "evidence": "exact types/signature, trimmed === on all three fields, no regex/includes; import path is ../command/command-runner.js"
+          },
+          {
+            "dimensionId": "capture-driven-expectations",
+            "score": 9,
+            "pass": true,
+            "evidence": "readdirSync discovery, 4 cases, full map, local loaders, fixture baseline diff empty"
+          },
+          {
+            "dimensionId": "near-miss-negatives",
+            "score": 9,
+            "pass": true,
+            "evidence": "all seven near-misses plus a stderr-warning case, each toBe(error)"
+          },
+          {
+            "dimensionId": "parser-purity-and-blockers",
+            "score": 8,
+            "pass": true,
+            "evidence": "pure parser; h8 absent-package line resolved; h9 generic-code limit recorded as open (no literal OPEN word)"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "android-app-uninstaller",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:44:44Z",
+      "baseRef": "9740af64450770c56564353685de128efdfa2672",
+      "baseDirty": true,
+      "notes": "Changed: src/infrastructure/android/android-app-uninstaller.ts, android-app-uninstaller.test.ts, docs decisions.md (+1 line; the exception line was already recorded at planning), blockers.md (horizon 8 absent-app question resolved). Adds AndroidAppUninstaller (APP_NOT_INSTALLED with app_info hint; own COMMAND_FAILED stderr-else-stdout) with 6-case test; npm run check green (39 files, 448 tests). VERIFY: grade passed first attempt, no re-grade. compensation: none.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T16:48:11Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4, eslint .): pass; npm run test: pass (39 files, 448 tests); baseline diff vs refs/baselines/horizon-09 (src/infrastructure): only planned files, adb.ts/adb.test.ts 0 removed lines",
+      "gradeResult": {
+        "phaseId": "android-app-uninstaller",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "outcome-mapping-and-literals",
+            "score": 9,
+            "pass": true,
+            "evidence": "APP_NOT_INSTALLED message and hint are exact literals asserted in test; one-call runner.calls check; toMatchObject rather than whole-error equality"
+          },
+          {
+            "dimensionId": "command-failed-reason-visible",
+            "score": 9,
+            "pass": true,
+            "evidence": "adapter builds COMMAND_FAILED itself, stderr-else-stdout, no commandFailed call; stdout-only and empty cases exact, stderr-wins checked"
+          },
+          {
+            "dimensionId": "adapter-test-realism",
+            "score": 9,
+            "pass": true,
+            "evidence": "real Adb over FakeCommandRunner, local loaders, timeout identity via toBe, no readiness captures, explanatory comment present"
+          },
+          {
+            "dimensionId": "adapter-scope-and-memory",
+            "score": 9,
+            "pass": true,
+            "evidence": "one-arg constructor, clean imports, baseline diff only planned files with 0 deletions, both decision lines and blocker resolution present"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "app-uninstall-tool",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T16:48:57Z",
+      "baseRef": "9121c5820c12ef52c01924fbf9fa0a76f44f7b16",
+      "baseDirty": true,
+      "notes": "baseRef is a stash-create snapshot at phase start (63 dirty paths from earlier work). Changed: src/interface/mcp/app-tools.ts, src/interface/mcp/tool-definitions.test.ts, src/interface/main.ts, docs/smoke/horizon-09-app-uninstall-smoke.md (new), docs/roadmaps/emulator-mcp/discoveries.md. Registers app_uninstall as the tenth Tool, wires UninstallApp+AndroidAppUninstaller in main.ts; npm run check green; real-emulator smoke S0-S15 all matched predictions (emulator shut down, test app uninstalled). VERIFY: grade passed first attempt, no re-grade; grade: 1 dimension re-scored 10→9 for unearned evidence (tool-definition-and-wiring). compensation: none.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T16:53:15Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (repoGuards g1-g4, eslint .): pass; npm run test: pass; baseline diff vs refs/baselines/horizon-09 (src, GLOSSARY.md): exactly the 13 planned paths, app-tools.ts/main.ts additions only",
+      "gradeResult": {
+        "phaseId": "app-uninstall-tool",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "tool-definition-and-wiring",
+            "score": 9,
+            "pass": true,
+            "evidence": "app-tools.ts and main.ts diffs additions only; description char-exact; placed after app_clear_data with appInputShape; wiring as specified, no timeout literal or console call"
+          },
+          {
+            "dimensionId": "pinned-definition-test-edits",
+            "score": 8,
+            "pass": true,
+            "evidence": "exactly the four pinned edits, only replaced lines removed; no optional run pass-through assertion"
+          },
+          {
+            "dimensionId": "smoke-evidence-verbatim",
+            "score": 9,
+            "pass": true,
+            "evidence": "sixteen labelled entries S0-S15 with prediction and full observed JSON, real values, header complete; S0 one-line summary and some loose-prose predictions"
+          },
+          {
+            "dimensionId": "smoke-outcomes-and-honest-mismatches",
+            "score": 9,
+            "pass": true,
+            "evidence": "all key outcomes observed incl. S11 reinstall between S6/S12, distinct hints, S14 hint call device_boot first; unproven list and 16/16 closing line present"
+          },
+          {
+            "dimensionId": "memory-lines-and-horizon-scope",
+            "score": 9,
+            "pass": true,
+            "evidence": "sixteen lines plus closing line, outcomes match smoke file; 13-path baseline diff exact; abbreviated args"
+          }
+        ]
+      }
+    }
+  ]
+}

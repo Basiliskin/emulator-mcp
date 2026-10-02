@@ -1,10 +1,10 @@
-# Planning brief for the next horizon (horizon 8)
+# Planning brief for the next horizon (horizon 10)
 
-Written by horizon 7's planning run. A scope hint and a list of open questions — not a phase list.
+Written by horizon 9's planning run. A scope hint and a list of open questions — not a phase list.
 
 ## Recommended scope
 
-First check whether horizon 7 actually landed app_install and its chained smoke; if it did not, finishing it comes before anything new. Assuming it did, eight Android Tools exist and no real output is captured for any of the sixteen remaining ones, so by the binding capture-before-mechanism rule horizon 8 should pick ONE small Tool group and open with a capture phase for it on the real Medium_Phone_API_36.1 emulator, then deliver that group as vertical slices copying the established value object -> use case -> Adb entry -> parser -> adapter -> Tool definition pattern, ending in a recorded real-emulator smoke. The two natural candidates are Android app teardown (app_uninstall, app_clear_data), which reuses App Identifier, Device lookup and the test .apk and completes the install/uninstall cycle with the least new machinery, or the text/key/URL/permission group, which first needs the long-open `adb shell` quoting probe and moves toward the login-flow smoke; screen capture is heavier because it forces the artifacts directory and binary-stdout questions. The choice is the user's; this brief does not make it. Keep out iOS, async or progress modes, a unified clock and speculative abstractions unless the captures force them. Keep the pointer to docs/architecture-backlog.md: 'Boot port and Ownership' is settled, not to be reopened, and stays due at the opening of the next horizon that touches device lifecycle and at the latest before the first iOS Booter adapter; carry that section forward verbatim into the following brief until it is delivered and removed from the backlog.
+First confirm horizon 9 actually landed app_uninstall as the tenth Tool with its smoke record in docs/smoke/horizon-09-app-uninstall-smoke.md; if it did not, finishing it comes before anything new. With the Android app-management group complete, horizon 10 opens a new Tool group, and which one is the user's choice at the plan preview, not this brief's. Whatever is chosen, the horizon should be small and open with a capture phase, because no evidence exists for any remaining group: the shell-quoting probes for `input text` / `am start -d` / `pm grant` (text/key/URL/permission), a binary-stdout check plus an artifacts-directory decision (screenshot), uiautomator dump and input tap captures (ui_dump / ui_tap), or logcat captures (logs). A reasonable size is the capture phase plus at most the first one or two Tools of the group that the captures fully support, following the established use case -> Adb command -> parser -> adapter -> Tool definition order with a recorded real-emulator smoke written in full to a docs/smoke file and only short pointer lines in discoveries.md; the rest of the group, iOS, and changes to existing Tools stay out unless accepted as ride-alongs. Keep the per-adapter literal pattern and 'existing Tools' code is not changed' unless the user lifts it, and treat the uninstall adapter's own COMMAND_FAILED message with stdout as a recorded exception, not a new convention. 'Boot port and Ownership' (docs/architecture-backlog.md) is settled and carried forward: copy the 'Agreed work not yet delivered' section verbatim into the following brief, and schedule it as the horizon's opening only if the chosen group touches device lifecycle, at the latest before the first iOS Booter adapter. The open install, uninstall-refusal and monkey-137 questions stay open with their reasons.
 
 ## Agreed work not yet delivered (read before planning)
 
@@ -13,70 +13,70 @@ First check whether horizon 7 actually landed app_install and its chained smoke;
 - docs/adr/0001-booter-and-stopper-stay-separate.md records why the two lifecycle adapters are not merged.
 - Keep this section in the brief written for the following horizon until each entry has been delivered and removed from docs/architecture-backlog.md.
 
+
 ## Unknowns
 
-- What do `adb uninstall <pkg>` and `pm clear <pkg>` print and exit with on API 36.1 for success, absent package, mid-boot and Device not running? No capture exists.
-- Do uncaptured install rejections (version downgrade, no storage, incompatible update, no matching ABI) share the stderr `Failure [CODE: ...]` shape that APP_INSTALL_FAILED relies on?
-- How long does a real-size .apk (tens to hundreds of MB) take to install against the 35 s install timeout and the 60 s MCP client timeout? Only an 8 KB apk was measured.
-- What is left on the Device and host when an install hits COMMAND_TIMEOUT and the Command Runner kills adb? Never observed.
-- What does adb install print for a directory or unreadable file named *.apk, and is the 'failed to stat' line the same for an absolute path? Captures used relative paths.
-- Which characters survive or execute through `adb shell`, and how do `input text`, `am start -d` and `pm grant` treat them and report failure? Unprobed since horizon 3.
-- Can the Command Runner return binary stdout unmodified (`exec-out screencap -p`), or does it decode to text and corrupt it?
+- Did horizon 9 execute and verify as planned, leaving ten Tools (last: app_uninstall), a green `npm run check` and the S0–S15 smoke record, or was any of it replanned or left unfinished?
+- Did every observed smoke result match its prediction, and if not, which mismatch was recorded as a finding and does it change a mapping the next group would copy?
+- Which characters survive, get mangled or execute through `adb shell`, and how do `input text` (with its own `%s` handling), `am start -a android.intent.action.VIEW -d <url>` and `pm grant|revoke` treat an argument and report failure? Only the one-argument re-parse was probed (horizon 3).
+- Can the Command Runner return binary stdout unmodified (`adb exec-out screencap -p`), or does it decode to text and corrupt the PNG?
 - Where is the artifacts directory configured and validated when every setting is a literal in main.ts, and which value object confines written paths?
-- Is monkey exit 137 ever seen on a fully Booted Device for a reason other than still booting? Still one capture; did the horizon 7 chained smoke add evidence?
-- Does a mid-boot or vanished Device show the same text on uninstall/clear-data as on shell (exit 20) or as on install (exit 1, both streams)? Decides which matcher is reused.
+- What do `uiautomator dump`, `input tap`, `input keyevent` and `logcat -d` / `logcat -c` print and exit with on API 36.1 for success, mid-boot and Device not running? No capture exists for any of them.
+- Do those commands show the shell mid-boot shape (exit 20, empty stdout, one `cmd: Can't find service: <name>` stderr line) that Adb.shell already maps, or a different service name or shape needing its own rule?
+- Can the test app (one activity, not debuggable) serve as a target for text input, tap, ui_dump and open_url, or does the chosen group need a new test-apk variant with a text field, a URL intent filter or a runtime permission?
+- What does `adb uninstall` print when the device refuses (system or protected package)? Uncaptured; `Failure [DELETE_FAILED_INTERNAL_ERROR]` is generic, so a refusal may be reported as APP_NOT_INSTALLED (the hint wording admits this).
+- Still open from the install group: real-size .apk timing against the 35 s timeout, uncaptured rejection shapes (downgrade, no storage, ABI, directory or unreadable *.apk), and what is left behind when an install hits COMMAND_TIMEOUT.
+- Is monkey exit 137 ever seen on a fully Booted Device for a reason other than still booting? Still one capture.
+- Does the default 30 s Adb timeout and the 60 s MCP client timeout fit the next group's slowest command (uiautomator dump, a full logcat read, a screenshot), by the slowest-x3-rounded-to-5-s rule?
 
 ## Research to do first
 
-- Check whether horizon 7 was actually executed and verified: look for src/domain/app/app-package-file.ts, src/application/install-app.ts, src/infrastructure/android/adb-install-parser.ts, android-app-installer.ts and an app_install entry in src/interface/mcp/app-tools.ts; if any is missing, horizon 8 planning must not assume eight Tools.
-- Read the horizon 7 entries in docs/roadmaps/emulator-mcp/discoveries.md, decisions.md and blockers.md: check whether the chained install -> app_info -> app_launch -> app_terminate smoke landed, whether the path-with-a-space case was run, whether a monkey exit 137 was seen right after install, and whether the large-.apk blocker was left open with its reason.
-- Check whether decisions.md records the horizon 7 choices as planned (APP_INSTALL_FAILED for a rejected package, missing file as INVALID_ARGUMENT from adb's own output with no fs check, install timeout 35_000 owned by the adapter config, mid-boot rule living in the install parser, Adb raising 'is not running' on install) or whether a replan changed any of them.
-- Read src/infrastructure/android/adb.ts as shipped: check whether run() takes a per-call timeout, whether NOT_READY_HINT is exported, whether throwIfNotRunning exists, and whether the exit-20 service-missing matcher is still inline in shell() only. Any new Tool that goes through adb (not adb shell) needs the same reading horizon 7 did.
-- List src/infrastructure/android/__fixtures__/ to confirm which command outputs are captured. Per the binding horizon 3 rule, any Tool whose real output is not captured there needs a capture phase before its parser, error codes or timeout are planned.
-- Re-read docs/emulator_mcp.md section 6 (commands per Tool), section 25 (error-code names) and section 29 (the Android login flow smoke) for whichever Tool group is chosen; three non-section-25 codes will exist (INVALID_ARGUMENT, COMMAND_FAILED, APP_INSTALL_FAILED) and horizon 5 deliberately did not add APP_LAUNCH_FAILED.
-- Read the horizon 3 `adb shell` quoting probe entries in discoveries.md and decisions.md to see exactly which shell shapes were probed and which (`input text`, `am start -d`, `pm grant`) remain open.
-- Read src/infrastructure/command/command-runner.ts and fake-command-runner.ts to see how stdout is decoded, before considering any screenshot or other binary-output Tool.
-- Confirm docs/architecture-backlog.md still holds 'Boot port and Ownership' and read docs/adr/0001-booter-and-stopper-stay-separate.md; decide from the chosen scope whether the horizon touches device lifecycle.
-- Check git status: blockers.md and discoveries.md had uncommitted edits and docs/roadmaps/.tmp/ was untracked at horizon 7 planning; MAP.md is stale (it still shows five horizons done and install as row 6) and should be regenerated or read with that in mind.
-- Check that tools/test-apk/build.sh still builds both test .apk files (launcher and --no-launcher); they are git-ignored and rebuilt on demand, and any uninstall, clear-data or permission capture depends on them.
+- Confirm horizon 9 landed before assuming anything: look for src/domain/app/app-uninstaller.ts, src/application/uninstall-app.ts, src/infrastructure/android/adb-uninstall-parser.ts, android-app-uninstaller.ts, an `uninstall` method in adb.ts, an app_uninstall entry in app-tools.ts and a ten-name pinned list in tool-definitions.test.ts. If any is missing, finishing horizon 9 comes first.
+- Read docs/smoke/horizon-09-app-uninstall-smoke.md in full (the smoke evidence lives there; discoveries.md holds only short pointer lines because memory compaction truncates lines over 240 characters) and note any prediction mismatch.
+- Run git status and git log: horizon 8 and horizon 9 work may still be uncommitted or untracked (fixtures, roadmap files, docs/roadmaps/.tmp/), so do not plan any stash/reset/clean step and scope 'unchanged file' evidence to the files the horizon edits, not `git diff HEAD`.
+- Read the horizon 9 lines in decisions.md and blockers.md: the Adb not-running rule now covering shell, install and uninstall; the exit-20 check duplicated inline in uninstall(); the APP_NOT_INSTALLED hint wording; the recorded exception that the uninstall adapter builds its own COMMAND_FAILED message including stdout; which horizon 8 blockers were resolved in place.
+- Read src/infrastructure/android/__fixtures__/adb-shell-quoting-probe.json and the horizon 3 discoveries lines about it, to see exactly what was probed and what `input text`, `am start -d` and `pm grant` probes are still missing.
+- Read the Command Runner implementation and its fake (src/infrastructure/command/command-runner.ts, fake-command-runner.ts) to establish how stdout is collected and decoded and whether CommandOutput can carry bytes; this decides whether screen_screenshot needs a runner change before any adapter.
+- Read docs/emulator_mcp.md for the sections covering the candidate groups (ui_type, ui_press_key, open_url, set_permission, screen_screenshot, ui_dump, ui_tap, log_read, log_clear) plus section 25 (error codes) and section 29 (Android login smoke flow), to see what the spec fixes beyond the command line.
+- Read src/infrastructure/android/adb.ts as shipped: public surface (listEmulators, shell, install, uninstall, console, commandFailed), which methods apply throwIfNotRunning and the exit-20 rule, and whether a new group's commands all go through shell() unchanged or need a new method (e.g. exec-out).
+- Read tools/test-apk/build.sh and tools/test-apk/src/MainActivity.java to see what the test app offers as an input, tap, URL or permission target and whether build.sh supports variants.
+- Confirm docs/architecture-backlog.md still holds 'Boot port and Ownership' and that the 'Agreed work not yet delivered' section is carried verbatim into the brief; check GLOSSARY.md for terms the chosen group will need (none exist yet for text input, key, URL, permission, screenshot, UI tree, selector, log).
 
 ## Decisions the next horizon cannot avoid
 
-- Which Tool group horizon 8 takes: Android app teardown (app_uninstall, app_clear_data), the text/key/URL/permission group (ui_type, ui_press_key, open_url, set_permission), screen capture, or something else from MAP.md.
-- Whether the horizon opens with a capture-only phase (or is a capture horizon followed by a delivery horizon, as horizons 6 and 7 were), given no real output exists for any remaining Tool.
-- Whether 'Boot port and Ownership' is scheduled as the opening of horizon 8 (mandatory if the chosen scope touches device lifecycle) or carried forward again with its before-first-iOS-Booter deadline.
-- How each new failure is coded: a new ErrorCode added by the Tool that first emits it, an existing code (for example APP_NOT_INSTALLED for uninstalling an absent package), or COMMAND_FAILED carrying the reason.
-- Whether readiness (DEVICE_NOT_BOOTED) for the new commands reuses Adb's shell matchers, the install-style parser rule, or needs its own rule; this follows from the captures and must not loosen the pinned exit-20 shell matcher.
-- Whether the open large-.apk timeout blocker is addressed (a larger test .apk and timing capture, or a progress/async mode) or left open again with a stated reason.
-- Whether an artifacts directory setting and path confinement are introduced now (unavoidable if the scope writes any file, such as a screenshot or recording) or stay deferred.
-- If the scope sends agent text to `adb shell` (ui_type, open_url, set_permission): whether the shell-quoting probe is its own phase and what escaping or whitelist rule the value objects enforce.
-- Whether small agreed-but-deferred cleanups ride along: App Identifier and App Install glossary terms, the launch adapter's duplicate not-ready hint, the imprecise app_launch 'is not installed' message, stale blockers.md entries.
-- Whether the per-horizon real-emulator smoke stays an ad hoc client outside the repo or becomes a committed script now that the chain spans eight Tools.
+- Which Tool group horizon 10 opens (user's choice). Text/key input + open_url + set_permission needs the `input text` / `am start -d` / `pm grant` shell-quoting probes and an escaping/whitelisting rule first; screen_screenshot needs a binary-stdout check of the Command Runner and an artifacts directory with its path-confining value object first; ui_dump / ui_tap needs uiautomator dump and input tap captures, an XML parser adapter and UI tree / selector domain types first; logs needs logcat captures and a size/timeout rule first.
+- Whether the horizon is capture-only for the chosen group, or capture plus the first Tool(s) built on it, under the binding rule that a mechanism depending on real-device behaviour is built only after a capture phase and the 7-phase ceiling.
+- If the group passes agent text to `adb shell`: whether unsafe characters are escaped or rejected by a whitelist value object, decided from the probe results rather than assumed.
+- If the group is screenshots: where the artifacts directory setting lives (main.ts literal, environment, argument) and whether binary output is a Command Runner change or a separate runner method, given existing Tools' code paths have so far been kept unchanged.
+- Whether the first Tool of the new group may add new ErrorCodes or value objects (e.g. ELEMENT_NOT_FOUND, a key or URL or permission value object), each under the first-emitter rule and backed by a capture.
+- Whether the test app gains a new variant (text field, URL intent filter, runtime permission) as a phase of this horizon, or the group is proven against a preinstalled system app.
+- Whether the chosen group touches device lifecycle; if it does, 'Boot port and Ownership' opens the horizon as already agreed, otherwise it is carried forward again unchanged.
+- Whether ride-alongs deferred in horizon 9 are accepted now that a new group starts: shared not-installed message / not-ready hint helper, extracting Adb's exit-20 check, stdout in Adb.commandFailed for all Tools, a device-refusal uninstall capture, a committed smoke script; each changes existing Tools' code or policy and needs user acceptance.
 
 ## Artifacts to inspect
 
-- docs/architecture-backlog.md
-- docs/adr/0001-booter-and-stopper-stay-separate.md
 - docs/roadmaps/emulator-mcp/next-horizon-brief.md
+- docs/roadmaps/emulator-mcp/vision.md
+- docs/roadmaps/emulator-mcp/state.md
 - docs/roadmaps/emulator-mcp/blockers.md
 - docs/roadmaps/emulator-mcp/decisions.md
 - docs/roadmaps/emulator-mcp/discoveries.md
-- docs/roadmaps/emulator-mcp/MAP.md
-- docs/roadmaps/emulator-mcp/vision.md
-- docs/emulator_mcp.md (sections 6, 25, 29)
+- docs/smoke/horizon-09-app-uninstall-smoke.md (written by horizon 9; check it exists)
+- docs/architecture-backlog.md
+- docs/adr/0001-booter-and-stopper-stay-separate.md
+- docs/emulator_mcp.md (sections for the candidate Tool groups, 25 and 29)
 - GLOSSARY.md
-- eslint.config.js
-- package.json
-- tools/test-apk/build.sh and tools/test-apk/README.md
-- src/infrastructure/android/__fixtures__/ (adb-install.*, adb-install.timing.txt, monkey-launch.*)
+- tools/test-apk/build.sh
+- tools/test-apk/src/MainActivity.java
+- src/infrastructure/android/__fixtures__/adb-shell-quoting-probe.json
+- src/infrastructure/android/__fixtures__/ (pm-path.mid-boot.*, adb-install.mid-boot.*, adb-uninstall.* as reference shapes)
 - src/infrastructure/android/adb.ts and adb.test.ts
-- src/infrastructure/android/adb-install-parser.ts and android-app-installer.ts (planned by horizon 7; check they exist)
-- src/infrastructure/android/android-app-launcher.ts and monkey-launch-parser.ts
 - src/infrastructure/command/command-runner.ts and fake-command-runner.ts
-- src/domain/app/app-id.ts, app-launcher.ts, app-inspector.ts, app-terminator.ts
-- src/domain/app/app-package-file.ts and app-installer.ts (planned by horizon 7; check they exist)
+- src/infrastructure/android/android-app-uninstaller.ts and adb-uninstall-parser.ts with their tests (planned by horizon 9; check they exist)
+- src/infrastructure/android/pm-clear-parser.ts and android-app-data-clearer.ts with their tests
 - src/domain/shared/errors.ts
-- src/application/device-lookup.ts, launch-app.ts, tool-result.ts
-- src/application/install-app.ts (planned by horizon 7; check it exists)
-- src/interface/mcp/app-tools.ts, device-tools.ts, tool-definition.ts, server.ts, tool-definitions.test.ts
+- src/domain/app/app-id.ts
+- src/application/device-lookup.ts
+- src/interface/mcp/app-tools.ts
+- src/interface/mcp/tool-definitions.test.ts
 - src/interface/main.ts

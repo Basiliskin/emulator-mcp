@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import type { ClearAppData } from '../../application/clear-app-data.js';
 import type { GetAppInfo } from '../../application/get-app-info.js';
 import type { InstallApp } from '../../application/install-app.js';
 import type { LaunchApp } from '../../application/launch-app.js';
 import type { TerminateApp } from '../../application/terminate-app.js';
+import type { UninstallApp } from '../../application/uninstall-app.js';
 import { defineTool, type ToolDefinition } from './tool-definition.js';
 
 const APP_INFO_DESCRIPTION =
@@ -32,11 +34,27 @@ const APP_INSTALL_DESCRIPTION =
   "package, and the message carries Android's reason; DEVICE_NOT_BOOTED — call device_boot, then retry; " +
   'DEVICE_NOT_FOUND — check device_list; COMMAND_TIMEOUT — the install did not finish in 35 s.';
 
+const APP_CLEAR_DATA_DESCRIPTION =
+  'Clears all stored data of an installed app on a booted Android device and leaves the app installed. ' +
+  '`device` is the AVD name or adb serial; `appId` is the Android package name (e.g. com.example.app). ' +
+  'Returns `{ app: { id } }`. An app that is not installed is the error APP_NOT_INSTALLED — check with ' +
+  'app_info. The device must be booted first: on a shut-down or still-booting device the error is ' +
+  'DEVICE_NOT_BOOTED — call device_boot, then retry.';
+
+const APP_UNINSTALL_DESCRIPTION =
+  'Uninstalls an installed app from a booted Android device. `device` is the AVD name or adb serial; `appId` ' +
+  'is the Android package name (e.g. com.example.app). Returns `{ app: { id } }`. An app that is not installed ' +
+  'is the error APP_NOT_INSTALLED — check with app_info; a protected app the device refuses to remove may be ' +
+  'reported the same way. The device must be booted first: on a shut-down or still-booting device the error is ' +
+  'DEVICE_NOT_BOOTED — call device_boot, then retry.';
+
 export interface AppToolUseCases {
   readonly getAppInfo: Pick<GetAppInfo, 'execute'>;
   readonly launchApp: Pick<LaunchApp, 'execute'>;
   readonly terminateApp: Pick<TerminateApp, 'execute'>;
   readonly installApp: Pick<InstallApp, 'execute'>;
+  readonly clearAppData: Pick<ClearAppData, 'execute'>;
+  readonly uninstallApp: Pick<UninstallApp, 'execute'>;
 }
 
 const appInputShape = { device: z.string(), appId: z.string() };
@@ -66,6 +84,18 @@ export function appTools(useCases: AppToolUseCases): ToolDefinition[] {
       description: APP_INSTALL_DESCRIPTION,
       inputShape: { device: z.string(), path: z.string() },
       run: (input) => useCases.installApp.execute(input),
+    }),
+    defineTool({
+      name: 'app_clear_data',
+      description: APP_CLEAR_DATA_DESCRIPTION,
+      inputShape: appInputShape,
+      run: (input) => useCases.clearAppData.execute(input),
+    }),
+    defineTool({
+      name: 'app_uninstall',
+      description: APP_UNINSTALL_DESCRIPTION,
+      inputShape: appInputShape,
+      run: (input) => useCases.uninstallApp.execute(input),
     }),
   ];
 }

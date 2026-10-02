@@ -13,3 +13,7 @@
 - 2026-10-02 | horizon 6 | completed | 6 phases; 0 amendments, 0 overrides; 2 grade failures healed (server registration smoke evidence, install capture commands)
 - 2026-10-02 | horizon 7 | planned | 6 phases (Android app_install end to end: App Package File, Install App, Adb install, parser, adapter, Tool + smoke); gate: 0 blockers, 1 major healed, 5 minor items accepted as debt
 - 2026-10-02 | horizon 7 | completed | 6 phases; 0 amendments, 0 overrides; 1 grade failure healed (app-package-file error shape)
+- 2026-10-02 | horizon 8 | planned | 5 phases (captures for adb uninstall + pm clear; Android app_clear_data end to end; app_uninstall deferred to horizon 9); gate: 0 blockers, 2 majors healed, 5 minor items accepted as debt
+- 2026-10-02 | horizon 8 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (smoke-evidence-honesty)
+- 2026-10-02 | horizon 9 | planned | 5 phases (Android app_uninstall end to end: Uninstall App use case, Adb uninstall, parser, adapter, Tool + smoke saved under docs/smoke); gate: 0 blockers, 2 majors healed, 3 minor items accepted as debt
+- 2026-10-02 | horizon 9 | completed | 5 phases; 0 amendments, 0 overrides
