@@ -1,0 +1,3 @@
+# The Booter and Stopper stay separate adapters
+
+Both Android lifecycle adapters use the Emulator Process registry, apply the Ownership rule and wait against a deadline, so merging them into one lifecycle adapter looks like an obvious tidy-up; an architecture review on 2026-10-02 proposed it and we rejected it. Their wait flows share only the deadline: boot races a poll tick against process exit and client cancellation and stops an owned emulator on timeout, while shutdown polls the device listing and then waits for exit. A merged adapter would be one unfocused module with the union of both configurations. The real duplication is removed elsewhere instead: Adb owns the device listing, and the Emulator Process registry answers the Ownership question.

@@ -1,0 +1,49 @@
+# Device Automation
+
+Lets an agent drive Android emulators (iOS simulators to follow): list, boot and shut down Devices and manage the apps on them.
+
+## Language
+
+**Device**:
+An emulator or simulator an agent can act on, known by its Name and, while Running, its Address.
+_Avoid_: Target, instance
+
+**Name**:
+The identity of a Device that stays the same across boot and shutdown. A Running Device's Name can be briefly unknown while it starts.
+_Avoid_: Id, AVD name (outside Android infrastructure)
+
+**Address**:
+The handle commands are sent to; a Device has one only while it is Running.
+_Avoid_: Serial (outside Android infrastructure), id, handle
+
+**Running**:
+A Device the platform currently lists, so it has an Address. A Running Device is either Booted or offline.
+_Avoid_: Booted (for this meaning), online, started
+
+**Booted**:
+A Running Device that is ready to take app commands.
+_Avoid_: Running (for this meaning), ready
+
+**Device lookup**:
+Finding the one Device an agent referred to by Name or Address, optionally requiring it to be Booted.
+_Avoid_: Find device, device resolution
+
+**Tool**:
+One operation this server offers to an agent, such as listing Devices or reporting whether an app is installed.
+_Avoid_: Command, endpoint, action
+
+**Tool Result**:
+The answer a Tool gives an agent: either the data asked for, or an error with a code, a message and an optional hint.
+_Avoid_: Envelope (as the term), response
+
+**Emulator Process**:
+The operating-system process of an Android emulator that this server started.
+_Avoid_: Child process, emulator instance
+
+**Ownership**:
+Whether this server started the emulator behind a Device. Owned emulators are stopped when the server exits; others are touched only when an agent names them.
+_Avoid_: Tracking, managed
+
+**Adb**:
+The single point of contact with the Android Debug Bridge: the one place that knows which emulators it lists and when a Device is not ready to take a command.
+_Avoid_: Adb Client, Device Bridge, adb helper, adb wrapper
