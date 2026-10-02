@@ -1,16 +1,13 @@
 import type { DeviceId } from '../../domain/device/device-id.js';
 import type { DeviceStopper } from '../../domain/device/device-stopper.js';
+import type { NamedRunningDevice } from '../../domain/device/device.js';
 import { DomainError } from '../../domain/shared/errors.js';
-import type { CommandRunner } from '../command/command-runner.js';
 import type { EmulatorProcess, EmulatorProcessRegistry } from '../process/emulator-process-registry.js';
-import { parseAdbDevices } from './adb-devices-parser.js';
-import { commandFailed, runAdb } from './android-device-catalog.js';
+import type { Adb } from './adb.js';
 
 export interface AndroidEmulatorStopperConfig {
-  readonly runner: CommandRunner;
+  readonly adb: Adb;
   readonly registry: EmulatorProcessRegistry;
-  readonly adbPath: string;
-  readonly commandTimeoutMs: number;
   readonly shutdownTimeoutMs: number;
   readonly pollIntervalMs: number;
   readonly sleep: (ms: number) => Promise<void>;
@@ -22,28 +19,27 @@ const NO_SUCH_EMULATOR = /could not connect to TCP port/;
 export class AndroidEmulatorStopper implements DeviceStopper {
   constructor(private readonly config: AndroidEmulatorStopperConfig) {}
 
-  async shutDown(device: { readonly name: DeviceId; readonly serial: DeviceId }): Promise<void> {
+  async shutDown(device: NamedRunningDevice): Promise<void> {
     const tracked = this.config.registry.findByName(device.name);
-    const owned = tracked?.serial === device.serial ? tracked : undefined;
+    const owned = tracked?.serial === device.address ? tracked : undefined;
     const deadline = this.config.now() + this.config.shutdownTimeoutMs;
 
-    await this.sendKill(device.serial);
-    await this.waitUntilUnlisted(device.serial, deadline);
-    if (owned) await this.waitUntilExited(owned, device.serial, deadline);
+    await this.sendKill(device.address);
+    await this.waitUntilUnlisted(device.address, deadline);
+    if (owned) await this.waitUntilExited(owned, device.address, deadline);
   }
 
   private async sendKill(serial: DeviceId): Promise<void> {
-    const output = await runAdb(this.config.runner, this.config, ['-s', serial, 'emu', 'kill']);
+    const output = await this.config.adb.console(serial, ['kill']);
     if (output.exitCode === 0) return;
     if (NO_SUCH_EMULATOR.test(output.stderr)) return;
-    throw commandFailed('adb emu kill', output);
+    throw this.config.adb.commandFailed('adb emu kill', output);
   }
 
   private async waitUntilUnlisted(serial: DeviceId, deadline: number): Promise<void> {
     for (;;) {
-      const output = await runAdb(this.config.runner, this.config, ['devices', '-l']);
-      if (output.exitCode !== 0) throw commandFailed('adb devices -l', output);
-      if (!parseAdbDevices(output.stdout).some((row) => row.serial === serial)) return;
+      const listed = await this.config.adb.listEmulators();
+      if (!listed.some((row) => row.serial === serial)) return;
       if (this.config.now() >= deadline) throw this.timeout(serial);
       await this.config.sleep(this.config.pollIntervalMs);
     }

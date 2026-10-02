@@ -1,0 +1,238 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-05-adb-device-lookup-app-launch-terminate-roadmap.json",
+  "roadmapTask": "Plan horizon 5 of emulator-mcp: two agreed refactorings, then App Launch and App Terminate.\n\nRead first, in this order:\n- docs/roadmaps/emulator-mcp/next-horizon-brief.md — especially the section \"Agreed before planning (2026-10-02 architecture review)\"\n- GLOSSARY.md — use these terms exactly (Device, Name, Address, Running, Booted, Device lookup, Adb, Tool, Tool Result, Emulator Process, Ownership)\n- docs/architecture-backlog.md and docs/adr/0001-booter-and-stopper-stay-separate.md — agreed work that is NOT in this horizon\n- docs/roadmaps/emulator-mcp/decisions.md, blockers.md, discoveries.md\n\nEverything under \"Agreed before planning\" was settled with the user in an architecture review. Treat it as binding: each line is lifted into decisions.md tagged horizon 5, and none of it is reopened or re-asked at the plan preview.\n\nScope, in this order:\n\n1. Adb (its own phase, first). Introduce the Adb module in src/infrastructure/android/adb.ts and move the four Android adapters onto it, exactly as the brief describes. Infrastructure and main.ts wiring only. Behaviour-preserving except for the two listed changes: the Booter's console-port search fails with COMMAND_FAILED when `adb devices -l` fails, and app_info returns DEVICE_NOT_BOOTED instead of COMMAND_FAILED when the Device disappears mid-call. Tests are replaced, not layered.\n\n2. Device identity and Device lookup (its own phase, second). The whole deepening described in the brief: Name plus an Address present only while Running, the explicit unknown-Name state, Device lookup with its \"find a Booted Device\" question, the Device's own transitions, and Boot / Shutdown / App Info moved onto it. Tool output must not change; src/interface/mcp/server.test.ts stays untouched as the proof. The Booter keeps its two-call shape with renames only.\n\n3. App Launch, as a full vertical slice: port, use case, adapter and parser written from the committed monkey-launch.* fixtures, Tool registration, real-emulator smoke. It is the first new consumer of Adb and of the Booted lookup.\n\n4. App Terminate, as a full vertical slice, written from the committed am-force-stop.* fixtures, same shape.\n\nOut of scope for this horizon:\n- Both entries in docs/architecture-backlog.md (Boot port and Ownership; One place to define a Tool). Write Launch and Terminate in today's use-case and registration shape. Carry the backlog pointer forward into the brief written for horizon 6.\n- App Install, the test .apk and the `adb install` captures, unless the planner judges that capture-only evidence gathering fits within the phase ceiling; the install slice itself is horizon 6.\n- app_uninstall, app_clear_data, activity-specific launch, rich app info, iOS, a per-device action queue, a unified clock.\n\nStill open, to be settled with the user at the plan preview (from the brief's \"Decisions the next horizon cannot avoid\") — the planner should recommend a default for each and record it as an assumption, not as a decision:\n- How Launch and Terminate produce APP_NOT_INSTALLED: from each command's own output where the captures allow (monkey exits 252 with \"No activities found\"; am force-stop cannot tell), or by a prior installed check through the App Inspector.\n- Whether app_terminate on an app that is not installed is an APP_NOT_INSTALLED error or an idempotent success.\n- Whether APP_LAUNCH_FAILED is introduced or launch failures stay COMMAND_FAILED.\n- How the launch adapter treats monkey's mid-boot exit 137, which Adb deliberately does not recognise.\n\nConstraints that carry over: seven-phase ceiling; layer direction enforced by ESLint; every external program runs through the Command Runner; parsers are written from committed fixtures, never from memory; a new ErrorCode is added only by the Tool that first emits it; each Tool slice ends with a manual smoke run on a real emulator.\n",
+  "createdAt": "2026-10-02T07:27:22Z",
+  "updatedAt": "2026-10-02T08:05:50Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "adb-module",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "8e51be9792d585b3e05703d73c2d2670c0ae7c0c",
+      "baseDirty": true,
+      "startedAt": "2026-10-02T07:27:22Z",
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md; untracked horizon-05 roadmap json/md. Files changed: src/infrastructure/android/{adb.ts,adb.test.ts (new), adb-devices-parser.ts→avd-name-parser.ts, android-device-catalog, android-emulator-booter, android-emulator-stopper, android-app-inspector (+ their tests)}, src/interface/main.ts. Adds Adb (listEmulators/shell/console/commandFailed), moves four adapters onto it, applies the two behaviour changes and strict exit-20 matcher; npm run check green (271 tests). | VERIFY: gates green, graded by general-purpose grader (payload: notes + file list + 288-line diff of adapters/main.ts, adb.ts and adb.test.ts read in full by grader); no 10s so no demotions; no failures.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T07:34:22Z",
+      "gateRun": "npm run check: pass (typecheck, lint, 271 tests; no emulator); rubric greps: pass; git diff --stat src/domain src/application src/interface/mcp pm-path-parser: empty",
+      "gradeResult": {
+        "phaseId": "adb-module",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "adb-sole-owner-of-adb-policy",
+            "score": 9,
+            "pass": true,
+            "evidence": "All adb policy lives in adb.ts; adapters consume listEmulators; state word untranslated. Catalog keeps a private commandFailed copy for emulator -list-avds."
+          },
+          {
+            "dimensionId": "not-ready-matcher-strictness",
+            "score": 9,
+            "pass": true,
+            "evidence": "Anchored single-line exit-20 matcher, serial-specific not-found, fixtures loaded from files, near-miss table, console never raises. Comment omits user confirmation."
+          },
+          {
+            "dimensionId": "exactly-two-behaviour-changes",
+            "score": 9,
+            "pass": true,
+            "evidence": "Both changes have one test each; isBooted catches only COMMAND_TIMEOUT/DEVICE_NOT_BOOTED, escape test present. Booter test asserts spawned.length not registry start."
+          },
+          {
+            "dimensionId": "adb-tests-replace-adapter-tests",
+            "score": 8,
+            "pass": true,
+            "evidence": "Policies asserted only in adb.test.ts; all listed deletions replaced, kept tests present, real Adb over FakeCommandRunner. No title-to-replacement mapping."
+          },
+          {
+            "dimensionId": "adb-command-contract-and-wiring",
+            "score": 8,
+            "pass": true,
+            "evidence": "Arg arrays and timeout asserted for all three methods; one Adb in main.ts; DeviceId-typed serials. COMMAND_TIMEOUT pass-through tested only for shell."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "device-identity-lookup",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "8e51be9792d585b3e05703d73c2d2670c0ae7c0c",
+      "baseDirty": true,
+      "startedAt": "2026-10-02T07:34:54Z",
+      "notes": "Files changed (27, all within filesAffected): domain device.ts/.test, device-stopper, device-booter, app-inspector; application device-lookup(.test) new, find-device deleted, device-dto, boot/shutdown/get-app-info/get-device-status (+tests), list-devices.test; Catalog, Booter, Stopper, AppInspector (+tests); server.test.ts one input literal. Device is now Running {name|undefined,address} | ShutDown {name}; lookUpDevice/lookUpBootedDevice replace findDevice; extra pure helper nameOrAddress in device.ts. Not gated/graded by EXECUTE (npm run check happened to be green, 282 tests; VERIFY must rerun). | Already dirty at start (phase 1 changes uncommitted); worktree snapshot for diffing: 9bf1a3c106b3b1c735f509d9f4209a30680fed41 | VERIFY: first grade failed 2 dims (7<8); healerHint fix scoped to device.ts, device-dto.ts, boot-device.ts, device-lookup.ts, android-device-catalog(.test).ts; gates re-run green; only those 2 dims re-graded, other 3 carried forward (fix touched device-lookup.ts imports only). preHealRef: patch scratchpad/preheal.patch (git stash create failed on staged new file). No 10→9 demotions.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T07:39:57Z",
+      "gateRun": "npm run check (typecheck, lint, 282→283 tests): pass; rubric greps (serial, .state compare, id:, find-device, server.test one hunk, server.ts/main.ts unchanged): pass",
+      "failures": [
+        {
+          "at": "2026-10-02T07:39:57Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "device-rules-live-on-device 7<8 (nameOrAddress helper exported from device.ts); unknown-name-kept-exactly 7<8 (catalog running-Names Set held undefined; no nameless+AVD catalog test)",
+          "dimensionIds": [
+            "device-rules-live-on-device",
+            "unknown-name-kept-exactly"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Moved nameOrAddress from device.ts to device-dto.ts; catalog Set skips absent Names; added nameless-running+AVDs catalog test"
+        }
+      ],
+      "gradeResult": {
+        "phaseId": "device-identity-lookup",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "tool-output-byte-identical",
+            "score": 9,
+            "pass": true,
+            "evidence": "server.test.ts single Device-literal hunk; server.ts/main.ts unchanged; DTO built field by field. Not 10: no test pins DTO key set/order."
+          },
+          {
+            "dimensionId": "device-rules-live-on-device",
+            "score": 9,
+            "pass": true,
+            "evidence": "Re-graded after fix: output-id derivation only in device-dto.ts; device.ts has no output-id function; narrowed port types; ShutDownDevice has no address property. Not 10: nameOrAddress imported from the DTO module by boot and lookup."
+          },
+          {
+            "dimensionId": "device-lookup-semantics",
+            "score": 9,
+            "pass": true,
+            "evidence": "Ordered scan, exact messages/hints, all listed cases. Not 10: zero-catalog-call proof for invalid ids only for lookUpDevice."
+          },
+          {
+            "dimensionId": "unknown-name-kept-exactly",
+            "score": 10,
+            "pass": true,
+            "evidence": "Re-graded after fix: Booter diff rename only; no serial fallback; Set skips absent Names; three pins present; backlog comment in boot-device.ts; catalog test shows nameless Running device neither suppresses nor duplicates AVD rows."
+          },
+          {
+            "dimensionId": "lookup-tests-replace-use-case-tests",
+            "score": 9,
+            "pass": true,
+            "evidence": "All listed titles removed, kept cases present, device.test.ts has all domain cases. Not 10: get-device-status DEVICE_NOT_FOUND asserts code plus hint substring, not full shape."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "app-launch-adapter",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T07:50:05Z",
+      "baseRef": "8e51be9792d585b3e05703d73c2d2670c0ae7c0c",
+      "baseDirty": true,
+      "notes": "Files changed (7, all within filesAffected): src/domain/app/app-launcher.ts, src/domain/shared/errors(.test).ts (APP_NOT_INSTALLED), src/infrastructure/android/{monkey-launch-parser,android-app-launcher}(.test).ts. Adds AppLauncher port, fixture-driven monkey parser, adapter over Adb.shell. Not gated/graded by EXECUTE (npm run check happened to be green, 299 tests; VERIFY must rerun). Phases 1-2 changes still uncommitted, so baseRef diff includes them. | VERIFY: grading payload: notes + 7-file list, grader read all files in full; no 10→9 demotions (3 tens each justified against its ruleStatement); no failures. git diff --stat on src/application/src/interface is non-empty only from phases 1-2 (uncommitted), no mention of the launcher there.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T07:51:47Z",
+      "gradeResult": {
+        "phaseId": "app-launch-adapter",
+        "dimensionScores": [
+          {
+            "dimensionId": "monkey-parser-from-captures",
+            "score": 8,
+            "pass": true,
+            "evidence": "Fixture-loaded expectations, completeness guard, three hand-written contradictions; no near-identical-line case, and the exit-137 branch uses startsWith."
+          },
+          {
+            "dimensionId": "launcher-outcome-mapping",
+            "score": 10,
+            "pass": true,
+            "evidence": "All six adapter cases with exact message/hint over a real Adb; both user-confirmed mappings recorded in comments; argument-array test asserts timeoutMs 7321."
+          },
+          {
+            "dimensionId": "error-code-added-by-first-emitter",
+            "score": 10,
+            "pass": true,
+            "evidence": "Union grows by exactly APP_NOT_INSTALLED, one errors.test case, single emitter; nothing in src/application or src/interface mentions it."
+          },
+          {
+            "dimensionId": "launch-seam-placement",
+            "score": 10,
+            "pass": true,
+            "evidence": "Port has no Android vocabulary; parser is pure; the adapter holds no matching and does not re-detect Adb's signatures; no outer layer touched."
+          }
+        ],
+        "overallPass": true
+      },
+      "gateRun": "npm run check: pass (typecheck, lint, 299 tests; no emulator); rubric greps: pass (child_process, APP_LAUNCH_FAILED, APP_NOT_INSTALLED emitters, port vocabulary, adapter matching, CommandRunner, outer-layer mentions)"
+    },
+    {
+      "phaseId": "app-launch-tool",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T07:52:46Z",
+      "baseRef": "8e51be9792d585b3e05703d73c2d2670c0ae7c0c",
+      "baseDirty": true,
+      "notes": "Already dirty at start (prior horizon-5 phases, uncommitted): docs/roadmaps/emulator-mcp/blockers.md docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/next-horizon-brief.md docs/roadmaps/emulator-mcp/state.md src/application/boot-device.test.ts src/application/boot-device.ts src/application/device-dto.ts src/application/device-lookup.test.ts src/application/device-lookup.ts src/application/find-device.ts src/application/get-app-info.test.ts src/application/get-app-info.ts src/application/get-device-status.test.ts src/application/get-device-status.ts src/application/list-devices.test.ts src/application/shutdown-device.test.ts src/application/shutdown-device.ts src/domain/app/app-inspector.ts src/domain/device/device-booter.ts src/domain/device/device-stopper.ts src/domain/device/device.test.ts src/domain/device/device.ts src/domain/shared/errors.test.ts src/domain/shared/errors.ts src/infrastructure/android/android-app-inspector.test.ts src/infrastructure/android/android-app-inspector.ts src/infrastructure/android/android-device-catalog.test.ts src/infrastructure/android/android-device-catalog.ts src/infrastructure/android/android-emulator-booter.test.ts src/infrastructure/android/android-emulator-booter.ts src/infrastructure/android/android-emulator-stopper.test.ts src/infrastructure/android/android-emulator-stopper.ts src/infrastructure/android/avd-name-parser.ts src/interface/main.ts src/interface/mcp/server.test.ts docs/roadmaps/emulator-mcp/horizons/horizon-05-adb-device-lookup-app-launch-terminate-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-05-adb-device-lookup-app-launch-terminate-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-05-adb-device-lookup-app-launch-terminate-roadmap.status.json docs/roadmaps/emulator-mcp/horizons/horizon-05-adb-device-lookup-app-launch-terminate-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/horizons/horizon-05-adb-device-lookup-app-launch-terminate-roadmap.status.last_good.json src/domain/app/app-launcher.ts src/infrastructure/android/adb.test.ts src/infrastructure/android/adb.ts src/infrastructure/android/android-app-launcher.test.ts src/infrastructure/android/android-app-launcher.ts src/infrastructure/android/monkey-launch-parser.test.ts src/infrastructure/android/monkey-launch-parser.ts  | Files changed: src/application/launch-app.ts(.test.ts) new; src/interface/mcp/server.ts, server.test.ts (app_launch registered, tool-name array + describe block), main.ts (AndroidAppLauncher + LaunchApp wiring); discoveries.md (5 app_launch smoke lines). Adds app_launch Tool; npm run check green (315 tests); real-emulator smoke run cases a-d + regression calls all as expected, Settings foreground not visually checked. | VERIFY grade 1: 3 dims pass (8,8,9), smoke-evidence 4<8; preHealRef=HEAD | VERIFY: smoke-evidence re-graded alone (other dims carried forward); preHealRef unavailable (git stash create failed on stale index), baseRef diffs used; 240-char memory cap knowingly exceeded by pasted smoke lines per rubric.",
+      "failures": [
+        {
+          "at": "2026-10-02T07:56:29Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "app-launch-smoke-evidence 4/8: smoke lines paraphrased, regression calls (device_list/boot/status/app_info) not pasted, no MCP-client/AVD statement, Settings foreground unchecked",
+          "dimensionIds": [
+            "app-launch-smoke-evidence"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Re-ran smoke via MCP stdio client against built server; appended raw Tool Results to discoveries.md"
+        }
+      ],
+      "completedAt": "2026-10-02T07:57:46Z",
+      "gateRun": "npm run check: pass (typecheck, lint, 315 tests; no emulator) before and after fix; rubric greps: pass; no src/domain|infrastructure file modified after phase start (mtimes)",
+      "gradeResult": {
+        "phaseId": "app-launch-tool",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "launch-use-case-thin-and-ordered",
+            "score": 8,
+            "pass": true,
+            "evidence": "order, thinness and all listed cases present; test stub does not assert the Booted Device object reaches the port"
+          },
+          {
+            "dimensionId": "app-launch-registration-contract",
+            "score": 8,
+            "pass": true,
+            "evidence": "ordered name array, schema, description phrases, success/failure/throw asserted; non-string device validation case not covered"
+          },
+          {
+            "dimensionId": "app-launch-smoke-evidence",
+            "score": 9,
+            "pass": true,
+            "evidence": "re-graded after healer fix: raw MCP-client results for all cases incl. regression calls, id switching, Settings focus; no deviation statement for a 10"
+          },
+          {
+            "dimensionId": "launch-composition-only",
+            "score": 9,
+            "pass": true,
+            "evidence": "one Adb shared, no inner-layer change, two wiring lines; phase diff not isolable from earlier phases"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "app-terminate-tool",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-02T08:01:54Z",
+      "baseRef": "8e51be9792d585b3e05703d73c2d2670c0ae7c0c",
+      "baseDirty": true,
+      "notes": "baseDirty: tree already carries uncommitted horizon 5 phases 1-4 work | Files: src/domain/app/app-terminator.ts, src/infrastructure/android/android-app-terminator.{ts,test.ts}, src/application/terminate-app.{ts,test.ts}, src/interface/mcp/server.{ts,test.ts}, src/interface/main.ts, docs/roadmaps/emulator-mcp/discoveries.md. Adds app_terminate (am force-stop via Adb, no new ErrorCode); npm run check green (338 tests); real-emulator smoke run recorded in discoveries.md (pidof 3296 before, empty after).",
+      "failures": [
+        {
+          "at": "2026-10-02T08:05:50Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "app-terminate-smoke-with-pidof 6<8: discoveries.md smoke lines do not state MCP stdio client / node dist/interface/main.js / AVD Medium_Phone_API_36.1",
+          "dimensionIds": [
+            "app-terminate-smoke-with-pidof"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -7,3 +7,5 @@
 - 2026-10-01 | horizon 3 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (discoveries/blockers wording)
 - 2026-10-01 | horizon 4 | planned | 5 phases (Android app_info end to end + App Identifier + app shell-command captures; launch/terminate/install deferred); gate: 0 blockers, 0 majors, 4 minor items accepted as debt
 - 2026-10-02 | horizon 4 | completed | 5 phases; 0 amendments, 0 overrides; 0 gate or grade failures
+- 2026-10-02 | horizon 5 | planned | 5 phases (Adb; Device identity and Device lookup; app_launch in two phases; app_terminate; install captures deferred); gate: 0 blockers, 2 majors healed, 2 minor items accepted as debt
+- 2026-10-02 | horizon 5 | completed | 5 phases; 0 amendments, 0 overrides; 2 grade failures healed (device-identity, app_launch/terminate smoke evidence)

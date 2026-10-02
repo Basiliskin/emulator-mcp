@@ -5,6 +5,8 @@ import type { BootDevice } from '../../application/boot-device.js';
 import type { DeviceDto } from '../../application/device-dto.js';
 import type { GetAppInfo } from '../../application/get-app-info.js';
 import type { GetDeviceStatus } from '../../application/get-device-status.js';
+import type { LaunchApp } from '../../application/launch-app.js';
+import type { TerminateApp } from '../../application/terminate-app.js';
 import { ListDevices } from '../../application/list-devices.js';
 import type { ShutdownDevice } from '../../application/shutdown-device.js';
 import { ok, toFailure, type ToolResult } from '../../application/tool-result.js';
@@ -26,6 +28,14 @@ type AppInfoResult = ReturnType<GetAppInfo['execute']>;
 
 const unusedAppInfo = (): AppInfoResult => Promise.reject(new Error('not expected'));
 
+type AppLaunchResult = ReturnType<LaunchApp['execute']>;
+
+const unusedAppLaunch = (): AppLaunchResult => Promise.reject(new Error('not expected'));
+
+type AppTerminateResult = ReturnType<TerminateApp['execute']>;
+
+const unusedAppTerminate = (): AppTerminateResult => Promise.reject(new Error('not expected'));
+
 async function connect(
   catalog: DeviceCatalog,
   lifecycle: {
@@ -33,6 +43,8 @@ async function connect(
     status?: (input: { device: string }) => LifecycleResult;
     shutdown?: (input: { device: string }) => LifecycleResult;
     appInfo?: (input: AppInfoInput) => AppInfoResult;
+    appLaunch?: (input: AppInfoInput) => AppLaunchResult;
+    appTerminate?: (input: AppInfoInput) => AppTerminateResult;
   } = {},
 ): Promise<Client> {
   const server = createServer({
@@ -41,6 +53,8 @@ async function connect(
     getDeviceStatus: { execute: lifecycle.status ?? unused } as unknown as GetDeviceStatus,
     shutdownDevice: { execute: lifecycle.shutdown ?? unused } as unknown as ShutdownDevice,
     getAppInfo: { execute: lifecycle.appInfo ?? unusedAppInfo } as unknown as GetAppInfo,
+    launchApp: { execute: lifecycle.appLaunch ?? unusedAppLaunch } as unknown as LaunchApp,
+    terminateApp: { execute: lifecycle.appTerminate ?? unusedAppTerminate } as unknown as TerminateApp,
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test-client', version: '0.0.0' });
@@ -68,6 +82,8 @@ describe('device_list MCP tool', () => {
       'device_status',
       'device_shutdown',
       'app_info',
+      'app_launch',
+      'app_terminate',
     ]);
     expect(tools[0]?.description).toContain('adb serial');
     expect(tools[0]?.description).toContain('AVD name');
@@ -80,7 +96,13 @@ describe('device_list MCP tool', () => {
     const connected = await connect({
       listDevices: () =>
         Promise.resolve([
-          { id: DeviceId.parse('emulator-5554'), platform: 'android', name: 'Pixel_9', state: 'booted', type: 'emulator' },
+          {
+            platform: 'android',
+            type: 'emulator',
+            name: DeviceId.parse('Pixel_9'),
+            address: DeviceId.parse('emulator-5554'),
+            state: 'booted',
+          },
         ]),
     });
     const result = await connected.callTool({ name: 'device_list', arguments: {} });
@@ -211,6 +233,130 @@ describe('app_info MCP tool', () => {
       const run = vi.fn(unusedAppInfo);
       const connected = await connect(noDevices, { appInfo: run });
       const result = await connected.callTool({ name: 'app_info', arguments: args });
+      expect(result.isError).toBe(true);
+      const [first] = result.content as { type: string; text: string }[];
+      expect(first?.text).toContain('Input validation error');
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('app_launch MCP tool', () => {
+  const settings = { device: 'Pixel_9', appId: 'com.android.settings' };
+
+  it('declares exactly two required string arguments and names its errors', async () => {
+    const connected = await connect(noDevices);
+    const { tools } = await connected.listTools();
+    const listed = tools.find((candidate) => candidate.name === 'app_launch');
+    expect(listed?.inputSchema).toMatchObject({
+      type: 'object',
+      properties: { device: { type: 'string' }, appId: { type: 'string' } },
+    });
+    expect(Object.keys(listed?.inputSchema.properties ?? {})).toEqual(['device', 'appId']);
+    expect(listed?.inputSchema.required).toEqual(['device', 'appId']);
+    expect(listed?.description).toContain('APP_NOT_INSTALLED');
+    expect(listed?.description).toContain('DEVICE_NOT_BOOTED');
+    expect(listed?.description).toContain('device_boot');
+  });
+
+  it('returns the JSON envelope of a launched app', async () => {
+    const stubbed = ok({ app: { id: settings.appId } });
+    const run = vi.fn<(input: AppInfoInput) => AppLaunchResult>(() => Promise.resolve(stubbed));
+    const connected = await connect(noDevices, { appLaunch: run });
+    const result = await connected.callTool({ name: 'app_launch', arguments: settings });
+    expect(result.isError).toBeFalsy();
+    expect(run.mock.calls).toEqual([[settings]]);
+    expect(textOf(result)).toEqual(stubbed);
+  });
+
+  it('maps a failure to isError with the full error envelope and no stack trace', async () => {
+    const stubbed = toFailure(new DomainError('APP_NOT_INSTALLED', 'App x is not installed', 'check with app_info'));
+    const run = vi.fn<(input: AppInfoInput) => AppLaunchResult>(() => Promise.resolve(stubbed));
+    const connected = await connect(noDevices, { appLaunch: run });
+    const result = await connected.callTool({ name: 'app_launch', arguments: settings });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toEqual(stubbed);
+    const [first] = result.content as { type: string; text: string }[];
+    expect(first?.text).not.toMatch(/\bat .+:\d+:\d+/);
+    expect(first?.text).not.toContain('"stack"');
+  });
+
+  it('returns an unexpected throwable as COMMAND_FAILED without its stack trace', async () => {
+    const run = vi.fn<(input: AppInfoInput) => AppLaunchResult>(() => Promise.resolve(toFailure(new Error('boom'))));
+    const connected = await connect(noDevices, { appLaunch: run });
+    const result = await connected.callTool({ name: 'app_launch', arguments: settings });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'boom' } });
+  });
+
+  it.each([{}, { device: 'Pixel_9' }, { appId: 'com.android.settings' }, { device: 'Pixel_9', appId: 5 }])(
+    'rejects arguments %j with the SDK plain-text validation error',
+    async (args) => {
+      const run = vi.fn(unusedAppLaunch);
+      const connected = await connect(noDevices, { appLaunch: run });
+      const result = await connected.callTool({ name: 'app_launch', arguments: args });
+      expect(result.isError).toBe(true);
+      const [first] = result.content as { type: string; text: string }[];
+      expect(first?.text).toContain('Input validation error');
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('app_terminate MCP tool', () => {
+  const settings = { device: 'Pixel_9', appId: 'com.android.settings' };
+
+  it('declares exactly two required string arguments and names its errors', async () => {
+    const connected = await connect(noDevices);
+    const { tools } = await connected.listTools();
+    const listed = tools.find((candidate) => candidate.name === 'app_terminate');
+    expect(listed?.inputSchema).toMatchObject({
+      type: 'object',
+      properties: { device: { type: 'string' }, appId: { type: 'string' } },
+    });
+    expect(Object.keys(listed?.inputSchema.properties ?? {})).toEqual(['device', 'appId']);
+    expect(listed?.inputSchema.required).toEqual(['device', 'appId']);
+    expect(listed?.description).toContain('not installed');
+    expect(listed?.description).toContain('DEVICE_NOT_BOOTED');
+    expect(listed?.description).toContain('device_boot');
+  });
+
+  it('returns the JSON envelope of a terminated app', async () => {
+    const stubbed = ok({ app: { id: settings.appId } });
+    const run = vi.fn<(input: AppInfoInput) => AppTerminateResult>(() => Promise.resolve(stubbed));
+    const connected = await connect(noDevices, { appTerminate: run });
+    const result = await connected.callTool({ name: 'app_terminate', arguments: settings });
+    expect(result.isError).toBeFalsy();
+    expect(run.mock.calls).toEqual([[settings]]);
+    expect(textOf(result)).toEqual(stubbed);
+  });
+
+  it('maps a failure to isError with the full error envelope and no stack trace', async () => {
+    const stubbed = toFailure(new DomainError('DEVICE_NOT_BOOTED', 'Device x is not running', 'call device_boot'));
+    const run = vi.fn<(input: AppInfoInput) => AppTerminateResult>(() => Promise.resolve(stubbed));
+    const connected = await connect(noDevices, { appTerminate: run });
+    const result = await connected.callTool({ name: 'app_terminate', arguments: settings });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toEqual(stubbed);
+    const [first] = result.content as { type: string; text: string }[];
+    expect(first?.text).not.toMatch(/\bat .+:\d+:\d+/);
+    expect(first?.text).not.toContain('"stack"');
+  });
+
+  it('returns an unexpected throwable as COMMAND_FAILED without its stack trace', async () => {
+    const run = vi.fn<(input: AppInfoInput) => AppTerminateResult>(() => Promise.resolve(toFailure(new Error('boom'))));
+    const connected = await connect(noDevices, { appTerminate: run });
+    const result = await connected.callTool({ name: 'app_terminate', arguments: settings });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'boom' } });
+  });
+
+  it.each([{}, { device: 'Pixel_9' }, { appId: 'com.android.settings' }, { device: 'Pixel_9', appId: 5 }])(
+    'rejects arguments %j with the SDK plain-text validation error',
+    async (args) => {
+      const run = vi.fn(unusedAppTerminate);
+      const connected = await connect(noDevices, { appTerminate: run });
+      const result = await connected.callTool({ name: 'app_terminate', arguments: args });
       expect(result.isError).toBe(true);
       const [first] = result.content as { type: string; text: string }[];
       expect(first?.text).toContain('Input validation error');

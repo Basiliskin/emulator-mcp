@@ -5,13 +5,18 @@ import type { Device } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { ListDevices } from './list-devices.js';
 
-const device = (id: string, name: string, state: Device['state'] = 'booted'): Device => ({
-  id: DeviceId.parse(id),
+const device = (address: string | undefined, name: string, state: Device['state'] = 'booted'): Device =>
+  address === undefined || state === 'shutdown'
+    ? { platform: 'android', type: 'emulator', name: DeviceId.parse(name), state: 'shutdown' }
+    : { platform: 'android', type: 'emulator', name: DeviceId.parse(name), address: DeviceId.parse(address), state };
+
+const unnamedDevice: Device = {
   platform: 'android',
-  name,
-  state,
   type: 'emulator',
-});
+  name: undefined,
+  address: DeviceId.parse('emulator-5556'),
+  state: 'offline',
+};
 
 const catalogOf = (...devices: Device[]): DeviceCatalog => ({ listDevices: () => Promise.resolve(devices) });
 const failingCatalog = (error: Error): DeviceCatalog => ({
@@ -30,7 +35,7 @@ describe('ListDevices', () => {
   it('merges catalogs in catalog order as plain JSON', async () => {
     const result = await new ListDevices([
       catalogOf(device('emulator-5554', 'Pixel')),
-      catalogOf(device('Tablet', 'Tablet', 'shutdown')),
+      catalogOf(device(undefined, 'Tablet', 'shutdown')),
     ]).execute();
 
     expect(JSON.parse(JSON.stringify(result))).toEqual({
@@ -39,6 +44,15 @@ describe('ListDevices', () => {
         { id: 'emulator-5554', platform: 'android', name: 'Pixel', state: 'booted', type: 'emulator' },
         { id: 'Tablet', platform: 'android', name: 'Tablet', state: 'shutdown', type: 'emulator' },
       ],
+    });
+  });
+
+  it('returns a Running device with an unknown name using its Address as id and name', async () => {
+    const result = await new ListDevices([catalogOf(unnamedDevice)]).execute();
+
+    expect(result).toEqual({
+      ok: true,
+      devices: [{ id: 'emulator-5556', platform: 'android', name: 'emulator-5556', state: 'offline', type: 'emulator' }],
     });
   });
 

@@ -3,9 +3,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { BootDevice } from '../application/boot-device.js';
 import { GetAppInfo } from '../application/get-app-info.js';
 import { GetDeviceStatus } from '../application/get-device-status.js';
+import { LaunchApp } from '../application/launch-app.js';
 import { ListDevices } from '../application/list-devices.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
+import { TerminateApp } from '../application/terminate-app.js';
+import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppInspector } from '../infrastructure/android/android-app-inspector.js';
+import { AndroidAppLauncher } from '../infrastructure/android/android-app-launcher.js';
+import { AndroidAppTerminator } from '../infrastructure/android/android-app-terminator.js';
 import { AndroidDeviceCatalog } from '../infrastructure/android/android-device-catalog.js';
 import { AndroidEmulatorBooter } from '../infrastructure/android/android-emulator-booter.js';
 import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulator-stopper.js';
@@ -20,39 +25,39 @@ async function main(): Promise<void> {
   const runner = new NodeCommandRunner();
   const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
   const now = (): number => Date.now();
-  const catalog = new AndroidDeviceCatalog(runner, {
-    adbPath: 'adb',
+  const adb = new Adb(runner, { adbPath: 'adb', commandTimeoutMs: 30_000 });
+  const catalog = new AndroidDeviceCatalog(runner, adb, {
     emulatorPath: 'emulator',
     commandTimeoutMs: 30_000,
   });
   const booter = new AndroidEmulatorBooter({
-    runner,
+    adb,
     registry,
-    adbPath: 'adb',
     emulatorPath: 'emulator',
-    commandTimeoutMs: 30_000,
     bootTimeoutMs: 120_000,
     pollIntervalMs: 1_000,
     sleep,
     now,
   });
   const stopper = new AndroidEmulatorStopper({
-    runner,
+    adb,
     registry,
-    adbPath: 'adb',
-    commandTimeoutMs: 30_000,
     shutdownTimeoutMs: 15_000,
     pollIntervalMs: 1_000,
     sleep,
     now,
   });
-  const inspector = new AndroidAppInspector({ runner, adbPath: 'adb', commandTimeoutMs: 30_000 });
+  const inspector = new AndroidAppInspector(adb);
+  const launcher = new AndroidAppLauncher(adb);
+  const terminator = new AndroidAppTerminator(adb);
   const server = createServer({
     listDevices: new ListDevices([catalog]),
     bootDevice: new BootDevice([catalog], booter),
     getDeviceStatus: new GetDeviceStatus([catalog]),
     shutdownDevice: new ShutdownDevice([catalog], stopper),
     getAppInfo: new GetAppInfo([catalog], inspector),
+    launchApp: new LaunchApp([catalog], launcher),
+    terminateApp: new TerminateApp([catalog], terminator),
   });
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

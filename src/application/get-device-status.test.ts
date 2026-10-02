@@ -9,13 +9,8 @@ const NAME = 'Medium_Phone_API_36.1';
 const SERIAL = 'emulator-5554';
 
 function device(state: Device['state']): Device {
-  return {
-    id: DeviceId.parse(state === 'shutdown' ? NAME : SERIAL),
-    platform: 'android',
-    name: NAME,
-    state,
-    type: 'emulator',
-  };
+  if (state === 'shutdown') return { platform: 'android', type: 'emulator', name: DeviceId.parse(NAME), state };
+  return { platform: 'android', type: 'emulator', name: DeviceId.parse(NAME), address: DeviceId.parse(SERIAL), state };
 }
 
 function catalog(devices: Device[] | Error): DeviceCatalog {
@@ -40,32 +35,11 @@ describe('GetDeviceStatus', () => {
     });
   });
 
-  it('finds a running device by adb serial', async () => {
-    const result = await new GetDeviceStatus([catalog([device('booted')])]).execute({ device: SERIAL });
-
-    expect(result).toMatchObject({ ok: true, device: { name: NAME, id: SERIAL, state: 'booted' } });
-  });
-
   it('returns DEVICE_NOT_FOUND with a device_list hint for an unknown device', async () => {
     const result = await new GetDeviceStatus([catalog([device('booted')])]).execute({ device: 'Other_AVD' });
 
     expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
     expect(JSON.stringify(result)).toContain('device_list');
-  });
-
-  it.each(['', '-wipe-data', 'a b'])('rejects %j as INVALID_ARGUMENT without calling the catalog', async (raw) => {
-    let calls = 0;
-    const spy: DeviceCatalog = {
-      listDevices: () => {
-        calls += 1;
-        return Promise.resolve([device('booted')]);
-      },
-    };
-
-    const result = await new GetDeviceStatus([spy]).execute({ device: raw });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_ARGUMENT' } });
-    expect(calls).toBe(0);
   });
 
   it('carries ADB_NOT_FOUND from the catalog', async () => {

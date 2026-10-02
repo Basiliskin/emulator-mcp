@@ -5,7 +5,8 @@ export type ErrorCode =
   | 'COMMAND_FAILED'
   | 'INVALID_ARGUMENT'
   | 'DEVICE_NOT_FOUND'
-  | 'DEVICE_NOT_BOOTED';
+  | 'DEVICE_NOT_BOOTED'
+  | 'APP_NOT_INSTALLED';
 
 export class DomainError extends Error {
   readonly code: ErrorCode;

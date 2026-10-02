@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DeviceBooter } from '../domain/device/device-booter.js';
 import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { DeviceId } from '../domain/device/device-id.js';
-import type { Device } from '../domain/device/device.js';
+import type { Device, RunningDevice } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { BootDevice } from './boot-device.js';
 
@@ -10,14 +10,17 @@ const NAME = 'Medium_Phone_API_36.1';
 const SERIAL = 'emulator-5554';
 
 function device(state: Device['state']): Device {
-  return {
-    id: DeviceId.parse(state === 'shutdown' ? NAME : SERIAL),
-    platform: 'android',
-    name: NAME,
-    state,
-    type: 'emulator',
-  };
+  if (state === 'shutdown') return { platform: 'android', type: 'emulator', name: DeviceId.parse(NAME), state };
+  return { platform: 'android', type: 'emulator', name: DeviceId.parse(NAME), address: DeviceId.parse(SERIAL), state };
 }
+
+const unnamed: RunningDevice = {
+  platform: 'android',
+  type: 'emulator',
+  name: undefined,
+  address: DeviceId.parse(SERIAL),
+  state: 'offline',
+};
 
 function catalog(devices: Device[] | Error): DeviceCatalog & { calls: number } {
   return {
@@ -29,7 +32,7 @@ function catalog(devices: Device[] | Error): DeviceCatalog & { calls: number } {
   };
 }
 
-type BooterCall = { method: 'start'; name: string } | { method: 'wait'; name: string; serial: string; signal?: AbortSignal };
+type BooterCall = { method: 'start'; name: string } | { method: 'wait'; name: string; address: string; signal?: AbortSignal };
 
 function fakeBooter(options: { waitError?: Error; startError?: Error } = {}): DeviceBooter & { calls: BooterCall[] } {
   const calls: BooterCall[] = [];
@@ -43,7 +46,7 @@ function fakeBooter(options: { waitError?: Error; startError?: Error } = {}): De
       calls.push({
         method: 'wait',
         name: target.name,
-        serial: target.serial,
+        address: target.address,
         ...(opts.signal ? { signal: opts.signal } : {}),
       });
       return options.waitError ? Promise.reject(options.waitError) : Promise.resolve();
@@ -52,7 +55,7 @@ function fakeBooter(options: { waitError?: Error; startError?: Error } = {}): De
 }
 
 describe('BootDevice', () => {
-  it('starts a shut-down device, then waits on the serial the start returned', async () => {
+  it('starts a shut-down device, then waits on the Address the start returned', async () => {
     const booter = fakeBooter();
     const result = await new BootDevice([catalog([device('shutdown')])], booter).execute({ device: NAME });
 
@@ -62,7 +65,7 @@ describe('BootDevice', () => {
     });
     expect(booter.calls).toEqual([
       { method: 'start', name: NAME },
-      { method: 'wait', name: NAME, serial: SERIAL },
+      { method: 'wait', name: NAME, address: SERIAL },
     ]);
   });
 
@@ -71,15 +74,7 @@ describe('BootDevice', () => {
     const result = await new BootDevice([catalog([device(state)])], booter).execute({ device: NAME });
 
     expect(result).toMatchObject({ ok: true, device: { id: SERIAL, state: 'booted' } });
-    expect(booter.calls).toEqual([{ method: 'wait', name: NAME, serial: SERIAL }]);
-  });
-
-  it('finds the device by name and by serial, across catalogs', async () => {
-    for (const device_ of [NAME, SERIAL]) {
-      const booter = fakeBooter();
-      const result = await new BootDevice([catalog([]), catalog([device('booted')])], booter).execute({ device: device_ });
-      expect(result).toMatchObject({ ok: true, device: { id: SERIAL, name: NAME } });
-    }
+    expect(booter.calls).toEqual([{ method: 'wait', name: NAME, address: SERIAL }]);
   });
 
   it('returns DEVICE_NOT_FOUND with a device_list hint for an unknown device', async () => {
@@ -91,14 +86,15 @@ describe('BootDevice', () => {
     expect(booter.calls).toEqual([]);
   });
 
-  it.each(['', '-wipe-data', 'a b'])('rejects %j as INVALID_ARGUMENT without touching any collaborator', async (raw) => {
-    const devices = catalog([device('shutdown')]);
+  it('waits for a Running device with an unknown name under its Address', async () => {
     const booter = fakeBooter();
-    const result = await new BootDevice([devices], booter).execute({ device: raw });
+    const result = await new BootDevice([catalog([unnamed])], booter).execute({ device: SERIAL });
 
-    expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_ARGUMENT' } });
-    expect(devices.calls).toBe(0);
-    expect(booter.calls).toEqual([]);
+    expect(result).toEqual({
+      ok: true,
+      device: { id: SERIAL, platform: 'android', name: SERIAL, state: 'booted', type: 'emulator' },
+    });
+    expect(booter.calls).toEqual([{ method: 'wait', name: SERIAL, address: SERIAL }]);
   });
 
   it.each(['COMMAND_TIMEOUT', 'COMMAND_FAILED'] as const)('carries %s from the booter with message and hint', async (code) => {

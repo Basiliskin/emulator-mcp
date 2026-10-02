@@ -20,4 +20,10 @@ describe('DomainError', () => {
     expect(error.code).toBe('DEVICE_NOT_BOOTED');
     expect(error.hint).toBe('call device_boot first');
   });
+
+  it('accepts APP_NOT_INSTALLED as a code', () => {
+    const error = new DomainError('APP_NOT_INSTALLED', 'App is not installed', 'check with app_info');
+    expect(error.code).toBe('APP_NOT_INSTALLED');
+    expect(error.hint).toBe('check with app_info');
+  });
 });

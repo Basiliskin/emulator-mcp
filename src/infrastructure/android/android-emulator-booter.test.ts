@@ -6,6 +6,7 @@ import { DeviceId } from '../../domain/device/device-id.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { FakeCommandRunner } from '../command/fake-command-runner.js';
 import { EmulatorProcessRegistry, type SpawnFn, type Timer } from '../process/emulator-process-registry.js';
+import { Adb } from './adb.js';
 import { AndroidEmulatorBooter } from './android-emulator-booter.js';
 
 const fixture = (file: string): string => readFileSync(new URL(`./__fixtures__/${file}`, import.meta.url), 'utf8');
@@ -49,11 +50,9 @@ function setup(options: { sleepNever?: boolean; autoSpawn?: boolean } = {}) {
     return Promise.resolve();
   };
   const booter = new AndroidEmulatorBooter({
-    runner,
+    adb: new Adb(runner, { adbPath: 'adb', commandTimeoutMs: 30_000 }),
     registry,
-    adbPath: 'adb',
     emulatorPath: 'emulator',
-    commandTimeoutMs: 30_000,
     bootTimeoutMs: 120_000,
     pollIntervalMs: 1000,
     sleep,
@@ -71,7 +70,7 @@ describe('AndroidEmulatorBooter.startEmulator', () => {
     const { booter, runner, spawned } = setup();
     runner.respondWith('adb', ['devices', '-l'], { stdout: DEVICES_HEADER });
     await expect(booter.startEmulator(name)).resolves.toEqual(serial);
-    expect(spawned).toEqual([{ command: 'emulator', args: ['-avd', 'Pixel', '-port', '5554'] }]);
+    expect(spawned).toEqual([{ command: 'emulator', args: ['-avd', 'Pixel', '-port', '5554', '-no-snapshot-save'] }]);
   });
 
   it('skips console ports already used by a running emulator', async () => {
@@ -80,7 +79,7 @@ describe('AndroidEmulatorBooter.startEmulator', () => {
       stdout: devicesWith('emulator-5554 device product:x'),
     });
     await expect(booter.startEmulator(name)).resolves.toEqual(DeviceId.parse('emulator-5556'));
-    expect(spawned[0]?.args).toEqual(['-avd', 'Pixel', '-port', '5556']);
+    expect(spawned[0]?.args).toEqual(['-avd', 'Pixel', '-port', '5556', '-no-snapshot-save']);
     expect(spawned[0]?.args).not.toContain('-read-only');
   });
 
@@ -125,12 +124,14 @@ describe('AndroidEmulatorBooter.startEmulator', () => {
     });
   });
 
-  it('maps a missing adb binary to ADB_NOT_FOUND', async () => {
-    const { booter, runner } = setup();
-    runner.failNotFound('adb', ['devices', '-l']);
-    await expect(booter.startEmulator(name)).rejects.toMatchObject({
-      code: 'ADB_NOT_FOUND',
-    });
+});
+
+describe('AndroidEmulatorBooter.startEmulator when adb devices fails', () => {
+  it('fails with COMMAND_FAILED and never starts an emulator', async () => {
+    const { booter, runner, spawned } = setup();
+    runner.respondWith('adb', ['devices', '-l'], { exitCode: 1, stderr: 'adb server is out of date' });
+    await expect(booter.startEmulator(name)).rejects.toMatchObject({ code: 'COMMAND_FAILED' });
+    expect(spawned).toHaveLength(0);
   });
 });
 
@@ -150,7 +151,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
   it('resolves after the offline, empty, then 1 sequence from the captured fixtures', async () => {
     const { booter, runner, sleeps } = setup();
     runner.respondWithSequence('adb', GETPROP, [offline, booting, booted]);
-    await booter.waitUntilBooted({ name, serial }, {});
+    await booter.waitUntilBooted({ name, address: serial }, {});
     expect(runner.calls).toHaveLength(3);
     expect(sleeps).toEqual([1000, 1000]);
   });
@@ -158,14 +159,18 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
   it('treats a per-command timeout as not yet booted', async () => {
     const { booter, runner } = setup();
     runner.respondWithSequence('adb', GETPROP, [new DomainError('COMMAND_TIMEOUT', 'adb timed out'), booting, booted]);
-    await expect(booter.waitUntilBooted({ name, serial }, {})).resolves.toBeUndefined();
+    await expect(booter.waitUntilBooted({ name, address: serial }, {})).resolves.toBeUndefined();
     expect(runner.calls).toHaveLength(3);
   });
 
-  it('maps a missing adb binary to ADB_NOT_FOUND', async () => {
+
+  it.each([
+    ['COMMAND_FAILED', new DomainError('COMMAND_FAILED', 'adb broke')],
+    ['a plain Error', new Error('boom')],
+  ])('lets %s from the runner escape instead of polling on', async (_, failure) => {
     const { booter, runner } = setup();
-    runner.failNotFound('adb', GETPROP);
-    await expect(booter.waitUntilBooted({ name, serial }, {})).rejects.toMatchObject({ code: 'ADB_NOT_FOUND' });
+    runner.respondWithSequence('adb', GETPROP, [failure]);
+    await expect(booter.waitUntilBooted({ name, address: serial }, {})).rejects.toBe(failure);
   });
 
   async function startOwned(ctx: ReturnType<typeof setup>): Promise<void> {
@@ -179,7 +184,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
     const ctx = setup();
     await startOwned(ctx);
     ctx.runner.respondWith('adb', GETPROP, booting);
-    await expect(ctx.booter.waitUntilBooted({ name, serial }, {})).rejects.toMatchObject({
+    await expect(ctx.booter.waitUntilBooted({ name, address: serial }, {})).rejects.toMatchObject({
       code: 'COMMAND_TIMEOUT',
       hint: 'boot exceeded 120 s',
     });
@@ -192,7 +197,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
     await startOwned(ctx);
     const foreign = DeviceId.parse('emulator-5556');
     ctx.runner.respondWith('adb', ['-s', 'emulator-5556', 'shell', 'getprop', 'sys.boot_completed'], booting);
-    await expect(ctx.booter.waitUntilBooted({ name, serial: foreign }, {})).rejects.toMatchObject({
+    await expect(ctx.booter.waitUntilBooted({ name, address: foreign }, {})).rejects.toMatchObject({
       code: 'COMMAND_TIMEOUT',
     });
     expect(ctx.children[0]?.signals).toEqual([]);
@@ -202,7 +207,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
   it('stops nothing on boot timeout for a device with no tracked process', async () => {
     const ctx = setup();
     ctx.runner.respondWith('adb', GETPROP, booting);
-    await expect(ctx.booter.waitUntilBooted({ name, serial }, {})).rejects.toMatchObject({ code: 'COMMAND_TIMEOUT' });
+    await expect(ctx.booter.waitUntilBooted({ name, address: serial }, {})).rejects.toMatchObject({ code: 'COMMAND_TIMEOUT' });
     expect(ctx.children).toHaveLength(0);
   });
 
@@ -211,7 +216,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
     await startOwned(ctx);
     ctx.runner.respondWith('adb', GETPROP, offline);
     const text = fixture('emulator-avd.same-avd-same-port.txt');
-    const waiting = ctx.booter.waitUntilBooted({ name, serial }, {});
+    const waiting = ctx.booter.waitUntilBooted({ name, address: serial }, {});
     ctx.children[0]?.stdout.emit('data', Buffer.from(text));
     ctx.children[0]?.emit('exit', 1, null);
     const error = (await waiting.catch((e: unknown) => e)) as DomainError;
@@ -226,7 +231,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
     const readOnly = setup({ sleepNever: true });
     await startOwned(readOnly);
     readOnly.runner.respondWith('adb', GETPROP, offline);
-    const first = readOnly.booter.waitUntilBooted({ name, serial }, {});
+    const first = readOnly.booter.waitUntilBooted({ name, address: serial }, {});
     readOnly.children[0]?.stdout.emit('data', Buffer.from(fixture('emulator-avd.port-in-use-read-only.txt')));
     readOnly.children[0]?.emit('exit', 1, null);
     await expect(first).rejects.toMatchObject({
@@ -236,7 +241,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
     const generic = setup({ sleepNever: true });
     await startOwned(generic);
     generic.runner.respondWith('adb', GETPROP, offline);
-    const second = generic.booter.waitUntilBooted({ name, serial }, {});
+    const second = generic.booter.waitUntilBooted({ name, address: serial }, {});
     generic.children[0]?.stdout.emit('data', Buffer.from('PANIC: missing hypervisor\n'));
     generic.children[0]?.emit('exit', 2, null);
     await expect(second).rejects.toMatchObject({
@@ -250,7 +255,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
     await startOwned(ctx);
     ctx.runner.respondWith('adb', GETPROP, booting);
     const controller = new AbortController();
-    const waiting = ctx.booter.waitUntilBooted({ name, serial }, { signal: controller.signal });
+    const waiting = ctx.booter.waitUntilBooted({ name, address: serial }, { signal: controller.signal });
     await flush();
     controller.abort();
     await expect(waiting).rejects.toMatchObject({ code: 'COMMAND_FAILED' });
@@ -261,7 +266,7 @@ describe('AndroidEmulatorBooter.waitUntilBooted', () => {
   it('rejects immediately when the signal is already aborted', async () => {
     const ctx = setup();
     ctx.runner.respondWith('adb', GETPROP, booted);
-    await expect(ctx.booter.waitUntilBooted({ name, serial }, { signal: AbortSignal.abort() })).rejects.toMatchObject({
+    await expect(ctx.booter.waitUntilBooted({ name, address: serial }, { signal: AbortSignal.abort() })).rejects.toMatchObject({
       code: 'COMMAND_FAILED',
     });
     expect(ctx.runner.calls).toHaveLength(0);

@@ -1,5 +1,5 @@
-import type { DeviceId } from './device-id.js';
+import type { NamedRunningDevice } from './device.js';
 
 export interface DeviceStopper {
-  shutDown(device: { readonly name: DeviceId; readonly serial: DeviceId }): Promise<void>;
+  shutDown(device: NamedRunningDevice): Promise<void>;
 }

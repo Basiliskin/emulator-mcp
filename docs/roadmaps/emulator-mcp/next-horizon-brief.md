@@ -1,82 +1,78 @@
-# Planning brief for the next horizon (horizon 5)
+# Planning brief for the next horizon (horizon 6)
 
-Written by horizon 4's planning run. A scope hint and a list of open questions — not a phase list.
+Written by horizon 5's planning run. A scope hint and a list of open questions — not a phase list.
 
 ## Recommended scope
 
-Horizon 5 should deliver the two deferred slices whose captures already exist — App Launch and App Terminate — each as a full vertical slice (port, use case, adapter and parser written from the monkey-launch.* and am-force-stop.* fixtures, tool registration, real-emulator smoke), and should begin by extracting the shared not-running-device check that horizon 4 deliberately kept inline, since Launch is the second consumer; APP_NOT_INSTALLED enters ErrorCode with whichever of the two tools emits it first. Whether anything install-related fits is a judgement for the planner: the test app package and the `adb install -r` captures (including timing and the still-open mid-boot readiness question for install) are prerequisites for the App Package File value object and the App Install slice, so at most the test app build plus install captures could ride along as evidence-gathering work, with the install slice itself and its chained install → info → launch → terminate smoke likely left for horizon 6. app_uninstall, app_clear_data, activity-specific launch, rich app info, a per-device action queue, the Command Runner lint rule and the test-support extractions should stay out until a tool slice makes one unavoidable.
+Horizon 6 is the natural home of the App Install work that horizon 5 deferred: build a minimal test .apk, capture `adb install -r` output and timing (including the mid-boot case), and then, if the captures and the phase ceiling allow, deliver app_install as a full vertical slice with the App Package File value object, the file-exists check and the chained install → info → launch → terminate smoke run on the real emulator. Before planning anything, the planner must read docs/architecture-backlog.md, as every later planning run must: its entries are settled with the user and are to be scheduled, not reopened. 'One place to define a Tool' is due at the opening of horizon 6 if horizon 6 adds a Tool, so an app_install horizon starts by converting the seven existing Tools (including horizon 5's app_launch and app_terminate) to Tool definitions and writes app_install in the new shape only; 'Boot port and Ownership' is due at the opening of the horizon that next touches device lifecycle, and at the latest before the first iOS Booter adapter, and until then Boot Device keeps passing the Address in the Booter's name argument when the Name is unknown. The brief the planner writes for the following horizon must keep this pointer to docs/architecture-backlog.md until each entry has been delivered and removed from that file. Because the Tool refactoring, the unverified .apk toolchain and the install slice together may exceed one horizon, the planner should treat the .apk build and captures as the evidence gate for the install slice and be ready to split the install slice into horizon 7 rather than plan a parser without captures. app_uninstall, app_clear_data, activity-specific launch, rich app info, iOS, a per-device action queue, a unified clock, the Command Runner lint rule and shared test-support extraction stay out until a slice makes one unavoidable.
 
-## Agreed before planning (2026-10-02 architecture review)
+## Agreed work not yet delivered (read before planning)
 
-Settled with the user outside a planning run; the horizon 5 planner should lift these into decisions.md rather than reopen them. The term **Adb** is defined in GLOSSARY.md.
-
-- Horizon 5 opens with its own phase that introduces Adb, before the not-running-check extraction; Launch and Terminate are its first new consumers. The phase changes only src/infrastructure (plus main.ts wiring) and is behaviour-preserving except for the two changes listed below.
-- Adb covers adb only, not the `emulator` binary, and stays Android-only infrastructure; iOS will vary at the existing domain ports with a sibling module for simctl, not behind a shared abstraction.
-- Adb is device-scoped: it knows adb's structure (global, per-serial shell, per-serial console commands) and owns the running-emulator listing; each adapter keeps the meaning of its own command's output next to its parser and fixtures.
-- No new port and no fake Adb: adapter tests keep scripting the Fake Command Runner underneath the real Adb.
-- One Adb instance is built in main.ts from the Command Runner, adb path and command timeout and handed to the four Android adapters, whose configs lose those three fields; the Catalog keeps the Command Runner for `emulator -list-avds`. Lives in src/infrastructure/android/adb.ts.
-- Non-zero exits of per-device commands are returned for the caller to interpret; Adb checks the listing's exit itself and is the one place that builds the COMMAND_FAILED error for an adb command.
-- The listing returns emulators only (the `emulator-` filter moves inside), each as serial plus adb's own state word; mapping to Device State stays in the Catalog. Its parser becomes private to Adb; the AVD-name parsers stay with the Catalog.
-- Adb raises DEVICE_NOT_BOOTED on shell commands only, always, with no opt-out, for two signatures: `adb: device '<serial>' not found` (message "is not running") and exit 20 with `cmd: Can't find service: <name>` (message "has not finished booting"); both carry the hint "call device_boot and wait for it to return". Console commands (`emu kill`, `emu avd name`) return raw output. monkey's mid-boot exit 137 stays in the launch adapter.
-- The Booter's boot-completion check treats DEVICE_NOT_BOOTED as "not yet", as it already treats COMMAND_TIMEOUT. "A timeout means not yet" stays in its two callers (Catalog AVD-name read, Booter check).
-- Adb does no escaping; serials are accepted only as Device ids (enforced by type); command words are adapter literals and anything from agent input must already be a validated value object.
-- Behaviour change 1: the Booter's console-port search no longer treats a failed `adb devices -l` as "no emulators running" (android-emulator-booter.ts:80 skips the exit check today); it fails with COMMAND_FAILED. One new test.
-- Behaviour change 2: a Device that disappears between lookup and `pm path` makes app_info return DEVICE_NOT_BOOTED instead of COMMAND_FAILED.
-- Tests are replaced, not layered: Adb gets its own test file (ADB_NOT_FOUND, listing exit check and emulator filter, raw return of non-zero exits, both readiness signatures from the captured fixtures); adapter tests asserting those same policies are deleted, including the Inspector's mid-boot test. Kept: one Booter test that a not-ready Device reads as "not yet".
-- The Inspector's `isMidBoot` and `PACKAGE_SERVICE_MISSING` are deleted; the pm path parser keeps its three outcomes so other unexpected output still becomes COMMAND_FAILED.
-
-### Device identity and Device lookup (second phase, after Adb)
-
-Terms Name, Address, Running, Booted and Device lookup are defined in GLOSSARY.md. This settles the brief's open decision "where the shared not-running-device check lives".
-
-- Horizon 5's second phase does the whole deepening, not only the shared check: identity model, explicit unknown-Name state, Device lookup, and Boot / Shutdown / App Info moved onto it. It touches domain and application (plus the Catalog and the port signatures); tool output is unchanged and server.test.ts stays untouched as the proof.
-- A Device carries a stable Name and, separately, an Address present only while it is Running. The `id` tools return (serial when Running, AVD name when shut down, per the horizon 1 decision) is derived from those two where the output is built, no longer stored.
-- A Running Device whose Name could not be read is an explicit state of the Device (Name absent), not the `name === id` sentinel. Tool output still shows the Address in `name`.
-- "Running" (listed, has an Address: booted or offline) and "Booted" (ready for app commands) are separate terms. Shutdown acts on any Running Device; app tools require Booted.
-- The rule "can this Device take app commands?" belongs to the Device in the domain. Device lookup in the application layer offers two questions: find a Device, and find a Booted Device, the second raising DEVICE_NOT_BOOTED. App Info, Launch and Terminate start with that one call and hold no state logic.
-- Device lookup takes the raw text the agent sent and parses it; an invalid identifier still gives INVALID_ARGUMENT with the same hint.
-- One validated identifier type (DeviceId) serves both Name and Address. "Serial" remains the word inside Android infrastructure and Adb only.
-- The Stopper and App Inspector ports take the Device; the Booted lookup guarantees by type that an Address is present. The Booter keeps its two-call shape with only the renames (reshaping it is a separate, later candidate).
-- The Device knows its own transitions (booted at an Address; shut down = no Address); Boot Device and Shutdown Device stop hand-building results, and the `id` rewrite after shutdown disappears. The Catalog is not re-queried after an action.
-- Unknown-Name behaviour is kept exactly: lookup finds it only by Address; device_boot waits for it; device_shutdown refuses with COMMAND_FAILED and the retry hint (horizon 3 decision); device_list shows the Address as `name`. Shutdown Device asks the Device whether its Name is known instead of comparing fields.
-- Tests are replaced, not layered: Device gets domain tests for identity rules and transitions; Device lookup gets its own tests (invalid identifier, not found, not Booted); use-case tests drop those cases and keep what each use case decides plus one case each proving a lookup failure returns the Tool Result envelope.
-
-### Deferred past horizon 5
-
-- Two refactorings are agreed but not for horizon 5 — Boot port and Ownership, and One place to define a Tool; they live in docs/architecture-backlog.md. Every later planning run should read that file and keep this pointer in the brief it writes until the entry is delivered.
+- docs/architecture-backlog.md holds two refactorings settled with the user in the 2026-10-02 architecture review: **Boot port and Ownership** and **One place to define a Tool**. A planning run schedules them; it does not reopen them.
+- **One place to define a Tool** is due at the opening of horizon 6 if horizon 6 adds a Tool. It converts all seven Tools, including app_launch and app_terminate, which horizon 5 wrote in the old shape on purpose.
+- **Boot port and Ownership** is due at the opening of the horizon that next touches device lifecycle, and at the latest before the first iOS Booter adapter. Until then Boot Device passes the Address in the Booter's name argument when the Name is unknown.
+- docs/adr/0001-booter-and-stopper-stay-separate.md records why the two lifecycle adapters are not merged.
+- Keep this section in the brief written for the following horizon until each entry has been delivered and removed from docs/architecture-backlog.md.
 
 ## Unknowns
 
-- Do the committed monkey-launch.* and am-force-stop.* captures let an adapter tell a not-installed app from other failures (and from an installed-but-not-running app), or must Launch and Terminate rely on a prior `pm path` installed check to emit APP_NOT_INSTALLED?
-- Did horizon 4 actually hit the mid-boot window (adb state `device`, sys.boot_completed empty), or was the 'mid-boot unproven' fallback recorded, and which Device Readiness rule did decisions.md end up stating?
-- Does `adb install -r` succeed, fail or hang in that mid-boot window, given horizon 4 left the readiness question explicitly open for install?
-- What does `adb install -r` really print and exit with on API 36.1 for success, reinstall, a bad .apk, a missing file and a device that is not running, and which of those report failure in text while exiting 0?
-- How long does a real install take on Medium_Phone_API_36.1 relative to the 30 s command timeout and the MCP SDK's 60 s client request timeout?
-- Can a minimal one-activity launchable .apk be built on this machine with aapt2/d8/apksigner and an explicit JAVA_HOME (java/javac on PATH are stubs), and is the result small enough to commit as a binary fixture?
+- What does `adb -s <serial> install -r <apk>` print and exit with on API 36.1 for a first install, a reinstall, a corrupt or non-.apk file, a missing host file and a Device that is not running, and which of those report failure in text while exiting 0?
+- Does `adb install -r` succeed, fail or hang in the mid-boot window (adb state `device`, sys.boot_completed empty), and does its failure output match either of the two not-ready signatures Adb recognises on shell commands?
+- How long does a real install take on Medium_Phone_API_36.1 compared with the single 30 s command timeout Adb is built with and the MCP SDK's 60 s client request timeout?
+- Can a minimal one-activity launchable .apk be built on this machine with aapt2, d8 and apksigner under an explicit JAVA_HOME (java and javac on PATH are stubs), and is the result small enough to commit as a binary fixture?
+- Does an installed app with no LAUNCHER activity produce the same monkey exit 252 output as an absent package, which horizon 5 assumed without a capture when it wrote the APP_NOT_INSTALLED hint?
+- Did horizon 5 ship Adb, Device lookup, app_launch and app_terminate exactly as planned (Adb exposing listEmulators, shell, console and commandFailed; lookUpBootedDevice; ServerDeps with seven fields), or did execution or the smoke runs record deviations?
+- Is monkey exit 137 ever seen on a fully Booted Device for a reason other than still booting, given that the DEVICE_NOT_BOOTED mapping rests on one capture?
+- Where is an agent-supplied host file path validated, and what is the 'configured artifacts directory' when every path and timeout is still a hard-coded literal in main.ts (open horizon 3 blocker)?
+- Can the Command Runner and FakeCommandRunner carry an install call whose timeout differs from the one Adb passes to every other command, or is the timeout fixed per Adb instance?
 
 ## Research to do first
 
-- Read the horizon-4 lines appended to docs/roadmaps/emulator-mcp/decisions.md, blockers.md and discoveries.md to learn the recorded Device Readiness rule, whether the fallback was used, and the stated verdict on monkey / am force-stop distinguishability.
-- Read every monkey-launch.* and am-force-stop.* fixture in src/infrastructure/android/__fixtures__/ (stdout, stderr, exit code, CRLF) before designing either parser, since both parsers must be written from those files and not from memory.
-- Read src/application/get-app-info.ts as shipped to see the exact inline not-running check and DEVICE_NOT_BOOTED hint that the second app tool will need to share.
-- Read src/infrastructure/android/android-app-inspector.ts and pm-path-parser.ts as shipped to see whether the installed check is reusable as a pre-check and whether any mid-boot output was mapped to DEVICE_NOT_BOOTED.
-- Verify on the machine that a JDK (Android Studio JBR or Homebrew openjdk) plus build-tools 36.1.0 and platforms/android-36/android.jar can produce a signed, installable, launchable .apk before planning any install phase.
+- Read the horizon 5 lines in docs/roadmaps/emulator-mcp/decisions.md, discoveries.md and blockers.md to learn what was actually shipped, which smoke cases deviated and which blockers horizon 5 resolved.
+- Read docs/architecture-backlog.md in full and check which of its two entries are still present, since a delivered entry is removed from the file.
+- Read src/infrastructure/android/adb.ts as shipped to see its entry points and readiness matchers, because `adb install` is neither a shell nor a console command and has no entry point yet.
+- Read src/interface/mcp/server.ts, server.test.ts and src/interface/main.ts as shipped to size the 'One place to define a Tool' conversion across the seven registered Tools.
+- Read every use-case file and test under src/application to count the envelope assertions the Tool refactoring will delete and replace with data and error assertions.
+- Verify on the machine that a JDK (Android Studio JBR or Homebrew openjdk) with build-tools 36.1.0 and platforms/android-36/android.jar can produce a signed, installable, launchable .apk before planning any install phase.
+- Run `adb install -r` by hand against the real emulator for each case (success, reinstall, bad file, missing file, device not running, mid-boot) with timing, before any parser or error code is planned.
 - Re-check eslint.config.js for the fs import bans in src/domain and src/application, because the .apk file-exists check would be the first production fs import in src/infrastructure.
+- Check whether the repo's Vitest, ESLint and tsconfig settings tolerate a binary .apk and a build script under src or need them stored elsewhere.
 
 ## Decisions the next horizon cannot avoid
 
-- Where the shared not-running-device check lives and its shape once a second app tool arrives (a helper next to find-device.ts, or something else), and whether GetAppInfo is refactored onto it in the same phase.
-- How Launch and Terminate obtain the installed check for APP_NOT_INSTALLED: reuse the existing AppInspector port in their use cases, or detect it from each command's own output if the captures allow.
-- Whether app_terminate on an absent app is an APP_NOT_INSTALLED error or idempotent success, and whether APP_LAUNCH_FAILED is introduced or launch failures stay COMMAND_FAILED.
-- Whether the test app, the `adb install` captures and the App Install slice belong in horizon 5 alongside Launch and Terminate or are pushed to a later horizon.
-- Where the .apk file-exists check lives (inside the install adapter before adb runs, or behind a small domain port called by the use case) and where a committed binary .apk fixture and its source/build script are stored.
-- Whether install needs a Boot Completion pre-check mechanism at all, which may only be built if an install mid-boot capture shows a failure the adapter cannot map from its own output.
+- Whether horizon 6 adds app_install as a Tool, which makes the 'One place to define a Tool' refactoring its mandatory opening, or stays capture-only and leaves that refactoring for a later horizon.
+- How the Tool refactoring, the test .apk build, the install captures and the App Install slice are ordered and fitted under the seven-phase ceiling, or which of them is pushed to horizon 7.
+- Whether the 'Boot port and Ownership' refactoring is scheduled in horizon 6 although install does not touch device lifecycle, or is carried forward again with its 'before the first iOS Booter adapter' deadline.
+- What entry point Adb gains for `adb install` and whether the DEVICE_NOT_BOOTED detection that applies to shell commands also applies to it.
+- Where the .apk file-exists check lives: inside the install adapter before adb runs, or behind a small domain port called by the use case.
+- Where the committed binary .apk fixture and its source and build script are stored, and whether the .apk is committed or rebuilt on demand.
+- What the App Package File value object validates (extension, absolute path, confinement to a configured artifacts directory) and whether an artifacts directory setting is introduced now or the path stays unconstrained.
+- Whether install runs under Adb's shared 30 s command timeout or gets its own longer timeout, and how that interacts with the 60 s client request timeout.
+- Which error codes install emits for a missing file, a rejected package and a text-only failure with exit 0, given that a code is added only by the Tool that first emits it.
+- Whether install needs a Boot Completion pre-check, which may only be built if a mid-boot install capture shows a failure the adapter cannot map from its own output.
+- Whether the test .apk is also used to capture the installed-without-launcher-activity case and so revisit app_launch's APP_NOT_INSTALLED wording.
 
 ## Artifacts to inspect
 
-- src/infrastructure/android/__fixtures__/
-- src/application/get-app-info.ts
-- src/infrastructure/android/android-app-inspector.ts
-- src/interface/mcp/server.test.ts
+- docs/architecture-backlog.md
+- docs/adr/0001-booter-and-stopper-stay-separate.md
 - docs/roadmaps/emulator-mcp/decisions.md
+- docs/roadmaps/emulator-mcp/discoveries.md
 - docs/roadmaps/emulator-mcp/blockers.md
+- GLOSSARY.md
+- src/infrastructure/android/adb.ts (created by horizon 5)
+- src/infrastructure/android/adb.test.ts (created by horizon 5)
+- src/infrastructure/android/android-app-launcher.ts and monkey-launch-parser.ts (created by horizon 5; the adapter-plus-parser pattern install will copy)
+- src/infrastructure/android/android-app-terminator.ts (created by horizon 5)
+- src/infrastructure/android/__fixtures__/ (where install captures and possibly the .apk will land)
+- src/infrastructure/command/fake-command-runner.ts and the Node Command Runner beside it (timeout handling)
+- src/application/device-lookup.ts (created by horizon 5)
+- src/application/launch-app.ts and terminate-app.ts (created by horizon 5; converted by the Tool refactoring)
+- src/application/tool-result.ts (where the single envelope function will live)
+- src/interface/mcp/server.ts
+- src/interface/mcp/server.test.ts
+- src/interface/mcp/tool-result-mapper.ts
+- src/interface/main.ts
+- src/domain/shared/errors.ts
+- src/domain/app/app-id.ts (the model for an App Package File value object)
+- eslint.config.js

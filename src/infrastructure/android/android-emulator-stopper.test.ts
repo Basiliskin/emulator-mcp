@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import type { ChildProcess } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { DeviceId } from '../../domain/device/device-id.js';
+import type { NamedRunningDevice } from '../../domain/device/device.js';
 import { FakeCommandRunner } from '../command/fake-command-runner.js';
 import { EmulatorProcessRegistry, type SpawnFn, type Timer } from '../process/emulator-process-registry.js';
+import { Adb } from './adb.js';
 import { AndroidEmulatorStopper } from './android-emulator-stopper.js';
 
 const fixture = (file: string): string => readFileSync(new URL(`./__fixtures__/${file}`, import.meta.url), 'utf8');
@@ -48,10 +50,8 @@ function setup() {
   const clock = { t: 0 };
   const sleeps: number[] = [];
   const stopper = new AndroidEmulatorStopper({
-    runner,
+    adb: new Adb(runner, { adbPath: 'adb', commandTimeoutMs: 30_000 }),
     registry,
-    adbPath: 'adb',
-    commandTimeoutMs: 30_000,
     shutdownTimeoutMs: 15_000,
     pollIntervalMs: 1000,
     sleep: (ms) => {
@@ -68,7 +68,13 @@ function setup() {
   return { stopper, registry, runner, clock, sleeps, startTracked };
 }
 
-const target = { name, serial };
+const target: NamedRunningDevice = {
+  platform: 'android',
+  type: 'emulator',
+  name,
+  address: serial,
+  state: 'booted',
+};
 
 describe('AndroidEmulatorStopper.shutDown', () => {
   it('runs adb emu kill through the runner with the command timeout', async () => {
@@ -151,9 +157,4 @@ describe('AndroidEmulatorStopper.shutDown', () => {
     });
   });
 
-  it('maps a missing adb to ADB_NOT_FOUND', async () => {
-    const { stopper, runner } = setup();
-    runner.failNotFound('adb', KILL);
-    await expect(stopper.shutDown(target)).rejects.toMatchObject({ code: 'ADB_NOT_FOUND' });
-  });
 });

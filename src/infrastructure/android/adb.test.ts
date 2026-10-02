@@ -1,0 +1,199 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { DeviceId } from '../../domain/device/device-id.js';
+import { DomainError } from '../../domain/shared/errors.js';
+import { FakeCommandRunner } from '../command/fake-command-runner.js';
+import { Adb } from './adb.js';
+
+const fixture = (file: string): string => readFileSync(new URL(`./__fixtures__/${file}`, import.meta.url), 'utf8');
+
+const captured = (slug: string, kase: string) => ({
+  exitCode: Number(fixture(`${slug}.${kase}.exitcode.txt`).trim()),
+  stdout: fixture(`${slug}.${kase}.stdout.txt`),
+  stderr: fixture(`${slug}.${kase}.stderr.txt`),
+});
+
+const ADB = '/opt/sdk/platform-tools/adb';
+const TIMEOUT_MS = 4_321;
+const SERIAL = 'emulator-5554';
+const serial = DeviceId.parse(SERIAL);
+const NOT_READY_HINT = 'call device_boot and wait for it to return';
+
+function setup() {
+  const runner = new FakeCommandRunner();
+  return { runner, adb: new Adb(runner, { adbPath: ADB, commandTimeoutMs: TIMEOUT_MS }) };
+}
+
+async function rejection(promise: Promise<unknown>): Promise<DomainError> {
+  const thrown: unknown = await promise.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+  expect(thrown).toBeInstanceOf(DomainError);
+  return thrown as DomainError;
+}
+
+describe('Adb.listEmulators', () => {
+  const DEVICES = ['devices', '-l'];
+
+  it('runs adb devices -l through the runner with the command timeout', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, DEVICES, { stdout: fixture('adb-devices-l.booted.txt') });
+    await adb.listEmulators();
+    expect(runner.calls).toEqual([{ command: ADB, args: DEVICES, timeoutMs: TIMEOUT_MS }]);
+  });
+
+  it('parses the captured listings into serials with adb own state word', async () => {
+    const { runner, adb } = setup();
+    runner.respondWithSequence(ADB, DEVICES, [
+      { stdout: fixture('adb-devices-l.no-device.txt') },
+      { stdout: fixture('adb-devices-l.booting.txt') },
+      { stdout: fixture('adb-devices-l.booted.txt') },
+    ]);
+    expect(await adb.listEmulators()).toEqual([]);
+    expect(await adb.listEmulators()).toEqual([{ serial: SERIAL, adbState: 'offline' }]);
+    expect(await adb.listEmulators()).toEqual([{ serial: SERIAL, adbState: 'device' }]);
+  });
+
+  it('skips header, blank lines and daemon noise and drops non-emulator serials', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, DEVICES, {
+      stdout:
+        '* daemon not running; starting now at tcp:5037\r\n* daemon started successfully\r\nList of devices attached\r\nemulator-5554\tdevice product:x\r\nR58M12\tunauthorized usb:1\r\n\r\n',
+    });
+    expect(await adb.listEmulators()).toEqual([{ serial: SERIAL, adbState: 'device' }]);
+  });
+
+  it('fails with COMMAND_FAILED when adb devices exits non-zero', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, DEVICES, { exitCode: 1, stderr: 'boom\n' });
+    const error = await rejection(adb.listEmulators());
+    expect(error.code).toBe('COMMAND_FAILED');
+    expect(error.message).toBe('adb devices -l exited with code 1: boom');
+  });
+});
+
+describe('ADB_NOT_FOUND', () => {
+  it.each([
+    ['listEmulators', (adb: Adb) => adb.listEmulators(), ['devices', '-l']],
+    ['shell', (adb: Adb) => adb.shell(serial, ['pm', 'path', 'x.y']), ['-s', SERIAL, 'shell', 'pm', 'path', 'x.y']],
+    ['console', (adb: Adb) => adb.console(serial, ['kill']), ['-s', SERIAL, 'emu', 'kill']],
+  ])('is raised with a hint by %s when adb is missing', async (_, call, args) => {
+    const { runner, adb } = setup();
+    runner.failNotFound(ADB, args);
+    const error = await rejection(call(adb));
+    expect(error.code).toBe('ADB_NOT_FOUND');
+    expect(error.message).toBe(`adb was not found at "${ADB}"`);
+    expect(error.hint).toBe('Install Android platform-tools or set the adb path.');
+  });
+});
+
+describe('Adb.shell and Adb.console', () => {
+  it('runs exact argument arrays with the command timeout', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', 'getprop', 'x'], { stdout: '1\n' });
+    runner.respondWith(ADB, ['-s', SERIAL, 'emu', 'avd', 'name'], { stdout: 'Pixel\n' });
+    await adb.shell(serial, ['getprop', 'x']);
+    await adb.console(serial, ['avd', 'name']);
+    expect(runner.calls).toEqual([
+      { command: ADB, args: ['-s', SERIAL, 'shell', 'getprop', 'x'], timeoutMs: TIMEOUT_MS },
+      { command: ADB, args: ['-s', SERIAL, 'emu', 'avd', 'name'], timeoutMs: TIMEOUT_MS },
+    ]);
+  });
+
+  it('returns a non-zero exit unchanged for the caller to interpret', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', 'pm', 'path', 'a.b'], captured('pm-path', 'not-installed'));
+    runner.respondWith(ADB, ['-s', SERIAL, 'emu', 'kill'], { exitCode: 1, stderr: 'adb: device offline\n' });
+    expect((await adb.shell(serial, ['pm', 'path', 'a.b'])).exitCode).toBe(1);
+    expect(await adb.console(serial, ['kill'])).toMatchObject({ exitCode: 1, stderr: 'adb: device offline\n' });
+  });
+
+  it.each([
+    ['pm-path', ['pm', 'path', 'com.android.settings']],
+    ['monkey-launch', ['monkey', '-p', 'com.android.settings']],
+    ['am-force-stop', ['am', 'force-stop', 'com.android.settings']],
+  ])('reads the %s device-not-running capture as DEVICE_NOT_BOOTED', async (slug, args) => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', ...args], captured(slug, 'device-not-running'));
+    const error = await rejection(adb.shell(serial, args));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5554 is not running');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it('matches the not-found signature against the serial passed in', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', 'emulator-5556', 'shell', 'x'], captured('pm-path', 'device-not-running'));
+    const output = await adb.shell(DeviceId.parse('emulator-5556'), ['x']);
+    expect(output.exitCode).toBe(1);
+  });
+
+  it.each([
+    ['pm-path', ['pm', 'path', 'a.b']],
+    ['am-force-stop', ['am', 'force-stop', 'a.b']],
+  ])('reads the %s mid-boot capture as DEVICE_NOT_BOOTED', async (slug, args) => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', ...args], captured(slug, 'mid-boot'));
+    const error = await rejection(adb.shell(serial, args));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5554 has not finished booting');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it.each([
+    ['another exit code', { exitCode: 1, stderr: "cmd: Can't find service: package\n" }],
+    ['extra stderr text', { exitCode: 20, stderr: "cmd: Can't find service: package\nerror: closed\n" }],
+    ['a multi-word service name', { exitCode: 20, stderr: "cmd: Can't find service: package manager\n" }],
+    ['stdout output', { exitCode: 20, stdout: 'package:/x.apk\n', stderr: "cmd: Can't find service: package\n" }],
+  ])('returns a near-miss of the exit-20 signature (%s) raw', async (_, output) => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', 'x'], output);
+    expect(await adb.shell(serial, ['x'])).toMatchObject(output);
+  });
+
+  it('reads any other one-word service name as DEVICE_NOT_BOOTED', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', 'x'], {
+      exitCode: 20,
+      stderr: "cmd: Can't find service: window\n",
+    });
+    expect((await rejection(adb.shell(serial, ['x']))).code).toBe('DEVICE_NOT_BOOTED');
+  });
+
+  it('returns the monkey mid-boot capture (exit 137) raw', async () => {
+    const { runner, adb } = setup();
+    const output = captured('monkey-launch', 'mid-boot');
+    runner.respondWith(ADB, ['-s', SERIAL, 'shell', 'monkey'], output);
+    expect(await adb.shell(serial, ['monkey'])).toEqual(output);
+    expect(output.exitCode).toBe(137);
+  });
+
+  it('never raises DEVICE_NOT_BOOTED from console', async () => {
+    const { runner, adb } = setup();
+    const notFound = captured('pm-path', 'device-not-running');
+    const midBoot = captured('pm-path', 'mid-boot');
+    runner.respondWithSequence(ADB, ['-s', SERIAL, 'emu', 'kill'], [notFound, midBoot]);
+    expect(await adb.console(serial, ['kill'])).toEqual(notFound);
+    expect(await adb.console(serial, ['kill'])).toEqual(midBoot);
+  });
+
+  it('lets COMMAND_TIMEOUT from the runner through unchanged', async () => {
+    const { runner, adb } = setup();
+    const timeout = new DomainError('COMMAND_TIMEOUT', 'adb did not finish');
+    runner.respondWithSequence(ADB, ['-s', SERIAL, 'shell', 'x'], [timeout]);
+    expect(await rejection(adb.shell(serial, ['x']))).toBe(timeout);
+  });
+});
+
+describe('Adb.commandFailed', () => {
+  it('builds COMMAND_FAILED with exit code and stderr and no hint', () => {
+    const { adb } = setup();
+    const error = adb.commandFailed('adb emu kill', { exitCode: 1, stdout: '', stderr: 'adb: device offline\n' });
+    expect(error).toMatchObject({
+      code: 'COMMAND_FAILED',
+      message: 'adb emu kill exited with code 1: adb: device offline',
+    });
+    expect(error.hint).toBeUndefined();
+  });
+});

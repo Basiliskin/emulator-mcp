@@ -1,7 +1,6 @@
 import type { DeviceCatalog } from '../domain/device/device-catalog.js';
-import { DeviceId } from '../domain/device/device-id.js';
 import { toDeviceDto, type DeviceDto } from './device-dto.js';
-import { findDevice } from './find-device.js';
+import { lookUpDevice } from './device-lookup.js';
 import { ok, toFailure, type ToolResult } from './tool-result.js';
 
 export class GetDeviceStatus {
@@ -9,7 +8,7 @@ export class GetDeviceStatus {
 
   async execute(input: { readonly device: string }): Promise<ToolResult<{ device: DeviceDto }>> {
     try {
-      const found = await findDevice(this.catalogs, DeviceId.parse(input.device));
+      const found = await lookUpDevice(this.catalogs, input.device);
       return ok({ device: toDeviceDto(found) });
     } catch (thrown) {
       return toFailure(thrown);

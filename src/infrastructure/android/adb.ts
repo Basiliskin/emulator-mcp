@@ -1,0 +1,82 @@
+import { DeviceId } from '../../domain/device/device-id.js';
+import { DomainError } from '../../domain/shared/errors.js';
+import { CommandNotFoundError, type CommandOutput, type CommandRunner } from '../command/command-runner.js';
+
+export interface AdbConfig {
+  readonly adbPath: string;
+  readonly commandTimeoutMs: number;
+}
+
+export interface ListedEmulator {
+  readonly serial: DeviceId;
+  readonly adbState: string;
+}
+
+const NOT_READY_HINT = 'call device_boot and wait for it to return';
+
+// Deliberately strict: exit 20, empty stdout and a single stderr line naming any one-word service.
+const SERVICE_MISSING = /^cmd: Can't find service: \S+$/;
+
+export class Adb {
+  constructor(
+    private readonly runner: CommandRunner,
+    private readonly config: AdbConfig,
+  ) {}
+
+  async listEmulators(): Promise<ListedEmulator[]> {
+    const output = await this.run(['devices', '-l']);
+    if (output.exitCode !== 0) throw this.commandFailed('adb devices -l', output);
+    return parseAdbDevices(output.stdout)
+      .filter((row) => row.serial.startsWith('emulator-'))
+      .map((row) => ({ serial: DeviceId.parse(row.serial), adbState: row.adbState }));
+  }
+
+  async shell(serial: DeviceId, args: readonly string[]): Promise<CommandOutput> {
+    const output = await this.run(['-s', serial, 'shell', ...args]);
+    if (output.stderr.trim() === `adb: device '${serial}' not found`) {
+      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} is not running`, NOT_READY_HINT);
+    }
+    if (
+      output.exitCode === 20 &&
+      output.stdout.trim() === '' &&
+      SERVICE_MISSING.test(output.stderr.trim())
+    ) {
+      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} has not finished booting`, NOT_READY_HINT);
+    }
+    return output;
+  }
+
+  console(serial: DeviceId, args: readonly string[]): Promise<CommandOutput> {
+    return this.run(['-s', serial, 'emu', ...args]);
+  }
+
+  commandFailed(what: string, output: CommandOutput): DomainError {
+    return new DomainError('COMMAND_FAILED', `${what} exited with code ${output.exitCode}: ${output.stderr.trim()}`);
+  }
+
+  private async run(args: readonly string[]): Promise<CommandOutput> {
+    try {
+      return await this.runner.run(this.config.adbPath, args, { timeoutMs: this.config.commandTimeoutMs });
+    } catch (error) {
+      if (error instanceof CommandNotFoundError) {
+        throw new DomainError(
+          'ADB_NOT_FOUND',
+          `adb was not found at "${this.config.adbPath}"`,
+          'Install Android platform-tools or set the adb path.',
+        );
+      }
+      throw error;
+    }
+  }
+}
+
+function parseAdbDevices(stdout: string): { serial: string; adbState: string }[] {
+  const rows: { serial: string; adbState: string }[] = [];
+  for (const raw of stdout.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('*') || line.startsWith('List of devices')) continue;
+    const [serial, adbState] = line.split(/\s+/);
+    if (serial !== undefined && adbState !== undefined) rows.push({ serial, adbState });
+  }
+  return rows;
+}
