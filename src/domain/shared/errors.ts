@@ -1,4 +1,5 @@
-// Each tool adds the ErrorCodes it first emits, taking names from docs/emulator_mcp.md section 25.
+// Each tool adds the ErrorCodes it first emits. Names come from docs/emulator_mcp.md section 25 where it has one;
+// INVALID_ARGUMENT, COMMAND_FAILED and APP_INSTALL_FAILED are not in it and follow its naming style.
 export type ErrorCode =
   | 'ADB_NOT_FOUND'
   | 'COMMAND_TIMEOUT'
@@ -6,7 +7,8 @@ export type ErrorCode =
   | 'INVALID_ARGUMENT'
   | 'DEVICE_NOT_FOUND'
   | 'DEVICE_NOT_BOOTED'
-  | 'APP_NOT_INSTALLED';
+  | 'APP_NOT_INSTALLED'
+  | 'APP_INSTALL_FAILED';
 
 export class DomainError extends Error {
   readonly code: ErrorCode;

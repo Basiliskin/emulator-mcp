@@ -26,4 +26,10 @@ describe('DomainError', () => {
     expect(error.code).toBe('APP_NOT_INSTALLED');
     expect(error.hint).toBe('check with app_info');
   });
+
+  it('accepts APP_INSTALL_FAILED as a code', () => {
+    const error = new DomainError('APP_INSTALL_FAILED', 'The device rejected the file', 'check the file');
+    expect(error.code).toBe('APP_INSTALL_FAILED');
+    expect(error.hint).toBe('check the file');
+  });
 });

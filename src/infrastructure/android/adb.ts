@@ -1,3 +1,4 @@
+import type { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { CommandNotFoundError, type CommandOutput, type CommandRunner } from '../command/command-runner.js';
@@ -12,7 +13,7 @@ export interface ListedEmulator {
   readonly adbState: string;
 }
 
-const NOT_READY_HINT = 'call device_boot and wait for it to return';
+export const NOT_READY_HINT = 'call device_boot and wait for it to return';
 
 // Deliberately strict: exit 20, empty stdout and a single stderr line naming any one-word service.
 const SERVICE_MISSING = /^cmd: Can't find service: \S+$/;
@@ -33,9 +34,7 @@ export class Adb {
 
   async shell(serial: DeviceId, args: readonly string[]): Promise<CommandOutput> {
     const output = await this.run(['-s', serial, 'shell', ...args]);
-    if (output.stderr.trim() === `adb: device '${serial}' not found`) {
-      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} is not running`, NOT_READY_HINT);
-    }
+    this.throwIfNotRunning(serial, output);
     if (
       output.exitCode === 20 &&
       output.stdout.trim() === '' &&
@@ -43,6 +42,12 @@ export class Adb {
     ) {
       throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} has not finished booting`, NOT_READY_HINT);
     }
+    return output;
+  }
+
+  async install(serial: DeviceId, file: AppPackageFile, timeoutMs: number): Promise<CommandOutput> {
+    const output = await this.run(['-s', serial, 'install', '-r', file], timeoutMs);
+    this.throwIfNotRunning(serial, output);
     return output;
   }
 
@@ -54,9 +59,15 @@ export class Adb {
     return new DomainError('COMMAND_FAILED', `${what} exited with code ${output.exitCode}: ${output.stderr.trim()}`);
   }
 
-  private async run(args: readonly string[]): Promise<CommandOutput> {
+  private throwIfNotRunning(serial: DeviceId, output: CommandOutput): void {
+    if (output.stderr.trim() === `adb: device '${serial}' not found`) {
+      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} is not running`, NOT_READY_HINT);
+    }
+  }
+
+  private async run(args: readonly string[], timeoutMs: number = this.config.commandTimeoutMs): Promise<CommandOutput> {
     try {
-      return await this.runner.run(this.config.adbPath, args, { timeoutMs: this.config.commandTimeoutMs });
+      return await this.runner.run(this.config.adbPath, args, { timeoutMs });
     } catch (error) {
       if (error instanceof CommandNotFoundError) {
         throw new DomainError(

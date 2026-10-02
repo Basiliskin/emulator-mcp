@@ -1,0 +1,237 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.json",
+  "roadmapTask": "Plan the next Planning Horizon (horizon 7) of emulator-mcp: deliver the Android app_install Tool as one vertical slice written only from the adb install captures horizon 6 committed.",
+  "createdAt": "2026-10-02T12:31:59Z",
+  "updatedAt": "2026-10-02T13:22:17Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "app-package-file-value-object",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T12:32:10Z",
+      "baseRef": "a6f15f9b62154e92a374f955ee2f96ca4eda9800",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md, horizon-07 roadmap json/md, h06 last_good rename\nFiles changed: src/domain/app/app-package-file.ts, src/domain/app/app-package-file.test.ts, GLOSSARY.md, docs/roadmaps/emulator-mcp/decisions.md (appended line). Adds the AppPackageFile value object (absolute, .apk, ≤1024, no control chars); control-char check is a charCode loop because eslint no-control-regex forbids the regex. npm run check passed (334 tests).\npreHealRef: copy of app-package-file.test.ts (untracked) at scratchpad/preheal-test.ts; gates green, grade 1: apf-rule-boundaries 9, apf-error-shape 6 FAIL, apf-pure-string-rules 9, apf-term-and-decision-record 8.\nHealer fix changed only app-package-file.test.ts; only apf-error-shape re-graded (6→9), other dimensions carried forward. Compensation: none defined.",
+      "failures": [
+        {
+          "at": "2026-10-02T12:34:23.375Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "apf-error-shape 6 < minScore 7 (weak echo assertion, hint example not parsed, no escaped-newline test)",
+          "dimensionIds": [
+            "apf-error-shape"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Strengthened test: exact truncated message, hint example parsed, escaped-newline case."
+        }
+      ],
+      "completedAt": "2026-10-02T12:34:57.789Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (eslint, repoGuards g1-g4): pass; npm run test: pass (re-run after healer fix)",
+      "gradeResult": {
+        "phaseId": "app-package-file-value-object",
+        "dimensionScores": [
+          {
+            "dimensionId": "apf-rule-boundaries",
+            "score": 9,
+            "pass": true,
+            "evidence": "All rejected/accepted/boundary cases pinned incl. DEL and .APK; not 10 because 0x1F end of control range not pinned."
+          },
+          {
+            "dimensionId": "apf-error-shape",
+            "score": 9,
+            "pass": true,
+            "evidence": "After healer fix: exact truncated-message assertion, hint example parsed, escaped-newline test; not 10 because only newline checked for escaping."
+          },
+          {
+            "dimensionId": "apf-pure-string-rules",
+            "score": 9,
+            "pass": true,
+            "evidence": "Only DomainError import, returns input unchanged, tests touch no fs; not 10 because no non-existent-path case."
+          },
+          {
+            "dimensionId": "apf-term-and-decision-record",
+            "score": 8,
+            "pass": true,
+            "evidence": "Glossary 3-line entry, decisions names all six rules; no-confinement lacks its own reason."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "install-app-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T12:43:18.856Z",
+      "baseRef": "a6f15f9b62154e92a374f955ee2f96ca4eda9800",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md, GLOSSARY.md, horizon-07 files, app-package-file.ts/.test.ts (phase 1).\nFiles changed: src/domain/app/app-installer.ts, src/application/install-app.ts, src/application/install-app.test.ts, docs/roadmaps/emulator-mcp/decisions.md (appended line). Adds AppInstaller port and InstallApp use case (lookup, then parse, then install, returns {app:{file}}). npm run check passed.\nVERIFY: grading payload: notes + 3 files (all new, <400 lines), grader read files itself. Gates green first pass, no failures.",
+      "completedAt": "2026-10-02T12:44:22.763Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (eslint, repoGuards g1-g4): pass; npm run test: pass",
+      "gradeResult": {
+        "phaseId": "install-app-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "install-uc-lookup-before-parse",
+            "score": 8,
+            "pass": true,
+            "evidence": "lookUpBootedDevice precedes parse; shutdown device + invalid path test expects DEVICE_NOT_BOOTED; no unknown-device ordering case, so not 10."
+          },
+          {
+            "dimensionId": "install-uc-no-side-effect-on-refusal",
+            "score": 10,
+            "pass": true,
+            "evidence": "Hand-written fake; unknown, shutdown, offline, relative and wrong-suffix path are separate cases each asserting zero calls; a 9 would lack the separate path cases."
+          },
+          {
+            "dimensionId": "install-uc-handoff-and-result",
+            "score": 7,
+            "pass": true,
+            "evidence": "toEqual result by Name and Address; fake records only address+file so the BootedDevice object is not asserted; pass-through not identity-checked."
+          },
+          {
+            "dimensionId": "install-uc-knows-no-adb",
+            "score": 10,
+            "pass": true,
+            "evidence": "No try/catch, no forbidden strings, no DomainError constructed; port is exact signature with type-only imports; a 9 would have a DomainError or adb mention."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "adb-install-entry-point",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T12:46:15Z",
+      "baseRef": "a6f15f9b62154e92a374f955ee2f96ca4eda9800",
+      "baseDirty": true,
+      "notes": "Already dirty at start: GLOSSARY.md, docs/roadmaps/emulator-mcp memory files, horizon-07 files, src/application/install-app*, src/domain/app/* (phases 1-2).\nFiles changed: src/infrastructure/android/adb.ts, adb.test.ts, docs/roadmaps/emulator-mcp/decisions.md. Adb.install(serial,file,timeoutMs) with per-call timeout; throwIfNotRunning extracted from shell(); NOT_READY_HINT exported; install tests added. npm run check green (351 tests).\nVERIFY: grading payload: notes + 3 files, additions only, grader read diffs itself. Gates green first pass, no failures. Grader did not open captured() helper.",
+      "completedAt": "2026-10-02T12:54:33.090Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (eslint, repoGuards g1-g4): pass; npm run test: pass (351 tests)",
+      "gradeResult": {
+        "phaseId": "adb-install-entry-point",
+        "dimensionScores": [
+          {
+            "dimensionId": "adb-existing-shell-behaviour-unedited",
+            "score": 10,
+            "pass": true,
+            "evidence": "No removed lines in adb.test.ts; one import plus one appended describe; matcher, message, hint, exit-20 check, AdbConfig unchanged; a 9 would have an edited old line or second hunk."
+          },
+          {
+            "dimensionId": "adb-install-args-and-per-call-timeout",
+            "score": 8,
+            "pass": true,
+            "evidence": "Exact single-call toEqual with 35_000 vs configured 7_321; timeoutMs required; no path-with-space test, so not 10."
+          },
+          {
+            "dimensionId": "adb-install-returns-raw-output",
+            "score": 10,
+            "pass": true,
+            "evidence": "corrupt-file and mid-boot asserted toEqual against full fixture; no exitCode branch or outcome strings; a 9 would only assert resolves."
+          },
+          {
+            "dimensionId": "adb-not-running-single-source",
+            "score": 8,
+            "pass": true,
+            "evidence": "Single helper used by shell and install, emulator-5556 fixture test, hint exported once, decisions.md amended; no different-serial near-miss test, so not 10."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "adb-install-output-parser",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "a6f15f9b62154e92a374f955ee2f96ca4eda9800",
+      "baseDirty": true,
+      "completedAt": "2026-10-02T12:58:34Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (eslint, repoGuards g1-g4): pass; npm run test: pass",
+      "notes": "Already dirty at start: GLOSSARY.md, docs/roadmaps/emulator-mcp memory files, horizon-07 files, src/application/install-app*, src/domain/app/*, src/infrastructure/android/adb.ts+adb.test.ts (phases 1-3).\nFiles changed: src/infrastructure/android/adb-install-parser.ts, adb-install-parser.test.ts (both new). Adds parseAdbInstall classifying the 7 adb-install captures into installed/rejected(reason)/missing-file/not-booted/error, path-independent, stdout Success line + exit 0 required. npm run check passed.\nVERIFY: grading payload: notes + 2 files (both new, <400 lines), grader read files and fixtures itself. Gates green first pass, no failures. Grade all 10s, each with an observable above-the-bar justification; no 10->9 demotions.\nLEDGER REBUILT: this row was reconstructed after a verify-time write emptied the live ledger; startedAt lost, baseRef assumed equal to the other phases (HEAD a6f15f9) from git state, notes re-assembled from the session transcript.",
+      "gradeResult": {
+        "phaseId": "adb-install-output-parser",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "parser-every-capture-mapped",
+            "score": 10,
+            "pass": true,
+            "evidence": "Hand-written 7-row table, fixtures via readFileSync, anchored readdirSync guard; 10 because guard compares sorted scanned names to sorted table keys with toEqual (both directions)."
+          },
+          {
+            "dimensionId": "parser-exit-code-and-line-both-required",
+            "score": 10,
+            "pass": true,
+            "evidence": "All 5 near-miss cases present; whole-line Success + exitCode===0; 10 because precedence case (not-booted over Failure) and a Successfully-pushed line -> error are pinned."
+          },
+          {
+            "dimensionId": "parser-path-independent-matching",
+            "score": 10,
+            "pass": true,
+            "evidence": "startsWith/endsWith path matching, per-line Failure regex; 10 because space-in-path and colon/bracket-in-path hand-written cases pass, reason asserted in full."
+          },
+          {
+            "dimensionId": "parser-classifies-only",
+            "score": 10,
+            "pass": true,
+            "evidence": "Single import type, no throw/DomainError/code strings, exactly five variants; 10 because empty-output exit 0 and exit 1 tests expect kind error."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "android-app-installer-adapter",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T13:01:16.763Z",
+      "baseRef": "a6f15f9b62154e92a374f955ee2f96ca4eda9800",
+      "baseDirty": true,
+      "notes": "Already dirty at start: GLOSSARY.md, docs/roadmaps/emulator-mcp memory files, horizon-07 files, src/application/install-app*, src/domain/app/*, src/infrastructure/android/adb.ts+adb.test.ts+adb-install-parser* (phases 1-4).\nFiles changed: src/infrastructure/android/android-app-installer.ts, android-app-installer.test.ts, src/domain/shared/errors.ts, errors.test.ts, docs/roadmaps/emulator-mcp/decisions.md (appended line). Adds AndroidAppInstaller mapping parser outcomes to success/APP_INSTALL_FAILED/INVALID_ARGUMENT/DEVICE_NOT_BOOTED/COMMAND_FAILED, plus the APP_INSTALL_FAILED ErrorCode. npm run check passed (380 tests).\nVERIFY: grading payload: notes + 5 files, grader read files itself. Gates green first pass, no failures. No 10->9 demotions; two 10s carry observable above-the-bar evidence.",
+      "completedAt": "2026-10-02T13:08:22.000Z",
+      "gateRun": "npm run typecheck: pass; npm run lint (eslint, repoGuards g1-g4): pass; npm run test: pass (380 tests)",
+      "gradeResult": {
+        "phaseId": "android-app-installer-adapter",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "installer-outcome-to-error-mapping",
+            "score": 10,
+            "pass": true,
+            "evidence": "Both DEVICE_NOT_BOOTED wordings asserted separately and missing-file asserts .not.toContain(does-not-exist.apk); all captures asserted."
+          },
+          {
+            "dimensionId": "installer-single-call-install-timeout",
+            "score": 8,
+            "pass": true,
+            "evidence": "Single full call record with timeoutMs 35_000 vs Adb 7_321; no failing-outcome test asserts runner.calls length 1."
+          },
+          {
+            "dimensionId": "installer-no-fs-no-text-matching",
+            "score": 8,
+            "pass": true,
+            "evidence": "No fs/regex/text matching, uses NOT_READY_HINT and adb.commandFailed; switch has no never exhaustiveness guard."
+          },
+          {
+            "dimensionId": "install-failed-code-introduced-once",
+            "score": 10,
+            "pass": true,
+            "evidence": "One union member added, truthful comment naming the three non-spec codes, decisions.md records all four decisions, no other new codes, spec unchanged."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "app-install-tool",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-02T13:21:18Z",
+      "baseRef": "a6f15f9b62154e92a374f955ee2f96ca4eda9800",
+      "baseDirty": true,
+      "notes": "Already dirty at start: GLOSSARY.md docs/roadmaps/emulator-mcp/archive/horizon-06-tool-definitions-install-captures-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/blockers.md docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/next-horizon-brief.md docs/roadmaps/emulator-mcp/state.md src/domain/shared/errors.test.ts src/domain/shared/errors.ts src/infrastructure/android/adb.test.ts src/infrastructure/android/adb.ts docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.status.json docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/horizons/horizon-07-android-app-install-tool-roadmap.status.last_good.json src/application/install-app.test.ts src/application/install-app.ts src/domain/app/app-installer.ts src/domain/app/app-package-file.test.ts src/domain/app/app-package-file.ts src/infrastructure/android/adb-install-parser.test.ts src/infrastructure/android/adb-install-parser.ts src/infrastructure/android/android-app-installer.test.ts src/infrastructure/android/android-app-installer.ts  | Changed: src/interface/mcp/app-tools.ts, src/interface/mcp/tool-definitions.test.ts, src/interface/main.ts, docs/roadmaps/emulator-mcp/{discoveries,decisions,blockers}.md (the last three were already dirty, so diff vs baseRef also holds earlier planning edits). Adds the app_install Tool, wires AndroidAppInstaller (35_000 ms) and InstallApp, records the real-emulator smoke. npm run check green; smoke client lived in scratchpad, outside the repo.",
+      "unplannedFiles": []
+    }
+  ]
+}

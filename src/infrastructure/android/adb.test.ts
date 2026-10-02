@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { FakeCommandRunner } from '../command/fake-command-runner.js';
@@ -195,5 +196,51 @@ describe('Adb.commandFailed', () => {
       message: 'adb emu kill exited with code 1: adb: device offline',
     });
     expect(error.hint).toBeUndefined();
+  });
+});
+
+describe('Adb.install', () => {
+  const INSTALL_TIMEOUT_MS = 35_000;
+  const FILE = AppPackageFile.parse('/tmp/app.apk');
+  const installSetup = (serialValue: string = SERIAL) => {
+    const runner = new FakeCommandRunner();
+    const adb = new Adb(runner, { adbPath: ADB, commandTimeoutMs: 7_321 });
+    const args = ['-s', serialValue, 'install', '-r', FILE];
+    return { runner, adb, args };
+  };
+
+  it('runs install -r with the timeout the caller passes, not the command timeout', async () => {
+    const { runner, adb, args } = installSetup();
+    runner.respondWith(ADB, args, { stdout: 'Success\n' });
+    await adb.install(serial, FILE, INSTALL_TIMEOUT_MS);
+    expect(runner.calls).toEqual([{ command: ADB, args, timeoutMs: INSTALL_TIMEOUT_MS }]);
+  });
+
+  it('raises DEVICE_NOT_BOOTED when the device is not running', async () => {
+    const { runner, adb, args } = installSetup('emulator-5556');
+    runner.respondWith(ADB, args, captured('adb-install', 'device-not-running'));
+    const error = await rejection(adb.install(DeviceId.parse('emulator-5556'), FILE, INSTALL_TIMEOUT_MS));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5556 is not running');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it.each(['corrupt-file', 'mid-boot'])('returns the %s output raw without throwing', async (kase) => {
+    const { runner, adb, args } = installSetup();
+    const output = captured('adb-install', kase);
+    runner.respondWith(ADB, args, output);
+    expect(await adb.install(serial, FILE, INSTALL_TIMEOUT_MS)).toEqual(output);
+  });
+
+  it('raises ADB_NOT_FOUND when adb is missing', async () => {
+    const { runner, adb, args } = installSetup();
+    runner.failNotFound(ADB, args);
+    expect((await rejection(adb.install(serial, FILE, INSTALL_TIMEOUT_MS))).code).toBe('ADB_NOT_FOUND');
+  });
+
+  it('passes COMMAND_TIMEOUT through', async () => {
+    const { runner, adb, args } = installSetup();
+    runner.failTimeout(ADB, args);
+    expect((await rejection(adb.install(serial, FILE, INSTALL_TIMEOUT_MS))).code).toBe('COMMAND_TIMEOUT');
   });
 });

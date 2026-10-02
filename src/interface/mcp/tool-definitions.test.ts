@@ -15,11 +15,12 @@ function realDefinitions() {
   const getAppInfo = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app', installed: true } })) };
   const launchApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const terminateApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
+  const installApp = { execute: vi.fn((input: { device: string; path: string }) => Promise.resolve({ app: { file: input.path } })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
-    ...appTools({ getAppInfo, launchApp, terminateApp }),
+    ...appTools({ getAppInfo, launchApp, terminateApp, installApp }),
   ];
-  return { definitions, bootDevice, getAppInfo };
+  return { definitions, bootDevice, getAppInfo, installApp };
 }
 
 function byName(definitions: ToolDefinition[], name: string): ToolDefinition {
@@ -34,7 +35,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the seven Tools in the order agents see them', () => {
+  it('lists the eight Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -43,6 +44,7 @@ describe('Tool definitions', () => {
       'app_info',
       'app_launch',
       'app_terminate',
+      'app_install',
     ]);
   });
 
@@ -55,6 +57,7 @@ describe('Tool definitions', () => {
     for (const name of ['app_info', 'app_launch', 'app_terminate']) {
       expect(requiredArguments(byName(definitions, name))).toEqual(['device', 'appId']);
     }
+    expect(requiredArguments(byName(definitions, 'app_install'))).toEqual(['device', 'path']);
   });
 
   it.each([
@@ -65,6 +68,7 @@ describe('Tool definitions', () => {
     ['app_info', ['installed: false', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
     for (const phrase of phrases) expect(description).toContain(phrase);
@@ -81,5 +85,11 @@ describe('Tool definitions', () => {
     const { definitions, getAppInfo } = realDefinitions();
     await byName(definitions, 'app_info').run({ device: 'Pixel_9', appId: 'com.example.app' }, { signal: undefined });
     expect(getAppInfo.execute).toHaveBeenCalledWith({ device: 'Pixel_9', appId: 'com.example.app' });
+  });
+
+  it('hands app_install its device and path', async () => {
+    const { definitions, installApp } = realDefinitions();
+    await byName(definitions, 'app_install').run({ device: 'Pixel_9', path: 'app.zip' }, { signal: undefined });
+    expect(installApp.execute).toHaveBeenCalledWith({ device: 'Pixel_9', path: 'app.zip' });
   });
 });

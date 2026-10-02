@@ -47,3 +47,7 @@ _Avoid_: Tracking, managed
 **Adb**:
 The single point of contact with the Android Debug Bridge: the one place that knows which emulators it lists and when a Device is not ready to take a command.
 _Avoid_: Adb Client, Device Bridge, adb helper, adb wrapper
+
+**App Package File**:
+The validated absolute path, on the machine running the server, of an Android .apk an agent asks to install.
+_Avoid_: apk path, package, binary

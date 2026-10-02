@@ -11,3 +11,5 @@
 - 2026-10-02 | horizon 5 | completed | 5 phases; 0 amendments, 0 overrides; 2 grade failures healed (device-identity, app_launch/terminate smoke evidence)
 - 2026-10-02 | horizon 6 | planned | 6 phases (Tool definitions refactoring in 4; test .apk build; adb install captures); app_install deferred to horizon 7; gate: 0 blockers healed, 1 domain-shape blocker — see horizon-06 roadmap.md
 - 2026-10-02 | horizon 6 | completed | 6 phases; 0 amendments, 0 overrides; 2 grade failures healed (server registration smoke evidence, install capture commands)
+- 2026-10-02 | horizon 7 | planned | 6 phases (Android app_install end to end: App Package File, Install App, Adb install, parser, adapter, Tool + smoke); gate: 0 blockers, 1 major healed, 5 minor items accepted as debt
+- 2026-10-02 | horizon 7 | completed | 6 phases; 0 amendments, 0 overrides; 1 grade failure healed (app-package-file error shape)
