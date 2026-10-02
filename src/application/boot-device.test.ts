@@ -60,7 +60,6 @@ describe('BootDevice', () => {
     const result = await new BootDevice([catalog([device('shutdown')])], booter).execute({ device: NAME });
 
     expect(result).toEqual({
-      ok: true,
       device: { id: SERIAL, platform: 'android', name: NAME, state: 'booted', type: 'emulator' },
     });
     expect(booter.calls).toEqual([
@@ -73,16 +72,18 @@ describe('BootDevice', () => {
     const booter = fakeBooter();
     const result = await new BootDevice([catalog([device(state)])], booter).execute({ device: NAME });
 
-    expect(result).toMatchObject({ ok: true, device: { id: SERIAL, state: 'booted' } });
+    expect(result).toMatchObject({ device: { id: SERIAL, state: 'booted' } });
     expect(booter.calls).toEqual([{ method: 'wait', name: NAME, address: SERIAL }]);
   });
 
   it('returns DEVICE_NOT_FOUND with a device_list hint for an unknown device', async () => {
     const booter = fakeBooter();
-    const result = await new BootDevice([catalog([device('shutdown')])], booter).execute({ device: 'Other_AVD' });
+    const failure = await new BootDevice([catalog([device('shutdown')])], booter)
+      .execute({ device: 'Other_AVD' })
+      .catch((thrown: unknown) => thrown);
 
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
-    expect(JSON.stringify(result)).toContain('device_list');
+    expect(failure).toMatchObject({ code: 'DEVICE_NOT_FOUND' });
+    expect(JSON.stringify({ ...(failure as object), message: (failure as Error).message })).toContain('device_list');
     expect(booter.calls).toEqual([]);
   });
 
@@ -91,7 +92,6 @@ describe('BootDevice', () => {
     const result = await new BootDevice([catalog([unnamed])], booter).execute({ device: SERIAL });
 
     expect(result).toEqual({
-      ok: true,
       device: { id: SERIAL, platform: 'android', name: SERIAL, state: 'booted', type: 'emulator' },
     });
     expect(booter.calls).toEqual([{ method: 'wait', name: SERIAL, address: SERIAL }]);
@@ -99,25 +99,23 @@ describe('BootDevice', () => {
 
   it.each(['COMMAND_TIMEOUT', 'COMMAND_FAILED'] as const)('carries %s from the booter with message and hint', async (code) => {
     const booter = fakeBooter({ waitError: new DomainError(code, 'boom', 'try again') });
-    const result = await new BootDevice([catalog([device('booted')])], booter).execute({ device: NAME });
+    const boot = new BootDevice([catalog([device('booted')])], booter);
 
-    expect(result).toEqual({ ok: false, error: { code, message: 'boom', hint: 'try again' } });
+    await expect(boot.execute({ device: NAME })).rejects.toMatchObject({ code, message: 'boom', hint: 'try again' });
   });
 
   it('carries a start failure from the booter', async () => {
     const booter = fakeBooter({ startError: new DomainError('COMMAND_FAILED', 'emulator exited early') });
-    const result = await new BootDevice([catalog([device('shutdown')])], booter).execute({ device: NAME });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'COMMAND_FAILED', message: 'emulator exited early' } });
+    await expect(new BootDevice([catalog([device('shutdown')])], booter).execute({ device: NAME })).rejects.toMatchObject({ code: 'COMMAND_FAILED', message: 'emulator exited early' });
   });
 
-  it('carries a catalog failure and wraps an unexpected throw in the envelope', async () => {
+  it('carries a catalog failure and lets an unexpected throw propagate', async () => {
     const booter = fakeBooter();
-    const missing = await new BootDevice([catalog(new DomainError('ADB_NOT_FOUND', 'no adb'))], booter).execute({ device: NAME });
-    const unexpected = await new BootDevice([catalog(new Error('kaput'))], booter).execute({ device: NAME });
+    const missing = new BootDevice([catalog(new DomainError('ADB_NOT_FOUND', 'no adb'))], booter);
+    const unexpected = new BootDevice([catalog(new Error('kaput'))], booter);
 
-    expect(missing).toMatchObject({ ok: false, error: { code: 'ADB_NOT_FOUND' } });
-    expect(unexpected).toMatchObject({ ok: false, error: { code: 'COMMAND_FAILED', message: 'kaput' } });
+    await expect(missing.execute({ device: NAME })).rejects.toMatchObject({ code: 'ADB_NOT_FOUND' });
+    await expect(unexpected.execute({ device: NAME })).rejects.toThrow('kaput');
   });
 
   it('passes the abort signal to the booter by identity', async () => {

@@ -46,7 +46,7 @@ describe('ShutdownDevice', () => {
     const stopper = fakeStopper();
     const result = await new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: NAME });
 
-    expect(result).toEqual({ ok: true, device: shutDownDto });
+    expect(result).toEqual({ device: shutDownDto });
     expect(stopper.calls).toEqual([{ name: NAME, address: SERIAL }]);
   });
 
@@ -54,7 +54,7 @@ describe('ShutdownDevice', () => {
     const stopper = fakeStopper();
     const result = await new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: SERIAL });
 
-    expect(result).toEqual({ ok: true, device: shutDownDto });
+    expect(result).toEqual({ device: shutDownDto });
     expect(stopper.calls).toEqual([{ name: NAME, address: SERIAL }]);
   });
 
@@ -62,7 +62,7 @@ describe('ShutdownDevice', () => {
     const stopper = fakeStopper();
     const result = await new ShutdownDevice([catalog([device('offline')])], stopper).execute({ device: NAME });
 
-    expect(result).toEqual({ ok: true, device: shutDownDto });
+    expect(result).toEqual({ device: shutDownDto });
     expect(stopper.calls).toHaveLength(1);
   });
 
@@ -70,40 +70,31 @@ describe('ShutdownDevice', () => {
     const stopper = fakeStopper();
     const result = await new ShutdownDevice([catalog([device('shutdown')])], stopper).execute({ device: NAME });
 
-    expect(result).toEqual({ ok: true, device: shutDownDto });
+    expect(result).toEqual({ device: shutDownDto });
     expect(stopper.calls).toEqual([]);
   });
 
   it('returns DEVICE_NOT_FOUND for an unknown device', async () => {
     const stopper = fakeStopper();
-    const result = await new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: 'Other_AVD' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
+    await expect(new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: 'Other_AVD' })).rejects.toMatchObject({ code: 'DEVICE_NOT_FOUND' });
     expect(stopper.calls).toEqual([]);
   });
 
-  it('turns a stopper timeout into a failure envelope with that code', async () => {
+  it('propagates a stopper timeout with its code', async () => {
     const stopper = fakeStopper(new DomainError('COMMAND_TIMEOUT', 'did not stop', 'wait'));
-    const result = await new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: NAME });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'COMMAND_TIMEOUT' } });
+    await expect(new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: NAME })).rejects.toMatchObject({ code: 'COMMAND_TIMEOUT' });
   });
 
   it.each(['offline', 'booted'] as const)(
     'refuses a %s device whose name could not be read, with a retry hint and no stop',
     async (state) => {
       const stopper = fakeStopper();
-      const result = await new ShutdownDevice([catalog([unnamed(state)])], stopper).execute({
-        device: SERIAL,
-      });
-
-      expect(result).toEqual({
-        ok: false,
-        error: {
-          code: 'COMMAND_FAILED',
-          message: 'The name of emulator-5554 could not be read yet',
-          hint: 'Retry once the device has finished booting, or call device_status first.',
-        },
+      await expect(
+        new ShutdownDevice([catalog([unnamed(state)])], stopper).execute({ device: SERIAL }),
+      ).rejects.toMatchObject({
+        code: 'COMMAND_FAILED',
+        message: 'The name of emulator-5554 could not be read yet',
+        hint: 'Retry once the device has finished booting, or call device_status first.',
       });
       expect(stopper.calls).toEqual([]);
     },

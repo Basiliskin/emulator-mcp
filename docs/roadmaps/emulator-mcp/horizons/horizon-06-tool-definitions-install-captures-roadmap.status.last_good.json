@@ -1,0 +1,259 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-06-tool-definitions-install-captures-roadmap.json",
+  "roadmapTask": "Plan the next Planning Horizon (horizon 6) of the emulator-mcp project, following docs/roadmaps/emulator-mcp/next-horizon-brief.md. Recommended scope per the brief: (1) the \"One place to define a Tool\" refactoring from docs/architecture-backlog.md as the opening, converting the 7 existing Tools to Tool definitions, because horizon 6 adds a Tool; (2) build a minimal launchable test .apk and capture `adb install -r` behaviour (success, reinstall, bad/missing file, device not running, mid-boot, timing) as the evidence gate; (3) then, if captures and the phase ceiling allow, deliver app_install as a vertical slice (App Package File value object, file-exists check, install adapter + parser from captures, chained install -> info -> launch -> terminate smoke run on the real emulator). Be ready to split the install slice into horizon 7 rather than plan a parser without captures. Boot port and Ownership stays scheduled-but-not-in-scope unless device lifecycle is touched. app_uninstall, app_clear_data, activity launch, rich app info, iOS, action queue, unified clock, Command Runner lint rule and shared test-support extraction stay out.",
+  "createdAt": "2026-10-02T08:49:34Z",
+  "updatedAt": "2026-10-02T11:43:22Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "add-tool-result-runner",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T08:49:34Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": false,
+      "notes": "Files changed: src/application/tool-result.ts, src/application/tool-result.test.ts. Adds runTool(behaviour) mapping returned data to ok() and any throw to toFailure(); 4 tests. npm run check passed during implementation. VERIFY: grading payload notes + 2 files, ~60 diff lines; 2 dimensions re-scored 10->9 for unearned evidence. Smoke run not applicable (no Tool added this phase).",
+      "completedAt": "2026-10-02T08:52:13.803Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (g2, g6 covered)",
+      "gradeResult": {
+        "phaseId": "add-tool-result-runner",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "single-mapping-semantics",
+            "score": 9,
+            "pass": true,
+            "evidence": "runTool wraps ok(await behaviour()) with catch to toFailure; sync throw caught; no stack text. 9 not 10: no doc comment."
+          },
+          {
+            "dimensionId": "envelope-tests-own-file",
+            "score": 9,
+            "pass": true,
+            "evidence": "Four runTool tests incl. DomainError code+hint, serialized no-stack regex, sync throw; existing tests untouched. Regex heuristic."
+          },
+          {
+            "dimensionId": "no-behaviour-change-yet",
+            "score": 9,
+            "pass": true,
+            "evidence": "src diff only tool-result.ts + test; runTool has no non-test importer. Grader gave 10, demoted 10->9: its 10 clause restated the pass criterion."
+          },
+          {
+            "dimensionId": "application-layer-purity",
+            "score": 9,
+            "pass": true,
+            "evidence": "Only domain/shared/errors import; no eslint-disable, no SDK types. Grader gave 10, demoted 10->9: its 10 clause restated the pass criterion."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "change-use-cases-to-return-data",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T09:00:00Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": true,
+      "notes": "Already dirty at start: src/application/tool-result.ts, tool-result.test.ts (phase 1, verified, uncommitted) plus horizon-06 docs/memory files. Files changed: src/application/{list-devices,boot-device,get-device-status,shutdown-device,get-app-info,launch-app,terminate-app}.ts and their .test.ts, src/interface/mcp/server.ts, server.test.ts. The 7 use cases now return plain data and let errors propagate (no try/catch/ok/toFailure); server handlers wrap with runTool (transitional); tests assert data / rejects with code+hint; failure-envelope-named tests were rewritten to assert propagation, none deleted; server.test.ts fakes return data or reject. npm run check passed (342 tests). VERIFY: grading payload notes + 17 files, grader read diffs itself; no 10s, no demotions.",
+      "completedAt": "2026-10-02T08:58:28.874Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (342 tests) (g2, g6 covered)",
+      "gradeResult": {
+        "phaseId": "change-use-cases-to-return-data",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "plain-data-shapes-preserved",
+            "score": 9,
+            "pass": true,
+            "evidence": "All 7 use cases return same shapes, no try/catch/ok/toFailure; shutdown early path plain; boot keeps signal option. 9 not 10: inline return types, no named result type."
+          },
+          {
+            "dimensionId": "mcp-bytes-identical",
+            "score": 8,
+            "pass": true,
+            "evidence": "All 7 handlers wrapped in runTool; descriptions/schemas untouched; expected values preserved. Failure expectations built via toFailure rather than literal strings."
+          },
+          {
+            "dimensionId": "no-assertion-loss",
+            "score": 8,
+            "pass": true,
+            "evidence": "it() counts unchanged; envelope tests rewritten to assert propagation, not deleted (deviation from contract, stronger). get-app-info COMMAND_TIMEOUT test toEqual->toMatchObject no longer proves hint absent."
+          },
+          {
+            "dimensionId": "layer-purity-use-cases",
+            "score": 9,
+            "pass": true,
+            "evidence": "No interface/infrastructure imports added, no eslint-disable, runTool imported only by server.ts. 9 not 10: wrap is transitional."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "add-tool-definitions",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T09:03:05.373Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phases 1-2 changes (src/application/*, server.ts, server.test.ts) plus horizon-06 docs/memory. Files changed: src/interface/mcp/{tool-definition,device-tools,app-tools}.ts, tool-definitions.test.ts (all new). defineTool erases the input shape by parsing with z.object(shape) inside run, so no casts; deviceTools/appTools take Pick<UseCase,\"execute\"> deps and return the 7 definitions with descriptions copied verbatim from server.ts. server.ts/main.ts untouched. npm run check passed (353 tests). VERIFY: grading payload notes + 4 new files, grader read them itself; no 10s, no demotions. Compensation: delete the 4 new files (additive phase).",
+      "completedAt": "2026-10-02T11:19:58.558Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (353 tests) (g1-g4, g6 covered)",
+      "gradeResult": {
+        "phaseId": "add-tool-definitions",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "definitions-verbatim",
+            "score": 9,
+            "pass": true,
+            "evidence": "All 7 descriptions match server.ts constants; names and shapes exact; 4 device + 3 app tools in two modules. 9 not 10: constants duplicated, test does not byte-compare to server.ts."
+          },
+          {
+            "dimensionId": "mixed-list-no-casts",
+            "score": 9,
+            "pass": true,
+            "evidence": "defineTool generic, uniform ToolDefinition, no as/any; run(input,{signal}); device_boot forwards signal, test asserts it. 9 not 10: uniform run input is Record<string,unknown>, checked at runtime only."
+          },
+          {
+            "dimensionId": "definitions-test-strength",
+            "score": 8,
+            "pass": true,
+            "evidence": "Real definitions: exact order, required args via toJSONSchema, phrase table, signal forwarding. device_boot/status/shutdown phrases are new since server.test.ts has none for them."
+          },
+          {
+            "dimensionId": "additive-and-layer",
+            "score": 9,
+            "pass": true,
+            "evidence": "Only 4 new files, no registration, no edits to server.ts/main.ts by this phase; type-only application imports; single execute call per run. 9 not 10: server.ts diff is from prior phase, confirmed by reasoning."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "change-server-to-register-definitions",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T11:21:56Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phases 1-3 changes plus horizon-06 docs/memory files. Files changed this phase: src/interface/mcp/server.ts (createServer(definitions), runTool applied per definition, ServerDeps and per-Tool handlers deleted), server.test.ts (rewritten on fake defineTool definitions, no casts: list, success, DomainError, COMMAND_FAILED, validation error, cancellation), src/interface/main.ts (passes deviceTools+appTools), docs/architecture-backlog.md (Tool entry removed), tool-definition.ts (run returns Promise<object> so runTool types), discoveries.md + decisions.md (one line each). npm run check passed (316 tests). Real-emulator stdio smoke: 7 Tools in order, boot/info/launch/terminate/shutdown ok, DEVICE_NOT_FOUND envelope, SDK validation error plain text; recorded in discoveries.md. VERIFY: gates green (316 tests); first grade failed on 2 dims (smoke evidence lacked command/output); preHealRef=9d8d9b40c4c725ad6f04324581b4aa26ef526383. Healer fix was docs-only; dimensions mcp-output-byte-identical and docs-and-evidence-updated re-graded, the other two carried forward.",
+      "unplannedFiles": [
+        "src/interface/mcp/tool-definition.ts",
+        "docs/roadmaps/emulator-mcp/discoveries.md",
+        "docs/roadmaps/emulator-mcp/decisions.md"
+      ],
+      "failures": [
+        {
+          "at": "2026-10-02T11:29:35.336Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "mcp-output-byte-identical 6<8; docs-and-evidence-updated 5<7 (smoke recorded without command or raw tools/list output)",
+          "dimensionIds": [
+            "mcp-output-byte-identical",
+            "docs-and-evidence-updated"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Re-ran real-emulator smoke, cmp-ed tools/list against baseline 33aa700, recorded command and raw output in the horizon-06 roadmap .md."
+        }
+      ],
+      "completedAt": "2026-10-02T11:31:02.036Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (316 tests); re-run after heal: npm run check pass (g1-g4, g6 covered)",
+      "gradeResult": {
+        "phaseId": "change-server-to-register-definitions",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "mcp-output-byte-identical",
+            "score": 8,
+            "pass": true,
+            "evidence": "Re-graded after heal: tools/list from baseline 33aa700 and new build cmp-identical; real-emulator smoke raw output in horizon-06 roadmap .md. Tool-call envelopes were not diffed against baseline."
+          },
+          {
+            "dimensionId": "server-tests-fakes-no-casts",
+            "score": 9,
+            "pass": true,
+            "evidence": "Carried forward from first grade: 5 tests on defineTool fakes, no casts; success, DomainError, COMMAND_FAILED, cancellation observed in run, SDK validation error."
+          },
+          {
+            "dimensionId": "serverdeps-removed-wiring",
+            "score": 9,
+            "pass": true,
+            "evidence": "Carried forward from first grade: createServer(definitions), ServerDeps gone, readPackageVersion kept, main.ts passes 4 device + 3 app definitions."
+          },
+          {
+            "dimensionId": "docs-and-evidence-updated",
+            "score": 8,
+            "pass": true,
+            "evidence": "Re-graded after heal: backlog entry removed, Boot port and Ownership intact, smoke command/state/output in roadmap .md with discoveries.md pointer, decisions.md records the shape."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "add-test-apk-build-script",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T11:31:37.596Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phases 1-4 changes (src/application/*, src/interface/*, architecture-backlog.md) plus horizon-06 docs/memory files. Files changed: tools/test-apk/{build.sh,AndroidManifest.xml,src/MainActivity.java,README.md,.gitignore} (new), memory docs (blockers resolved, decisions, discoveries), horizon-06 roadmap .md smoke section. build.sh builds default and --no-launcher variants (8611 bytes each) under clean PATH; installed and launched on emulator-5554; binary not committed (decision). npm run check passed (316 tests). VERIFY: grading payload notes+evidence file, graders read files; no 10s. Reinstall needed uninstall because keystore was regenerated by clean rebuild.",
+      "completedAt": "2026-10-02T11:36:05.000Z",
+      "gradeResult": {
+        "phaseId": "add-test-apk-build-script",
+        "dimensionScores": [
+          {
+            "dimensionId": "build-reproducible-from-script",
+            "score": 8,
+            "pass": true,
+            "evidence": "set -euo pipefail, JAVA_HOME set in script and quoted, missing-tool check, keytool keystore, apksigner verify; clean build under PATH=/usr/bin:/bin exit 0. Gaps: zip not in prerequisites, javac stderr discarded, build-tools version hardcoded."
+          },
+          {
+            "dimensionId": "launcher-and-nolauncher-variants",
+            "score": 8,
+            "pass": true,
+            "evidence": "--no-launcher strips the intent-filter; distinct package ids and file names; badging shows launchable-activity only on default; android:exported set."
+          },
+          {
+            "dimensionId": "real-install-launch-proof",
+            "score": 7,
+            "pass": true,
+            "evidence": "discoveries.md records install Success, monkey Events injected: 1 and 8611 bytes; decisions.md records rebuild-on-demand from size; blocker resolved. Weak: condensed output rather than pasted, blocker points to a decision not the evidence."
+          },
+          {
+            "dimensionId": "outside-src-tooling-isolation",
+            "score": 8,
+            "pass": true,
+            "evidence": "No diff to tsconfig/eslint/vitest/package.json; all under tools/test-apk; build/ git-ignored; check passes (316 tests)."
+          }
+        ],
+        "overallPass": true
+      },
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (316 tests); clean rebuild of both variants with PATH=/usr/bin:/bin exit 0, apksigner verify exit 0, aapt2 badging checked, reinstall+monkey launch on emulator-5554 (g6 covered)"
+    },
+    {
+      "phaseId": "capture-adb-install-output",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-02T11:37:19Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phases 1-5 changes plus horizon-06 docs/memory files. Files changed: 25 new fixtures in src/infrastructure/android/__fixtures__ (adb-install.{first-install,reinstall,corrupt-file,missing-file,device-not-running,mid-boot,no-launcher}.{stdout,stderr,exitcode}.txt, adb-install.timing.txt, monkey-launch.no-launcher.*), blockers.md (6 install blockers resolved, 1 new open), discoveries.md (+6 lines), next-horizon-brief.md rewritten for horizon 7 (install slice ready), monkey-launch-parser.test.ts (+1 expectation for no-launcher; plan g6 note missed that this test enumerates monkey-launch fixtures). Mid-boot window hit for real on cold boot (probe 753): exit 1, Can't find service: package. No exit-0 text failure seen. no-launcher monkey identical to not-installed, hint stays correct. npm run check passed (316 tests). Emulator left running on emulator-5554. Compensation: delete the new fixtures. VERIFY: first grade failed 1 dim; preHealRef recorded.",
+      "unplannedFiles": [
+        "src/infrastructure/android/monkey-launch-parser.test.ts",
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "failures": [
+        {
+          "at": "2026-10-02T11:43:22Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "blockers-discoveries-closed-with-commands 6<7; discoveries.md lacks literal commands per capture, 137 blocker has no new evidence",
+          "dimensionIds": [
+            "blockers-discoveries-closed-with-commands"
+          ]
+        }
+      ]
+    }
+  ]
+}

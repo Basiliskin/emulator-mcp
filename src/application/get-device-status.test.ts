@@ -24,7 +24,6 @@ describe('GetDeviceStatus', () => {
     const result = await new GetDeviceStatus([catalog([device(state)])]).execute({ device: NAME });
 
     expect(result).toEqual({
-      ok: true,
       device: {
         id: state === 'shutdown' ? NAME : SERIAL,
         platform: 'android',
@@ -36,17 +35,17 @@ describe('GetDeviceStatus', () => {
   });
 
   it('returns DEVICE_NOT_FOUND with a device_list hint for an unknown device', async () => {
-    const result = await new GetDeviceStatus([catalog([device('booted')])]).execute({ device: 'Other_AVD' });
+    const failure = await new GetDeviceStatus([catalog([device('booted')])])
+      .execute({ device: 'Other_AVD' })
+      .catch((thrown: unknown) => thrown);
 
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
-    expect(JSON.stringify(result)).toContain('device_list');
+    expect(failure).toMatchObject({ code: 'DEVICE_NOT_FOUND' });
+    expect(failure).toHaveProperty('hint', expect.stringContaining('device_list'));
   });
 
   it('carries ADB_NOT_FOUND from the catalog', async () => {
-    const result = await new GetDeviceStatus([catalog(new DomainError('ADB_NOT_FOUND', 'no adb'))]).execute({
-      device: NAME,
-    });
+    const status = new GetDeviceStatus([catalog(new DomainError('ADB_NOT_FOUND', 'no adb'))]);
 
-    expect(result).toMatchObject({ ok: false, error: { code: 'ADB_NOT_FOUND' } });
+    await expect(status.execute({ device: NAME })).rejects.toMatchObject({ code: 'ADB_NOT_FOUND' });
   });
 });

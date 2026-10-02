@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../domain/shared/errors.js';
-import { fail, ok, toFailure } from './tool-result.js';
+import { fail, ok, runTool, toFailure } from './tool-result.js';
 
 describe('ok / fail', () => {
   it('spreads data at the top level', () => {
@@ -48,4 +48,28 @@ describe('toFailure', () => {
       expect(toFailure(thrown)).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message } });
     },
   );
+});
+
+describe('runTool', () => {
+  it('turns returned data into a success', async () => {
+    expect(await runTool(() => Promise.resolve({ devices: [] }))).toEqual({ ok: true, devices: [] });
+  });
+
+  it('keeps code and hint of a thrown DomainError', async () => {
+    const result = await runTool(() => Promise.reject(new DomainError('ADB_NOT_FOUND', 'no adb', 'install it')));
+    expect(result).toEqual({ ok: false, error: { code: 'ADB_NOT_FOUND', message: 'no adb', hint: 'install it' } });
+  });
+
+  it('maps an unexpected Error to COMMAND_FAILED without a stack', async () => {
+    const serialized = JSON.stringify(await runTool(() => Promise.reject(new Error('kaput'))));
+    expect(JSON.parse(serialized)).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'kaput' } });
+    expect(serialized).not.toMatch(/\bat \S+|\.ts:\d+|\/Users\//);
+  });
+
+  it('maps a synchronous throw inside the behaviour', async () => {
+    const result = await runTool(() => {
+      throw new Error('sync');
+    });
+    expect(result).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'sync' } });
+  });
 });

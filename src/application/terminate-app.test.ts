@@ -39,55 +39,40 @@ describe('TerminateApp', () => {
     const terminator = fakeTerminator();
     const result = await terminateApp('booted', terminator).execute({ device: id, appId: APP });
 
-    expect(result).toEqual({ ok: true, app: { id: APP } });
+    expect(result).toEqual({ app: { id: APP } });
     expect(terminator.calls).toEqual([{ address: SERIAL, app: APP }]);
   });
 
   it('refuses a shut-down device with DEVICE_NOT_BOOTED and never terminates', async () => {
     const terminator = fakeTerminator();
-    const result = await terminateApp('shutdown', terminator).execute({ device: NAME, appId: APP });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED', hint: 'call device_boot first' } });
+    await expect(terminateApp('shutdown', terminator).execute({ device: NAME, appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED', hint: 'call device_boot first' });
     expect(terminator.calls).toEqual([]);
   });
 
   it('reports DEVICE_NOT_BOOTED first when the app identifier is also invalid', async () => {
     const terminator = fakeTerminator();
-    const result = await terminateApp('shutdown', terminator).execute({ device: NAME, appId: 'a;b' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED' } });
+    await expect(terminateApp('shutdown', terminator).execute({ device: NAME, appId: 'a;b' })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED' });
     expect(terminator.calls).toEqual([]);
   });
 
   it('rejects an invalid app identifier on a booted device without terminating', async () => {
     const terminator = fakeTerminator();
-    const result = await terminateApp('booted', terminator).execute({ device: NAME, appId: 'a;b' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_ARGUMENT' } });
+    await expect(terminateApp('booted', terminator).execute({ device: NAME, appId: 'a;b' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     expect(terminator.calls).toEqual([]);
   });
 
   it('returns DEVICE_NOT_FOUND for an unknown device', async () => {
     const terminator = fakeTerminator();
-    const result = await terminateApp('booted', terminator).execute({ device: 'Other_AVD', appId: APP });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
+    await expect(terminateApp('booted', terminator).execute({ device: 'Other_AVD', appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_FOUND' });
     expect(terminator.calls).toEqual([]);
   });
 
   it('carries code, message and hint of a DomainError from the terminator', async () => {
     const terminator = fakeTerminator(new DomainError('DEVICE_NOT_BOOTED', 'Device x has not finished booting', 'call device_boot'));
-    const result = await terminateApp('booted', terminator).execute({ device: NAME, appId: APP });
-
-    expect(result).toEqual({
-      ok: false,
-      error: { code: 'DEVICE_NOT_BOOTED', message: 'Device x has not finished booting', hint: 'call device_boot' },
-    });
+    await expect(terminateApp('booted', terminator).execute({ device: NAME, appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED', message: 'Device x has not finished booting', hint: 'call device_boot' });
   });
 
-  it('turns an unexpected terminator error into COMMAND_FAILED', async () => {
-    const result = await terminateApp('booted', fakeTerminator(new Error('boom'))).execute({ device: NAME, appId: APP });
-
-    expect(result).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'boom' } });
+  it('propagates an unexpected terminator error unchanged', async () => {
+    await expect(terminateApp('booted', fakeTerminator(new Error('boom'))).execute({ device: NAME, appId: APP })).rejects.toThrow('boom');
   });
 });

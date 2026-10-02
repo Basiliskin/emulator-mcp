@@ -1,0 +1,33 @@
+# Test .apk
+
+A one-activity Android app used for `adb install` captures and app Tool smoke runs. It is a developer
+tool only: nothing under `src/` uses it, and `tsc`, ESLint and Vitest do not look at `tools/`.
+
+## Prerequisites
+
+- Android SDK at `$ANDROID_HOME` (default `~/Library/Android/sdk`) with build-tools `36.1.0` and
+  `platforms/android-36`.
+- A JDK. The script sets `JAVA_HOME` itself to the Android Studio JBR
+  (`/Applications/Android Studio.app/Contents/jbr/Contents/Home`); override with `TEST_APK_JAVA_HOME`.
+  The `java` on `PATH` is not used (on macOS it can be a stub).
+
+## Build
+
+```sh
+bash tools/test-apk/build.sh                # build/test-app.apk, package com.example.testapp, has a launcher
+bash tools/test-apk/build.sh --no-launcher  # build/test-app-no-launcher.apk, package com.example.testapp.nolauncher
+```
+
+The only difference between the variants is the `MAIN`/`LAUNCHER` intent filter and the package id,
+so both can be installed at once. The script exits non-zero with a message when a tool is missing and
+runs `apksigner verify` on the result. A throwaway keystore is created at `build/test.keystore`;
+`build/` is git-ignored, so nothing is committed.
+
+## Use
+
+```sh
+adb -s emulator-5554 install -r tools/test-apk/build/test-app.apk
+adb -s emulator-5554 shell monkey -p com.example.testapp -c android.intent.category.LAUNCHER 1
+```
+
+The binary is about 8.6 KB, so rebuilding takes seconds; it is rebuilt on demand rather than committed.

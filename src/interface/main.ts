@@ -17,6 +17,8 @@ import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulat
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
+import { appTools } from './mcp/app-tools.js';
+import { deviceTools } from './mcp/device-tools.js';
 import { createServer } from './mcp/server.js';
 
 async function main(): Promise<void> {
@@ -50,15 +52,19 @@ async function main(): Promise<void> {
   const inspector = new AndroidAppInspector(adb);
   const launcher = new AndroidAppLauncher(adb);
   const terminator = new AndroidAppTerminator(adb);
-  const server = createServer({
-    listDevices: new ListDevices([catalog]),
-    bootDevice: new BootDevice([catalog], booter),
-    getDeviceStatus: new GetDeviceStatus([catalog]),
-    shutdownDevice: new ShutdownDevice([catalog], stopper),
-    getAppInfo: new GetAppInfo([catalog], inspector),
-    launchApp: new LaunchApp([catalog], launcher),
-    terminateApp: new TerminateApp([catalog], terminator),
-  });
+  const server = createServer([
+    ...deviceTools({
+      listDevices: new ListDevices([catalog]),
+      bootDevice: new BootDevice([catalog], booter),
+      getDeviceStatus: new GetDeviceStatus([catalog]),
+      shutdownDevice: new ShutdownDevice([catalog], stopper),
+    }),
+    ...appTools({
+      getAppInfo: new GetAppInfo([catalog], inspector),
+      launchApp: new LaunchApp([catalog], launcher),
+      terminateApp: new TerminateApp([catalog], terminator),
+    }),
+  ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');
 }

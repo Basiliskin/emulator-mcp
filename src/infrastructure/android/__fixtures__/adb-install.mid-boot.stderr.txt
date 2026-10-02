@@ -1,0 +1,2 @@
+adb: failed to install /Users/dimitrykatz/workspace/Projects/emulator-mcp/tools/test-apk/build/test-app.apk: cmd: Can't find service: package
+

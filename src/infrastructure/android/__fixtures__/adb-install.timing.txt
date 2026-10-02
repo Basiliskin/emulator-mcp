@@ -1,0 +1,13 @@
+scenario	wall_clock_s	command (host paths shortened)
+adb-install.first-install	0.36	adb -s emulator-5554 install -r build/test-app.apk
+adb-install.reinstall	0.91	adb -s emulator-5554 install -r build/test-app.apk
+adb-install.corrupt-file	0.10	adb -s emulator-5554 install -r corrupt.apk
+adb-install.missing-file	0.02	adb -s emulator-5554 install -r does-not-exist.apk
+adb-install.device-not-running	0.02	adb -s emulator-5556 install -r build/test-app.apk
+adb-install.no-launcher	0.19	adb -s emulator-5554 install -r build/test-app-no-launcher.apk
+monkey-launch.no-launcher	0.62	adb -s emulator-5554 shell monkey -p com.example.testapp.nolauncher -c android.intent.category.LAUNCHER 1
+adb-install.mid-boot	0.06	adb -s emulator-5554 install -r build/test-app.apk
+
+adb-reported "Install command complete in" figures (same captures): first-install 336 ms, reinstall 888 ms, no-launcher 173 ms.
+Earlier horizon 6 smoke on a cold-booted emulator: first install 10116 ms wall-clock (see discoveries.md).
+Limits: Adb command timeout 30 s, MCP client request timeout 60 s. Every capture here was under 1 s on a warm emulator; only the cold-boot first install reached ~10 s. A hang was never observed.

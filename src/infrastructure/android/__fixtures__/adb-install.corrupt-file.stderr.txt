@@ -1,0 +1,2 @@
+adb: failed to install corrupt.apk: Failure [INSTALL_PARSE_FAILED_NOT_APK: Failed to parse /data/app/vmdl2102591284.tmp/base.apk: Failed to load asset path /data/app/vmdl2102591284.tmp/base.apk]
+

@@ -1,0 +1,8 @@
+args: [-p, com.example.testapp.nolauncher, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.example.testapp.nolauncher"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.example.testapp.nolauncher"
+data="android.intent.category.LAUNCHER"

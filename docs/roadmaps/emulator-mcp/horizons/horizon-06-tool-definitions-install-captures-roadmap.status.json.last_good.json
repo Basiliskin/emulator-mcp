@@ -1,0 +1,111 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-06-tool-definitions-install-captures-roadmap.json",
+  "roadmapTask": "Plan the next Planning Horizon (horizon 6) of the emulator-mcp project, following docs/roadmaps/emulator-mcp/next-horizon-brief.md. Recommended scope per the brief: (1) the \"One place to define a Tool\" refactoring from docs/architecture-backlog.md as the opening, converting the 7 existing Tools to Tool definitions, because horizon 6 adds a Tool; (2) build a minimal launchable test .apk and capture `adb install -r` behaviour (success, reinstall, bad/missing file, device not running, mid-boot, timing) as the evidence gate; (3) then, if captures and the phase ceiling allow, deliver app_install as a vertical slice (App Package File value object, file-exists check, install adapter + parser from captures, chained install -> info -> launch -> terminate smoke run on the real emulator). Be ready to split the install slice into horizon 7 rather than plan a parser without captures. Boot port and Ownership stays scheduled-but-not-in-scope unless device lifecycle is touched. app_uninstall, app_clear_data, activity launch, rich app info, iOS, action queue, unified clock, Command Runner lint rule and shared test-support extraction stay out.",
+  "createdAt": "2026-10-02T08:49:34Z",
+  "updatedAt": "2026-10-02T08:58:28.875Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "add-tool-result-runner",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T08:49:34Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": false,
+      "notes": "Files changed: src/application/tool-result.ts, src/application/tool-result.test.ts. Adds runTool(behaviour) mapping returned data to ok() and any throw to toFailure(); 4 tests. npm run check passed during implementation. VERIFY: grading payload notes + 2 files, ~60 diff lines; 2 dimensions re-scored 10->9 for unearned evidence. Smoke run not applicable (no Tool added this phase).",
+      "completedAt": "2026-10-02T08:52:13.803Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (g2, g6 covered)",
+      "gradeResult": {
+        "phaseId": "add-tool-result-runner",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "single-mapping-semantics",
+            "score": 9,
+            "pass": true,
+            "evidence": "runTool wraps ok(await behaviour()) with catch to toFailure; sync throw caught; no stack text. 9 not 10: no doc comment."
+          },
+          {
+            "dimensionId": "envelope-tests-own-file",
+            "score": 9,
+            "pass": true,
+            "evidence": "Four runTool tests incl. DomainError code+hint, serialized no-stack regex, sync throw; existing tests untouched. Regex heuristic."
+          },
+          {
+            "dimensionId": "no-behaviour-change-yet",
+            "score": 9,
+            "pass": true,
+            "evidence": "src diff only tool-result.ts + test; runTool has no non-test importer. Grader gave 10, demoted 10->9: its 10 clause restated the pass criterion."
+          },
+          {
+            "dimensionId": "application-layer-purity",
+            "score": 9,
+            "pass": true,
+            "evidence": "Only domain/shared/errors import; no eslint-disable, no SDK types. Grader gave 10, demoted 10->9: its 10 clause restated the pass criterion."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "change-use-cases-to-return-data",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T09:00:00Z",
+      "baseRef": "33aa700a4e4994bba02115778a92d81256f7bef1",
+      "baseDirty": true,
+      "notes": "Already dirty at start: src/application/tool-result.ts, tool-result.test.ts (phase 1, verified, uncommitted) plus horizon-06 docs/memory files. Files changed: src/application/{list-devices,boot-device,get-device-status,shutdown-device,get-app-info,launch-app,terminate-app}.ts and their .test.ts, src/interface/mcp/server.ts, server.test.ts. The 7 use cases now return plain data and let errors propagate (no try/catch/ok/toFailure); server handlers wrap with runTool (transitional); tests assert data / rejects with code+hint; failure-envelope-named tests were rewritten to assert propagation, none deleted; server.test.ts fakes return data or reject. npm run check passed (342 tests). VERIFY: grading payload notes + 17 files, grader read diffs itself; no 10s, no demotions.",
+      "completedAt": "2026-10-02T08:58:28.874Z",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm run test: pass (342 tests) (g2, g6 covered)",
+      "gradeResult": {
+        "phaseId": "change-use-cases-to-return-data",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "plain-data-shapes-preserved",
+            "score": 9,
+            "pass": true,
+            "evidence": "All 7 use cases return same shapes, no try/catch/ok/toFailure; shutdown early path plain; boot keeps signal option. 9 not 10: inline return types, no named result type."
+          },
+          {
+            "dimensionId": "mcp-bytes-identical",
+            "score": 8,
+            "pass": true,
+            "evidence": "All 7 handlers wrapped in runTool; descriptions/schemas untouched; expected values preserved. Failure expectations built via toFailure rather than literal strings."
+          },
+          {
+            "dimensionId": "no-assertion-loss",
+            "score": 8,
+            "pass": true,
+            "evidence": "it() counts unchanged; envelope tests rewritten to assert propagation, not deleted (deviation from contract, stronger). get-app-info COMMAND_TIMEOUT test toEqual->toMatchObject no longer proves hint absent."
+          },
+          {
+            "dimensionId": "layer-purity-use-cases",
+            "score": 9,
+            "pass": true,
+            "evidence": "No interface/infrastructure imports added, no eslint-disable, runTool imported only by server.ts. 9 not 10: wrap is transitional."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "add-tool-definitions",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "change-server-to-register-definitions",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "add-test-apk-build-script",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "capture-adb-install-output",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

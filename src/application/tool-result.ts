@@ -22,3 +22,11 @@ export function toFailure(thrown: unknown): ToolFailure {
   const message = thrown instanceof Error ? thrown.message : String(thrown);
   return fail('COMMAND_FAILED', message === '' ? 'Unexpected error' : message);
 }
+
+export async function runTool<T extends object>(behaviour: () => Promise<T>): Promise<ToolResult<T>> {
+  try {
+    return ok(await behaviour());
+  } catch (thrown) {
+    return toFailure(thrown);
+  }
+}

@@ -39,55 +39,40 @@ describe('LaunchApp', () => {
     const launcher = fakeLauncher();
     const result = await launchApp('booted', launcher).execute({ device: id, appId: APP });
 
-    expect(result).toEqual({ ok: true, app: { id: APP } });
+    expect(result).toEqual({ app: { id: APP } });
     expect(launcher.calls).toEqual([{ address: SERIAL, app: APP }]);
   });
 
   it('refuses a shut-down device with DEVICE_NOT_BOOTED and never launches', async () => {
     const launcher = fakeLauncher();
-    const result = await launchApp('shutdown', launcher).execute({ device: NAME, appId: APP });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED', hint: 'call device_boot first' } });
+    await expect(launchApp('shutdown', launcher).execute({ device: NAME, appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED', hint: 'call device_boot first' });
     expect(launcher.calls).toEqual([]);
   });
 
   it('reports DEVICE_NOT_BOOTED first when the app identifier is also invalid', async () => {
     const launcher = fakeLauncher();
-    const result = await launchApp('shutdown', launcher).execute({ device: NAME, appId: 'a;b' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED' } });
+    await expect(launchApp('shutdown', launcher).execute({ device: NAME, appId: 'a;b' })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED' });
     expect(launcher.calls).toEqual([]);
   });
 
   it('rejects an invalid app identifier on a booted device without launching', async () => {
     const launcher = fakeLauncher();
-    const result = await launchApp('booted', launcher).execute({ device: NAME, appId: 'a;b' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_ARGUMENT' } });
+    await expect(launchApp('booted', launcher).execute({ device: NAME, appId: 'a;b' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     expect(launcher.calls).toEqual([]);
   });
 
   it('returns DEVICE_NOT_FOUND for an unknown device', async () => {
     const launcher = fakeLauncher();
-    const result = await launchApp('booted', launcher).execute({ device: 'Other_AVD', appId: APP });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
+    await expect(launchApp('booted', launcher).execute({ device: 'Other_AVD', appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_FOUND' });
     expect(launcher.calls).toEqual([]);
   });
 
   it('carries code, message and hint of an APP_NOT_INSTALLED error from the launcher', async () => {
     const launcher = fakeLauncher(new DomainError('APP_NOT_INSTALLED', 'App x is not installed', 'check with app_info'));
-    const result = await launchApp('booted', launcher).execute({ device: NAME, appId: APP });
-
-    expect(result).toEqual({
-      ok: false,
-      error: { code: 'APP_NOT_INSTALLED', message: 'App x is not installed', hint: 'check with app_info' },
-    });
+    await expect(launchApp('booted', launcher).execute({ device: NAME, appId: APP })).rejects.toMatchObject({ code: 'APP_NOT_INSTALLED', message: 'App x is not installed', hint: 'check with app_info' });
   });
 
-  it('turns an unexpected launcher error into COMMAND_FAILED', async () => {
-    const result = await launchApp('booted', fakeLauncher(new Error('boom'))).execute({ device: NAME, appId: APP });
-
-    expect(result).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'boom' } });
+  it('propagates an unexpected launcher error unchanged', async () => {
+    await expect(launchApp('booted', fakeLauncher(new Error('boom'))).execute({ device: NAME, appId: APP })).rejects.toThrow('boom');
   });
 });

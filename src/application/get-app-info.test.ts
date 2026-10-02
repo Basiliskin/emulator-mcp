@@ -39,7 +39,7 @@ describe('GetAppInfo', () => {
     const inspector = fakeInspector(true);
     const result = await getAppInfo('booted', inspector).execute({ device: NAME, appId: APP });
 
-    expect(result).toEqual({ ok: true, app: { id: APP, installed: true } });
+    expect(result).toEqual({ app: { id: APP, installed: true } });
     expect(inspector.calls).toEqual([{ address: SERIAL, app: APP }]);
   });
 
@@ -47,53 +47,41 @@ describe('GetAppInfo', () => {
     const inspector = fakeInspector(false);
     const result = await getAppInfo('booted', inspector).execute({ device: SERIAL, appId: 'com.example.notinstalled' });
 
-    expect(result).toEqual({ ok: true, app: { id: 'com.example.notinstalled', installed: false } });
+    expect(result).toEqual({ app: { id: 'com.example.notinstalled', installed: false } });
     expect(inspector.calls).toEqual([{ address: SERIAL, app: 'com.example.notinstalled' }]);
   });
 
   it('returns DEVICE_NOT_FOUND for an unknown device', async () => {
     const inspector = fakeInspector(true);
-    const result = await getAppInfo('booted', inspector).execute({ device: 'Other_AVD', appId: APP });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_FOUND' } });
+    await expect(getAppInfo('booted', inspector).execute({ device: 'Other_AVD', appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_FOUND' });
     expect(inspector.calls).toEqual([]);
   });
 
   it('refuses a device that is not booted and never asks the inspector', async () => {
     const inspector = fakeInspector(true);
-    const result = await getAppInfo('shutdown', inspector).execute({ device: NAME, appId: APP });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED' } });
+    await expect(getAppInfo('shutdown', inspector).execute({ device: NAME, appId: APP })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED' });
     expect(inspector.calls).toEqual([]);
   });
 
   it('rejects an invalid app identifier on a booted device without asking the inspector', async () => {
     const inspector = fakeInspector(true);
-    const result = await getAppInfo('booted', inspector).execute({ device: NAME, appId: 'a;b' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'INVALID_ARGUMENT' } });
+    await expect(getAppInfo('booted', inspector).execute({ device: NAME, appId: 'a;b' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     expect(inspector.calls).toEqual([]);
   });
 
   it('reports DEVICE_NOT_BOOTED first when the app identifier is also invalid', async () => {
     const inspector = fakeInspector(true);
-    const result = await getAppInfo('shutdown', inspector).execute({ device: NAME, appId: 'a;b' });
-
-    expect(result).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED' } });
+    await expect(getAppInfo('shutdown', inspector).execute({ device: NAME, appId: 'a;b' })).rejects.toMatchObject({ code: 'DEVICE_NOT_BOOTED' });
     expect(inspector.calls).toEqual([]);
   });
 
-  it('turns an inspector DomainError into a failure envelope with that code', async () => {
+  it('propagates an inspector DomainError with its code and message', async () => {
     const inspector = fakeInspector(new DomainError('COMMAND_TIMEOUT', 'pm path did not finish'));
-    const result = await getAppInfo('booted', inspector).execute({ device: NAME, appId: APP });
-
-    expect(result).toEqual({ ok: false, error: { code: 'COMMAND_TIMEOUT', message: 'pm path did not finish' } });
+    await expect(getAppInfo('booted', inspector).execute({ device: NAME, appId: APP })).rejects.toMatchObject({ code: 'COMMAND_TIMEOUT', message: 'pm path did not finish' });
   });
 
-  it('turns an unexpected inspector error into COMMAND_FAILED', async () => {
+  it('propagates an unexpected inspector error unchanged', async () => {
     const inspector = fakeInspector(new Error('boom'));
-    const result = await getAppInfo('booted', inspector).execute({ device: NAME, appId: APP });
-
-    expect(result).toEqual({ ok: false, error: { code: 'COMMAND_FAILED', message: 'boom' } });
+    await expect(getAppInfo('booted', inspector).execute({ device: NAME, appId: APP })).rejects.toThrow('boom');
   });
 });

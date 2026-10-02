@@ -13,6 +13,7 @@ const monkeyLaunch = (kase: string) => ({
 const expected: Record<string, MonkeyLaunchResult> = {
   success: 'launched',
   'not-installed': 'not-installed',
+  'no-launcher': 'not-installed',
   'mid-boot': 'not-booted',
   'device-not-running': 'error',
 };
