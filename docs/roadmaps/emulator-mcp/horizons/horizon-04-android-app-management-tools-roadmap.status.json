@@ -1,0 +1,34 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-04-android-app-management-tools-roadmap.json",
+  "roadmapTask": "Plan horizon 4 of emulator-mcp (per docs/emulator_mcp.md and the horizon-3 planning brief): Android app management, capture-first. This horizon delivers the App Identifier value object and the app_info tool end to end (port, use case, Android adapter, MCP registration, manual smoke run), captures real-emulator output of pm path / monkey / am force-stop, introduces DEVICE_NOT_BOOTED, and records the Device Readiness rule for those commands; app_launch, app_terminate and app_install are deferred to later horizons at the size cut.",
+  "createdAt": "2026-10-02T04:44:08Z",
+  "updatedAt": "2026-10-02T04:44:08Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-app-shell-commands",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "add-app-identifier",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "add-app-info-use-case",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "add-android-app-inspector",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "register-app-info-tool",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}
