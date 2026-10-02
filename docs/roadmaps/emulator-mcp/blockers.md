@@ -21,3 +21,4 @@
 - 2026-10-01 | horizon 4 | What does `adb install -r` really print and exit with on API 36.1 for success, reinstall, a bad .apk, a missing file and a device that is not running, and which of those report failure in text while exiting 0?
 - 2026-10-01 | horizon 4 | How long does a real install take on Medium_Phone_API_36.1 relative to the 30 s command timeout and the MCP SDK's 60 s client request timeout?
 - 2026-10-01 | horizon 4 | Can a minimal one-activity launchable .apk be built on this machine with aapt2/d8/apksigner and an explicit JAVA_HOME (java/javac on PATH are stubs), and is the result small enough to commit as a binary fixture?
+- 2026-10-02 | horizon 4 | Readiness (horizon-2 question) settled for pm path / monkey / am force-stop: all fail mid-boot [{pm-path,monkey-launch,am-force-stop}.mid-boot.*]; still open for `adb install`

@@ -14,4 +14,10 @@ describe('DomainError', () => {
     const error = new DomainError('COMMAND_FAILED', 'boom');
     expect(error.hint).toBeUndefined();
   });
+
+  it('accepts DEVICE_NOT_BOOTED as a code', () => {
+    const error = new DomainError('DEVICE_NOT_BOOTED', 'Device is not running', 'call device_boot first');
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.hint).toBe('call device_boot first');
+  });
 });

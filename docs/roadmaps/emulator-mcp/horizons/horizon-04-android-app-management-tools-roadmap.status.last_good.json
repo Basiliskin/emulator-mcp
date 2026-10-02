@@ -1,0 +1,207 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-04-android-app-management-tools-roadmap.json",
+  "roadmapTask": "Plan horizon 4 of emulator-mcp (per docs/emulator_mcp.md and the horizon-3 planning brief): Android app management, capture-first. This horizon delivers the App Identifier value object and the app_info tool end to end (port, use case, Android adapter, MCP registration, manual smoke run), captures real-emulator output of pm path / monkey / am force-stop, introduces DEVICE_NOT_BOOTED, and records the Device Readiness rule for those commands; app_launch, app_terminate and app_install are deferred to later horizons at the size cut.",
+  "createdAt": "2026-10-02T04:44:08Z",
+  "updatedAt": "2026-10-02T05:39:58Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-app-shell-commands",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "465b6edbdfd2053377a95c9182626cfeb73d12de",
+      "baseDirty": false,
+      "startedAt": "2026-10-02T04:54:22Z",
+      "unplannedFiles": [],
+      "notes": "Files: 36 new fixtures in src/infrastructure/android/__fixtures__/ ({pm-path,monkey-launch,am-force-stop}.{success,not-installed,device-not-running,mid-boot}.{stdout,stderr,exitcode}.txt); appended lines in docs/roadmaps/emulator-mcp/decisions.md (2), blockers.md (1), discoveries.md (7). Change: real-emulator captures of pm path / monkey / am force-stop on Medium_Phone_API_36.1; mid-boot outcome A (window hit on attempt 1; all three commands fail mid-boot), readiness rule recorded as Boot Completion required, not covering app_install. No TypeScript changed. Memory compaction (truncating 5 pre-existing over-240-char lines) deliberately not run: this phase’s rubric forbids modifying existing memory lines. VERIFY: gate green first run; grade passed first sheet, no 10→9 demotions. Compensation (not needed): delete the 36 new fixture files and revert the appended lines in decisions.md/blockers.md/discoveries.md (git diff 465b6ed).",
+      "completedAt": "2026-10-02T05:00:54Z",
+      "gateRun": "npm run check (typecheck + lint + test): pass",
+      "gradeResult": {
+        "phaseId": "capture-app-shell-commands",
+        "dimensionScores": [
+          {
+            "dimensionId": "capture-set-complete-and-named",
+            "score": 10,
+            "pass": true,
+            "evidence": "All 36 files exist flat in src/infrastructure/android/__fixtures__/ as {pm-path,monkey-launch,am-force-stop}.{success,not-installed,device-not-running,mid-boot}.{stdout,stderr,exitcode}.txt; empty streams are zero-byte files (e.g. am-force-stop.success.stderr.txt), every exitcode file is a bare integer plus one LF (0, 1, 20, 137, 252), and `git status --porcelain` shows no .ts change. What a 9 would not have: a regex check of the untracked files finds zero stray or helper captures beyond the 36 required names, which is the scale's own condition for 10."
+          },
+          {
+            "dimensionId": "captures-are-raw-and-real",
+            "score": 9,
+            "pass": true,
+            "evidence": "`od -c` shows unedited-looking output: pm-path.success.stdout.txt is `package:/system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk\\n`, monkey fixtures keep the full `bash arg:` / `args: [...]` noise and the `## Network stats: elapsed time=246ms` line, device-not-running stderr is the host-side `adb: device 'emulator-5554' not found`, and all endings are LF with no CR, matching discoveries.md (`LF endings, no CR`). discoveries.md has one line per capture set with the command line and serial emulator-5554, plus the packages and the `emu kill` method for device-not-running. Not 10: commands are written with an `<id>` placeholder rather than per case, the mid-boot package (com.android.settings, visible in monkey-launch.mid-boot.stderr.txt) is not stated in the notes, and `fixtures unedited` cannot be verified from the files."
+          },
+          {
+            "dimensionId": "mid-boot-outcome-is-honest",
+            "score": 9,
+            "pass": true,
+            "evidence": "Outcome A is consistent everywhere: all nine *.mid-boot.* files exist (pm-path and am-force-stop exit 20 with `cmd: Can't find service: package` / `activity`, monkey-launch exit 137 with truncated output), and they clearly differ from the success fixtures. discoveries.md records `-no-snapshot-load`, `adb devices -l` polled every 0.2 s with `device` at 18 s and boot done at 27 s, `getprop sys.boot_completed` empty before and after each command, and `hit on attempt 1 of 5`. Not 10: an earlier emulator launch that died on a script bug is disclosed but not counted as an attempt, and no raw getprop capture from the window is committed, so the empty-value proof is narrative only."
+          },
+          {
+            "dimensionId": "readiness-rule-traceable-to-fixtures",
+            "score": 8,
+            "pass": true,
+            "evidence": "Two lines are appended to decisions.md with no earlier line changed (numstat 2 added, 0 deleted): the rule `app_info, app_launch and app_terminate need Boot Completion ... NOT yet covering app_install — because {pm-path,monkey-launch,am-force-stop}.mid-boot.* exit 20/137/20`, and `monkey tells a not-installed app (exit 252, ** No activities found) from success, am force-stop cannot (exit 0, empty both ways)`. Both match the fixtures exactly. Not higher: the monkey claim is only against success, not against `other failures` as the criterion words it (e.g. an installed app with no launcher activity), and fixtures are cited as brace globs rather than literal file names."
+          },
+          {
+            "dimensionId": "blockers-left-truthfully-open",
+            "score": 10,
+            "pass": true,
+            "evidence": "`git diff 465b6ed --numstat` shows additions only (blockers.md 1/0, decisions.md 2/0, discoveries.md 7/0); the horizon-2 line 12 `Is 'booted' (adb state = device) safe enough for app tools...` and horizon-3 lines 13 and 14 (app command output, test app) are unedited and carry no resolved marker. The single new line 24 reads `Readiness (horizon-2 question) settled for pm path / monkey / am force-stop: all fail mid-boot [{pm-path,monkey-launch,am-force-stop}.mid-boot.*]; still open for adb install`. What a 9 would not have: the line also states the direction of the settlement (`all fail mid-boot`) and names the horizon-2 question it partially answers, so a reader need not open decisions.md to know what was settled."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-app-identifier",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T05:02:40Z",
+      "baseRef": "465b6edbdfd2053377a95c9182626cfeb73d12de",
+      "baseDirty": true,
+      "notes": "Files: src/domain/app/app-id.ts (new), src/domain/app/app-id.test.ts (new). Change: branded AppId + AppId.parse mirroring DeviceId — one anchored package-name whitelist (>=2 dot-separated [A-Za-z][A-Za-z0-9_]* segments, <=255 chars, input never trimmed), throws DomainError INVALID_ARGUMENT with a hint containing com.example.app; message echoes at most 80 chars of the input. npm run check exited 0 during implementation (phase change list asks for it; VERIFY still owns the gate). Already dirty at start (previous phase, uncommitted): docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries}.md, this ledger + .status.last_good.json, 36 untracked fixtures src/infrastructure/android/__fixtures__/{pm-path,monkey-launch,am-force-stop}.* VERIFY: gate green first run; grade passed first sheet (10/8/8/9), no 10→9 demotions. No compensation defined for this phase (revert = delete src/domain/app/). Grader noted: probe cases `!` and `%` have no test row (not in passCriteria).",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T05:06:35Z",
+      "gateRun": "npm run check (typecheck + lint + test): pass",
+      "gradeResult": {
+        "phaseId": "add-app-identifier",
+        "dimensionScores": [
+          {
+            "dimensionId": "whitelist-is-strict-and-anchored",
+            "score": 10,
+            "pass": true,
+            "evidence": "app-id.ts:3 is a single pattern /^[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+$/ with no flags, so `$` matches only at end of input and a trailing newline cannot pass; applied with .test on the raw, untrimmed input together with `raw.length > 255`, returning raw unchanged. Tests: trailing newline (59), embedded newline (38, 60), exactly 255 accepted (66-70), 256 rejected (72-76), leading/trailing space (57-58), single segment, leading/trailing dot, double dot, leading dash, digit-start segment (49-55). No bypass found by reading the code (grader did not execute it). What a 9 would not have: test:61 pins the rubric's own first failure example (`com.example.app;reboot`) as a named case, and both length tests assert the fixture length (68, 74) so the boundary cannot drift silently."
+          },
+          {
+            "dimensionId": "every-probe-character-class-tested",
+            "score": 8,
+            "pass": true,
+            "evidence": "app-id.test.ts:24-45 is an it.each table with 18 named rows (space, single quote, double quote, backslash, ( and ) separately, $, backtick, ;, &, |, <, >, newline, *, ?, #, non-ASCII), each embedded as `com.example.a<char>b` and each asserting code INVALID_ARGUMENT via a helper that also checks instanceOf DomainError. Characters are literals, no fs or fixture import; com.android.settings and com.example.app_1 asserted returned unchanged. All five passCriteria met. Not higher: adb-shell-quoting-probe.json also has `exclamation` (!) and `percent` (%) cases with no row in the table (the passCriteria list omits them too, but this is the gap failureExample 4 describes). Non-ASCII row uses ä rather than the probe's é, which the criteria allow."
+          },
+          {
+            "dimensionId": "rejection-error-is-usable",
+            "score": 8,
+            "pass": true,
+            "evidence": "One throw site (app-id.ts:13-19) covers both the length and pattern branches with DomainError('INVALID_ARGUMENT'). The hint states the rule in plain words and ends with `e.g. com.example.app`. test:78-83 asserts the exact message and that the hint contains 'dot-separated segments' and 'com.example.app'. Echo is limited to raw.slice(0, 80) inside JSON.stringify, so newlines are escaped and a 5,000-character input is not echoed in full (test:85-88). Not higher: the message itself is only `Invalid app id: \"...\"`; the allowed shape is stated in the hint, not the message, so passCriterion 3 is met only through the hint."
+          },
+          {
+            "dimensionId": "domain-rule-not-shell-escaper",
+            "score": 9,
+            "pass": true,
+            "evidence": "app-id.ts matches device-id.ts in structure: module-level regex const, `declare const appIdBrand: unique symbol`, branded string type, and `export const AppId = { parse(raw: string): AppId }` that throws DomainError or returns `raw as AppId`. Only import is ../shared/errors.js. Exports are just the type and the const with parse. No identifier mentions adb, shell or pm; nothing rewrites the input. Not a 10: the pattern constant is named PACKAGE_NAME (Android vocabulary where DeviceId uses the neutral SAFE_DEVICE_ID) and the hint hard-codes the Android segment rule, so a later iOS bundle rule would need a rename and reword, though not a change of shape."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-app-info-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T05:16:31Z",
+      "baseRef": "465b6edbdfd2053377a95c9182626cfeb73d12de",
+      "baseDirty": true,
+      "notes": "Files: src/domain/app/app-inspector.ts (new), src/application/get-app-info.ts (new), src/application/get-app-info.test.ts (new), src/domain/shared/errors.ts, src/domain/shared/errors.test.ts, docs/roadmaps/emulator-mcp/decisions.md (3 lines appended; file was already dirty from phase 1). Change: AppInspector port (isInstalled(serial, app)) + GetAppInfo use case returning { app: { id, installed } } — inline DEVICE_NOT_BOOTED refusal for shutdown/offline devices before the port is called; DEVICE_NOT_BOOTED added to ErrorCode. Success envelope is the project ok() shape { ok: true, app: {...} } (no data wrapper). No amendments. npm run check exited 0 during implementation (phase change list asks for it; VERIFY still owns the gate). Memory compaction not run: rubric forbids modifying existing decisions.md lines. Already dirty at start (previous phases, uncommitted): docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries}.md, this ledger + .status.last_good.json, src/domain/app/app-id.ts, src/domain/app/app-id.test.ts, 36 untracked fixtures src/infrastructure/android/__fixtures__/{pm-path,monkey-launch,am-force-stop}.* VERIFY: gate green first run; grade passed first sheet (10/10/9/9/9), no 10→9 demotions. No compensation defined for this phase (revert = delete app-inspector.ts, get-app-info.ts, get-app-info.test.ts, revert errors.ts/errors.test.ts and the 3 appended decisions.md lines). Grader noted: decisions.md line says both inputs are z.string() though no zod schema exists until register-app-info-tool; app.id being the parsed value is not pinned by a test; port parameter is named serial.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T05:20:11Z",
+      "gateRun": "npm run check (typecheck + lint + test): pass",
+      "gradeResult": {
+        "phaseId": "add-app-info-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "not-running-refusal-is-exact",
+            "score": 10,
+            "pass": true,
+            "evidence": "All five passCriteria met. get-app-info.ts:21-23 checks exactly `found.state === 'shutdown' || found.state === 'offline'` inline after findDevice (line 20) and before AppId.parse / the port (lines 24-25); it is not `!== 'booted'`, and no helper file exists (src/application listing has only get-app-info.ts/.test.ts new; grep for assertDeviceRunning is empty). get-app-info.test.ts:67-79 uses `it.each(['shutdown', 'offline'])`, which yields one test per state, each asserting `expect(inspector.calls).toEqual([])` (line 77). Running-state proof: test.ts:45-48 looks up by NAME on a 'booted' device and asserts `inspector.calls` equals `[{ serial: SERIAL, app: APP }]`, i.e. exactly one call with the found Device's id. What makes this a 10 rather than a 9: the refusal is asserted by full deep equality on the whole failure envelope for both states (test.ts:73-76: code, message `Device ${NAME} is not running` and hint 'call device_boot first'), not just code plus hint, so any drift in the refusal payload fails a test."
+          },
+          {
+            "dimensionId": "validation-order-and-error-mapping",
+            "score": 10,
+            "pass": true,
+            "evidence": "All five passCriteria met. get-app-info.ts:19-29 is a single try containing DeviceId.parse + findDevice (20), the not-running check (21-23), AppId.parse (24) and the awaited port call (25), with `catch (thrown) { return toFailure(thrown); }` (27-28). test.ts:81-87 `a;b` on a booted device gives INVALID_ARGUMENT with `inspector.calls` equal to `[]`; test.ts:59-65 unknown device gives DEVICE_NOT_FOUND; test.ts:105-110 awaits execute with the port rejecting `DomainError('COMMAND_TIMEOUT', ...)` and deep-equals `{ ok: false, error: { code: 'COMMAND_TIMEOUT', message: 'pm path did not finish' } }`. Port arguments: test.ts:45-48 passes `device: NAME` and asserts the recorded serial is SERIAL, proving `found.id` rather than raw input is forwarded (get-app-info.ts:25). What makes this a 10 rather than a 9: both extras the scale names are present — test.ts:97-103 pins the doubly-wrong case (shutdown Device + `a;b` yields DEVICE_NOT_BOOTED, port untouched) and test.ts:112-117 pins a non-DomainError `new Error('boom')` to `{ code: 'COMMAND_FAILED', message: 'boom' }` — plus an extra invalid-device-id test at 89-95."
+          },
+          {
+            "dimensionId": "absent-app-is-a-success-answer",
+            "score": 9,
+            "pass": true,
+            "evidence": "All four passCriteria met. test.ts:55 deep-equals `{ ok: true, app: { id: 'com.example.notinstalled', installed: false } }` and test.ts:47 deep-equals `{ ok: true, app: { id: APP, installed: true } }`; this is the project's success envelope, confirmed at tool-result.ts:12-14 (`ok()` returns `{ ok: true, ...data }`, no `data` wrapper), mirroring shutdown-device.ts:19. `grep -rn APP_NOT_INSTALLED src` returns nothing. `git diff 465b6ed -- src/domain/shared/errors.ts` adds only `| 'DEVICE_NOT_BOOTED'` (errors.ts:8); errors.test.ts:18-22 was extended. Not a 10: the errors.test.ts addition is close to tautological (it constructs a DomainError and reads back the code and hint it just passed in), and the tests cannot distinguish the validated identifier from the raw input for `app.id` — that it is the parsed value is visible only in the code (get-app-info.ts:26 `id: appId`), not pinned by a test."
+          },
+          {
+            "dimensionId": "port-is-small-and-domain-shaped",
+            "score": 9,
+            "pass": true,
+            "evidence": "All five passCriteria met. app-inspector.ts:4-6 exports only `interface AppInspector` with the single method `isInstalled(serial: DeviceId, app: AppId): Promise<boolean>`; imports are type-only DeviceId and AppId (lines 1-2); no CommandOutput, pm, adb or path wording. get-app-info.ts:10-13 constructor is `(catalogs: readonly DeviceCatalog[], inspector: AppInspector)` with no adb path, timeout or runner; its imports are only ../domain/* and ./find-device, ./tool-result (lines 1-7). test.ts:23-36 defines the catalog and inspector fakes in-file; grep for `infrastructure|FakeCommandRunner|node:fs` in get-app-info*.ts is empty. `git diff 465b6ed --stat -- src` shows only errors.ts and errors.test.ts modified, and `grep -rn DEVICE_NOT_BOOTED src` finds the only emitter at get-app-info.ts:22 (none in boot-device.ts or shutdown-device.ts). Not a 10: the parameter name `serial` (app-inspector.ts:5, as the roadmap prescribed) is adb vocabulary rather than ubiquitous language — an iOS implementation would receive a UDID under that name — and the application-layer test string 'pm path did not finish' (test.ts:106) lets an Android tool name into application test code."
+          },
+          {
+            "dimensionId": "decisions-match-the-code",
+            "score": 9,
+            "pass": true,
+            "evidence": "All four passCriteria met. `git diff 465b6ed -- docs/roadmaps/emulator-mcp/decisions.md` shows only added lines (0 removed lines), appended after the existing line 32. The three facts are each their own line: (1) \"DEVICE_NOT_BOOTED is introduced, first emitted by app_info for a Device whose state is 'shutdown' or 'offline'; not retro-fitted onto device_boot / device_shutdown\" — matches get-app-info.ts:21-22 and names the triggering states; (2) \"App tools take `{ device, appId }`\" — same field names as execute's input type at get-app-info.ts:15-18; (3) \"app_info returns `{ app: { id, installed } }`; a missing app is ok:true with installed:false, so app_info does not emit APP_NOT_INSTALLED\" — matches get-app-info.ts:18,26 and test.ts:55. Not a 10: line 2 also asserts \"both z.string()\", which nothing delivered in this phase backs (no zod schema or interface-layer tool exists yet for app_info; execute's types are plain `string`), so the entry is not word-for-word what the code does."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-android-app-inspector",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-02T05:23:37Z",
+      "baseRef": "465b6edbdfd2053377a95c9182626cfeb73d12de",
+      "baseDirty": true,
+      "notes": "Files (all new): src/infrastructure/android/pm-path-parser.ts, pm-path-parser.test.ts, android-app-inspector.ts, android-app-inspector.test.ts. Change: parsePmPath (closed-world three-way: exit 0 + a line starting with package: = installed; exit 1 + empty stdout and stderr = not-installed; anything else = error) and AndroidAppInspector (single config object, one runAdb call [-s, serial, shell, pm, path, appId]); per the Boot Completion decision the exact pm-path.mid-boot output (exit 20, empty stdout, stderr `cmd: Can't find service: package`) is mapped in the adapter to DEVICE_NOT_BOOTED with no extra command; other errors throw commandFailed. Parser test fails if a pm-path fixture case has no expectation. No amendments. No fixture edited. npm run check exited 0 during implementation (phase change list asks for it; VERIFY still owns the gate). Memory compaction not run (31 pre-existing lines over 240 chars left as is, consistent with earlier phases). Already dirty at start (previous phases, uncommitted): docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries}.md, this ledger + .status.last_good.json, src/domain/shared/errors.ts, src/domain/shared/errors.test.ts, src/application/get-app-info.ts, src/application/get-app-info.test.ts, src/domain/app/, 36 untracked fixtures src/infrastructure/android/__fixtures__/{pm-path,monkey-launch,am-force-stop}.* VERIFY: gate green first run; grade passed first sheet (9/10/10/10/10), no 10→9 demotions (each 10 names an above-the-bar observable). No compensation defined for this phase (revert = delete the four new files). Grader noted: fixtures are untracked so \"no fixture edited\" rests on mtimes/content, not git diff; the missing-expectation guard keys on .exitcode.txt only.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-02T05:28:46Z",
+      "gateRun": "npm run check (typecheck + lint + test): pass",
+      "gradeResult": {
+        "phaseId": "add-android-app-inspector",
+        "dimensionScores": [
+          {
+            "dimensionId": "parser-driven-by-committed-fixtures",
+            "score": 9,
+            "pass": true,
+            "evidence": "pm-path-parser.test.ts:7-11 loads stdout, stderr and the exit code (Number of the .exitcode.txt content) from disk for every case; expectations at :13-18 are success->installed, not-installed->not-installed, device-not-running->error, mid-boot->error, run by it.each at :29-31; mid-boot 'error' is consistent with the decisions.md line added 2026-10-02 ('app_info ... need Boot Completion, adb state `device` is not enough ... mid-boot.* exit 20'). The guard at :20-27 lists __fixtures__ and fails if a pm-path case exists without an expectation, which is the rubric's 10-level feature. Missing for a 10: the criterion 'git diff shows no edits under __fixtures__/' cannot be demonstrated because the pm-path.* fixtures are untracked; only indirect evidence supports it (fixture mtimes 07:55-07:56 predate pm-path-parser.ts at 08:23, and od content matches discoveries.md: LF endings, exit 0/1/1/20, stderr `adb: device 'emulator-5554' not found` and `cmd: Can't find service: package`). Minor: the guard keys on .exitcode.txt only, so a case added with only stdout/stderr files would not trip it."
+          },
+          {
+            "dimensionId": "error-never-read-as-not-installed",
+            "score": 10,
+            "pass": true,
+            "evidence": "pm-path-parser.ts:16 defaults to 'error'; 'not-installed' only at :15 on exitCode===1 AND empty stdout AND empty stderr (the captured shape); 'installed' at :14 needs exit 0 and a line that startsWith('package:') after splitting on /\\r?\\n/ and trimming (:5-9). Device-not-running capture -> 'error' (test :16) and surfaces as thrown COMMAND_FAILED in android-app-inspector.test.ts:70-76. What makes it a 10 rather than a 9: all three unseen shapes the rubric names for 10 are tested as 'error' (empty exit 0 at pm-path-parser.test.ts:51, exit 1 with unexpected stderr :52, package: line with non-zero exit :54), plus substring-inside-a-line :56 and package:-in-stderr :57, and CRLF/LF/blank-line/whitespace variants of both known shapes still parse (:33-48)."
+          },
+          {
+            "dimensionId": "adb-invocation-exact-and-single",
+            "score": 10,
+            "pass": true,
+            "evidence": "android-app-inspector.ts:28 makes a single runAdb call with ['-s', serial, 'shell', 'pm', 'path', app] (six elements); no child_process import, no second command (imports :1-7). What makes it a 10 rather than a 9: android-app-inspector.test.ts:39-47 asserts runner.calls by toEqual against the whole list [{command: ADB, args: PM_PATH, timeoutMs: TIMEOUT_MS}] for BOTH the true (success) and false (not-installed) outcomes, with a non-default adbPath '/opt/sdk/platform-tools/adb' (:17) and non-default timeout 7_321 (:18) so a hard-coded value would fail; the same full-list assertion is repeated on the mid-boot path (:56)."
+          },
+          {
+            "dimensionId": "readiness-decision-applied-as-recorded",
+            "score": 10,
+            "pass": true,
+            "evidence": "decisions.md (uncommitted 2026-10-02 line) records that app_info needs Boot Completion and adb state `device` is not enough because pm-path.mid-boot.* exits 20; the fixture is distinct from every other case (exit 20, empty stdout, stderr `cmd: Can't find service: package`). android-app-inspector.ts:17-22 matches exactly that output (exit code 20 AND empty stdout AND whole trimmed stderr equal, not a substring) and :32-38 throws DomainError('DEVICE_NOT_BOOTED'); no extra command is run. android-app-inspector.test.ts:49-57 feeds the mid-boot fixture, asserts the code and that calls contains only the one pm path call. What makes it a 10 rather than a 9: the source comment at android-app-inspector.ts:15-16 cites the pm-path.mid-boot.* fixtures and the test name cites the mid-boot capture, and near-miss tests at :59-68 (other exit code, other service, extra stderr, stdout present) prove the mapping is exact and falls to COMMAND_FAILED otherwise."
+          },
+          {
+            "dimensionId": "failure-codes-reuse-existing-helpers",
+            "score": 10,
+            "pass": true,
+            "evidence": "android-app-inspector.ts:6 imports the existing commandFailed and runAdb from android-device-catalog.ts (:90-110 there), no local copy; :39 throws commandFailed('adb shell pm path', output); no try/catch in the adapter; :9-13 and :24-25 give a single config object {runner, adbPath, commandTimeoutMs} with `implements AppInspector`, matching android-emulator-stopper.ts:9-23; isInstalled returns plain true/false (:30-31), so the three-way result does not leak. Tests: ADB_NOT_FOUND at android-app-inspector.test.ts:84-88, COMMAND_TIMEOUT passthrough asserted by identity (toBe the same error object) at :90-95, parser-error path at :70-82. What makes it a 10 rather than a 9: the COMMAND_FAILED test asserts the full message carrying the captured stderr text (\"adb shell pm path exited with code 1: adb: device 'emulator-5554' not found\", :75), as the rubric's 10 level requires, in addition to all three paths asserting their code."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "register-app-info-tool",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-02T05:37:58Z",
+      "baseRef": "465b6edbdfd2053377a95c9182626cfeb73d12de",
+      "baseDirty": true,
+      "notes": "Files: src/interface/mcp/server.ts, src/interface/mcp/server.test.ts, src/interface/main.ts, docs/roadmaps/emulator-mcp/discoveries.md (6 lines appended; file was already dirty), plus unplanned horizon-04 roadmap.md (appended section \"app_info smoke run — observed envelopes\"). Change: app_info registered with inputSchema { device: z.string(), appId: z.string() }, APP_INFO_DESCRIPTION constant, ServerDeps.getAppInfo, handler is toMcpContent(await deps.getAppInfo.execute(args)); main.ts builds AndroidAppInspector({ runner, adbPath: adb, commandTimeoutMs: 30_000 }) on the shared runner and GetAppInfo([catalog], inspector); server.test.ts gets a GetAppInfo stub in connect, app_info appended to the ordered tool list, and an app_info describe block (schema, success x2, failure, no stack trace, argument forwarding, SDK validation). Smoke: run through the SDK stdio client against dist/interface/main.js on Medium_Phone_API_36.1 — installed true (by AVD name and by serial), installed false, INVALID_ARGUMENT for a;b, DEVICE_NOT_BOOTED after device_shutdown by AVD name; stale serial after shutdown gives DEVICE_NOT_FOUND (recorded as observed). Why the unplanned file: the INVALID_ARGUMENT envelope is longer than the 240-char memory line cap, so the verbatim envelopes for all cases are in the roadmap .md twin and discoveries.md points to it. Mid-boot adapter path not exercised by the smoke. No amendments. npm run check exited 0 during implementation (phase change list asks for it; VERIFY still owns the gate). Memory compaction not run, consistent with earlier phases. Already dirty at start (previous phases, uncommitted): docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries}.md, this ledger + .status.last_good.json, src/domain/shared/errors.ts, src/domain/shared/errors.test.ts, src/application/get-app-info.ts, src/application/get-app-info.test.ts, src/domain/app/, src/infrastructure/android/{android-app-inspector,pm-path-parser}{,.test}.ts, 36 untracked fixtures src/infrastructure/android/__fixtures__/{pm-path,monkey-launch,am-force-stop}.*",
+      "unplannedFiles": [
+        "docs/roadmaps/emulator-mcp/horizons/horizon-04-android-app-management-tools-roadmap.md"
+      ]
+    }
+  ]
+}

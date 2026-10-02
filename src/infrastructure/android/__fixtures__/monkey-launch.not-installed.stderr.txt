@@ -1,0 +1,8 @@
+args: [-p, com.example.notinstalled, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.example.notinstalled"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.example.notinstalled"
+data="android.intent.category.LAUNCHER"

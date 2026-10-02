@@ -4,7 +4,8 @@ export type ErrorCode =
   | 'COMMAND_TIMEOUT'
   | 'COMMAND_FAILED'
   | 'INVALID_ARGUMENT'
-  | 'DEVICE_NOT_FOUND';
+  | 'DEVICE_NOT_FOUND'
+  | 'DEVICE_NOT_BOOTED';
 
 export class DomainError extends Error {
   readonly code: ErrorCode;

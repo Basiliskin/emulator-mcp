@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { BootDevice } from '../../application/boot-device.js';
+import type { GetAppInfo } from '../../application/get-app-info.js';
 import type { GetDeviceStatus } from '../../application/get-device-status.js';
 import type { ListDevices } from '../../application/list-devices.js';
 import type { ShutdownDevice } from '../../application/shutdown-device.js';
@@ -25,11 +26,18 @@ const DEVICE_SHUTDOWN_DESCRIPTION =
   'Stops a running Android emulator and waits until it is gone. `device` is the AVD name or adb serial. ' +
   'Succeeds without doing anything if the device is already shut down. Returns the device in state `shutdown`.';
 
+const APP_INFO_DESCRIPTION =
+  'Reports whether an app is installed on a running Android device. `device` is the AVD name or adb serial; ' +
+  '`appId` is the Android package name (e.g. com.example.app). Returns `{ app: { id, installed } }`; an app ' +
+  'that is not installed is a normal answer with `installed: false`, not an error. The device must be booted ' +
+  'first: on a shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call device_boot, then retry.';
+
 export interface ServerDeps {
   readonly listDevices: ListDevices;
   readonly bootDevice: BootDevice;
   readonly getDeviceStatus: GetDeviceStatus;
   readonly shutdownDevice: ShutdownDevice;
+  readonly getAppInfo: GetAppInfo;
 }
 
 export function createServer(deps: ServerDeps): McpServer {
@@ -54,6 +62,11 @@ export function createServer(deps: ServerDeps): McpServer {
     'device_shutdown',
     { description: DEVICE_SHUTDOWN_DESCRIPTION, inputSchema: { device: z.string() } },
     async (args) => toMcpContent(await deps.shutdownDevice.execute({ device: args.device })),
+  );
+  server.registerTool(
+    'app_info',
+    { description: APP_INFO_DESCRIPTION, inputSchema: { device: z.string(), appId: z.string() } },
+    async (args) => toMcpContent(await deps.getAppInfo.execute(args)),
   );
   return server;
 }

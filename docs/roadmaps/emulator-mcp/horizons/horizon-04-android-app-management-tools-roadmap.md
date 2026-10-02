@@ -762,3 +762,18 @@ Final verdict: **passed**.
 - Results hold for API 36.1 only; output wording of pm/am/monkey differs across Android versions, so parsers keyed on exact text may break on another image.
 - Smoke run leaves state behind: without app_uninstall in scope the test app stays installed unless removed by a raw adb command, and a snapshot-saving emulator can make a later 'not installed' capture start from the wrong state.
 - The working tree has uncommitted memory-file changes and deletions (decisions.md, discoveries.md, *.last_good.json); planning on top of them risks mixing horizon-3 leftovers into horizon-4 commits.
+
+## app_info smoke run — observed envelopes (2026-10-02)
+
+Run through the MCP SDK stdio client against `node dist/interface/main.js` on Medium_Phone_API_36.1 (API 36.1), in one client session. `tools/list` returned `device_list,device_boot,device_status,device_shutdown,app_info`. The emulator was booted with `device_boot` (serial `emulator-5554`) and stopped with `device_shutdown` before the last two calls. Text below is copied from the client output.
+
+| # | Emulator | Arguments | isError | Returned text |
+|---|---|---|---|---|
+| 1 | booted | `{"device":"Medium_Phone_API_36.1","appId":"com.android.settings"}` | false | `{"ok":true,"app":{"id":"com.android.settings","installed":true}}` |
+| 2 | booted | `{"device":"emulator-5554","appId":"com.android.settings"}` | false | `{"ok":true,"app":{"id":"com.android.settings","installed":true}}` |
+| 3 | booted | `{"device":"Medium_Phone_API_36.1","appId":"com.example.notinstalled"}` | false | `{"ok":true,"app":{"id":"com.example.notinstalled","installed":false}}` |
+| 4 | booted | `{"device":"Medium_Phone_API_36.1","appId":"a;b"}` | true | `{"ok":false,"error":{"code":"INVALID_ARGUMENT","message":"Invalid app id: \"a;b\"","hint":"Use two or more dot-separated segments, each starting with a letter and containing only letters, digits and '_', at most 255 characters in total, e.g. com.example.app."}}` |
+| 5 | shut down | `{"device":"Medium_Phone_API_36.1","appId":"com.android.settings"}` | true | `{"ok":false,"error":{"code":"DEVICE_NOT_BOOTED","message":"Device Medium_Phone_API_36.1 is not running","hint":"call device_boot first"}}` |
+| 6 | shut down | `{"device":"emulator-5554","appId":"com.android.settings"}` | true | `{"ok":false,"error":{"code":"DEVICE_NOT_FOUND","message":"No device named or addressed emulator-5554","hint":"Call device_list to see available devices."}}` |
+
+Case 6 is the one result that is not DEVICE_NOT_BOOTED for a stopped emulator: the old serial is no longer in the catalog, so the device is unknown rather than not running. The mid-boot DEVICE_NOT_BOOTED path of the adapter was not exercised in this run (`device_boot` returns only after boot completion).

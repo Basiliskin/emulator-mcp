@@ -1,0 +1,8 @@
+args: [-p, com.android.settings, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.android.settings"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.android.settings"
+data="android.intent.category.LAUNCHER"
