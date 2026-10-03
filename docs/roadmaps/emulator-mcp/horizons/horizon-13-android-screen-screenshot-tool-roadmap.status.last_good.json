@@ -1,0 +1,225 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-13-android-screen-screenshot-tool-roadmap.json",
+  "roadmapTask": "Plan horizon 13 of emulator-mcp: deliver the Android screen_screenshot Tool (user-chosen scope). After the size cut the user accepted at the plan preview, this horizon delivers the Captures, the bytes path through the Command Runner and Adb, the Take Screenshot use case and the Android screen capturer; the file store, Tool registration and smoke run are held for horizon 14.",
+  "createdAt": "2026-10-03T14:08:02Z",
+  "updatedAt": "2026-10-03T14:37:08Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-screencap-output",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T14:08:11Z",
+      "baseRef": "d8ca1c7fc4016e27c33d988bbba8c908f1128489",
+      "baseDirty": true,
+      "notes": "Already dirty at start (docs only): roadmaps/emulator-mcp blockers/decisions/discoveries/next-horizon-brief/state.md, archive/ files, horizon-13 roadmap files. Baseline refs/baselines/horizon-13=04af581 (temp index, src+tools, no stash/reset/clean). Start state: AVD Medium_Phone_API_36.1, emulator-5554 booted, wm size 1080x2400, API 36. Changed: src/infrastructure/android/__fixtures__/screencap.{success,device-not-running,mid-boot}.summary.json, screencap.timing.txt; blockers.md, discoveries.md. Captured real exec-out screencap: success 1080x2400 PNG, not-running exit 255 \"error: device ... not found\", mid-boot observed (offline then PNG before boot_completed), timing slowest 0.768 s -> 5 s. Emulator cold-booted for mid-boot and restored (booted, 1080x2400). | VERIFY: gates green; graded 8/10/9/8/8 (all >= minScore). Calibration: no 10 demoted. evidence-files-only held at 8: baseline ls-tree also holds non-src/tools paths (same recipe as horizons 9-12). Compensation known: leave emulator-5554 booted with wm size 1080x2400 (verified live at grading); delete throwaway script/PNGs (none in repo).",
+      "unplannedFiles": [],
+      "gateRun": "npm run check (exit 0, pass)",
+      "completedAt": "2026-10-03T14:12:50Z",
+      "gradeResult": {
+        "phaseId": "capture-screencap-output",
+        "dimensionScores": [
+          {
+            "dimensionId": "evidence-files-only",
+            "score": 8,
+            "pass": true,
+            "evidence": "diff vs baseline = four screencap.* json/txt; baseline has none; ls-tree clause not literally met (shared recipe)"
+          },
+          {
+            "dimensionId": "success-summary-self-consistent",
+            "score": 10,
+            "pass": true,
+            "evidence": "IHDR 0x438/0x960 = 1080x2400 = wmSize; 10 over 9: adbVersion and screenContent recorded"
+          },
+          {
+            "dimensionId": "failure-cases-honest",
+            "score": 9,
+            "pass": true,
+            "evidence": "not-running fully recorded; mid-boot observed:true with timed observations; matches discoveries.md"
+          },
+          {
+            "dimensionId": "timing-rule-applied",
+            "score": 8,
+            "pass": true,
+            "evidence": "5 rows, 0.768x3=2.3 -> 5 s, blockers.md agrees; warm emulator only"
+          },
+          {
+            "dimensionId": "emulator-end-state-recorded",
+            "score": 8,
+            "pass": true,
+            "evidence": "start and end readings recorded; no command lines"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-command-runner-bytes",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T14:15:03Z",
+      "baseRef": "d8ca1c7fc4016e27c33d988bbba8c908f1128489",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp files, screencap.* fixtures (phase 1). src/infrastructure/command was clean. | Changed: src/infrastructure/command/{command-runner,node-command-runner,fake-command-runner}.ts and node-/fake-command-runner.test.ts (additions only, 0 removed lines vs refs/baselines/horizon-13); blockers.md, decisions.md. Adds CommandRunner.runBytes (Uint8Array stdout, string stderr), a duplicated spawn body in NodeCommandRunner, and FakeCommandRunner.respondWithBytes/runBytes with a separate map. npm run check green (761 tests). | VERIFY: gates green; graded 10/9/9/10/10 (all >= minScore). Calibration: no 10 demoted (each carried an above-9 reason). Compensation: none needed (code-only; see git diff d8ca1c7 -- src/infrastructure/command).",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T14:18:25Z",
+      "gateRun": "npm run check (exit 0, pass); additions-only diff vs refs/baselines/horizon-13: 0 removed lines",
+      "gradeResult": {
+        "phaseId": "add-command-runner-bytes",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "real-process-byte-round-trip",
+            "score": 10,
+            "pass": true,
+            "evidence": "12-byte real-child round trip plus 300,000-byte multi-chunk case"
+          },
+          {
+            "dimensionId": "text-path-additions-only",
+            "score": 9,
+            "pass": true,
+            "evidence": "0 removed lines, run untouched, no helper; extra import lines so not one block per file"
+          },
+          {
+            "dimensionId": "safety-rules-carried-over",
+            "score": 9,
+            "pass": true,
+            "evidence": "exit/stderr/timeout/ENOENT real-process tests; timeout bound loose (<5000 ms)"
+          },
+          {
+            "dimensionId": "fake-runner-does-not-lie",
+            "score": 10,
+            "pass": true,
+            "evidence": "text script does not answer runBytes; separate map; copy returned"
+          },
+          {
+            "dimensionId": "port-stays-platform-neutral",
+            "score": 10,
+            "pass": true,
+            "evidence": "Uint8Array interface, decision line names risk avoided, blocker cites test"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "add-adb-exec-out",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T14:19:05Z",
+      "baseRef": "d8ca1c7fc4016e27c33d988bbba8c908f1128489",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp files, screencap.* fixtures, src/infrastructure/command/* (phases 1-2). adb.ts and adb.test.ts were clean. | Changed: src/infrastructure/android/adb.ts (execOut, private runBytes, private bytesCommandFailed; one added import line), adb.test.ts (Adb.execOut describe, 7 tests built from screencap summaries), decisions.md. Not-running Capture shape differs from shell (stderr \"error: device ... not found\", exit 255) so a new matcher was added; mid-boot observed -> \"error: device offline\" exit 255 mapped to DEVICE_NOT_BOOTED. Timing 5 s <= 30 s so no timeoutMs param. npm run check exit 0; 0 removed lines vs refs/baselines/horizon-13. | VERIFY: gates green; first grade 6/9/8/9/8; rules-come-from-captures failed (decisions.md line lacks rule-to-file pairs). preHealRef: files-hash adb.ts=50a2cfff2f40 decisions.md=230a6ce7924d; copies in scratchpad *.preheal. Healing. Healed: only rules-come-from-captures re-graded (6->9), other dimensions carried forward. Calibration: no 10 demoted. Compensation: none (code-only; git diff d8ca1c7 -- src/infrastructure/android).",
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "at": "2026-10-03T14:30:00Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "rules-come-from-captures 6 < minScore 7: decisions.md line has no rule-to-file pairs",
+          "dimensionIds": [
+            "rules-come-from-captures"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "decisions.md line now lists rule-to-Capture-file pairs; comments in execOut name the Capture files"
+        }
+      ],
+      "completedAt": "2026-10-03T14:36:00Z",
+      "gateRun": "npm run check (exit 0, pass) before and after heal; additions-only diff vs refs/baselines/horizon-13: 0 removed lines",
+      "gradeResult": {
+        "phaseId": "add-adb-exec-out",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "rules-come-from-captures",
+            "score": 9,
+            "pass": true,
+            "evidence": "comments name both Capture files, decisions.md pairs 3 rules to files, tests read fixtures"
+          },
+          {
+            "dimensionId": "exact-command-line-and-timeout",
+            "score": 9,
+            "pass": true,
+            "evidence": "test pins argv+timeout; DeviceId param; non-UTF-8 bytes; no multi-word args test"
+          },
+          {
+            "dimensionId": "failure-message-carries-no-bytes",
+            "score": 8,
+            "pass": true,
+            "evidence": "separate bytesCommandFailed; test asserts marker absent; ADB_NOT_FOUND test checks code only"
+          },
+          {
+            "dimensionId": "adb-existing-code-untouched",
+            "score": 9,
+            "pass": true,
+            "evidence": "0 removed lines; additions in several hunks, not one block"
+          },
+          {
+            "dimensionId": "adb-stays-a-generic-wrapper",
+            "score": 8,
+            "pass": true,
+            "evidence": "no screencap/PNG/0x89; no doc comment on adapter-literal args"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "add-take-screenshot-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T14:25:23Z",
+      "baseRef": "d8ca1c7fc4016e27c33d988bbba8c908f1128489",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp files, screencap fixtures, src/infrastructure/command/*, src/infrastructure/android/adb*. | Changed: src/domain/screen/{screen-capturer,screenshot-store}.ts, src/application/take-screenshot{,.test}.ts, GLOSSARY.md, decisions.md. Adds TakeScreenshot use case (lookUpBootedDevice -> capturer -> store, returns { screenshot: { path, sizeBytes } }) with 6 faked-port tests; npm run check exit 0. | VERIFY: gates green; graded 8/8/8/8/9 (all >= minScore). Calibration: no 10 given, none demoted. Grader noted 10-level gaps: no port promise comments, no capture-before-save assertion, test sizeBytes equals PNG length. Compensation: none (code-only; git diff d8ca1c7 -- src/domain/screen src/application).",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T14:27:47Z",
+      "gateRun": "npm run check (exit 0, pass); mechanical: src diff vs refs/baselines/horizon-13 = 4 new files only, device-lookup.ts and main.ts diff empty",
+      "gradeResult": {
+        "phaseId": "add-take-screenshot-use-case",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "ports-free-of-platform-and-storage-detail",
+            "score": 8,
+            "pass": true,
+            "evidence": "ports are small interfaces over BootedDevice and Uint8Array; no naming or path logic; no one-line promise comments"
+          },
+          {
+            "dimensionId": "calls-in-order-and-not-at-all",
+            "score": 8,
+            "pass": true,
+            "evidence": "six cases with zero-call assertions and toBe(PNG) identity; no capture-before-save assertion"
+          },
+          {
+            "dimensionId": "errors-pass-through-real-lookup",
+            "score": 8,
+            "pass": true,
+            "evidence": "real lookUpBootedDevice, no try/catch, rejects.toBe(failure); lookup messages not asserted"
+          },
+          {
+            "dimensionId": "result-shape-is-the-precedent",
+            "score": 8,
+            "pass": true,
+            "evidence": "returns exactly { screenshot: { path, sizeBytes } } from store answer; decision recorded; test sizeBytes equals PNG length"
+          },
+          {
+            "dimensionId": "scope-held-and-terms-defined",
+            "score": 9,
+            "pass": true,
+            "evidence": "both glossary entries, four new src files only, main.ts unchanged; no repo-wide grep for other stores"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "add-android-screen-capturer",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-03T14:36:25Z",
+      "baseRef": "d8ca1c7fc4016e27c33d988bbba8c908f1128489",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp files, phase 1-4 src/test/fixture files (horizon 13 work). | Changed: src/infrastructure/android/android-screen-capturer.{ts,test.ts} (new), src/domain/shared/errors.{ts,test.ts} (SCREENSHOT_FAILED added; the union diff removes one line only because the trailing semicolon moves), decisions.md. AndroidScreenCapturer runs adb.execOut(address,[screencap,-p]) and throws SCREENSHOT_FAILED (hint try again, message states byte length) unless output is >8 bytes starting with the PNG signature; Adb errors pass through; no config added (execOut takes no timeout). npm run check green, 783 tests.",
+      "unplannedFiles": []
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import type { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { CommandNotFoundError, type CommandOutput, type CommandRunner } from '../command/command-runner.js';
+import type { CommandBytesOutput } from '../command/command-runner.js';
 
 export interface AdbConfig {
   readonly adbPath: string;
@@ -65,12 +66,34 @@ export class Adb {
     return output;
   }
 
+  async execOut(serial: DeviceId, args: readonly string[]): Promise<Uint8Array> {
+    const output = await this.runBytes(['-s', serial, 'exec-out', ...args]);
+    const stderr = output.stderr.trim();
+    // Shape recorded in screencap.device-not-running.summary.json
+    if (output.exitCode === 255 && stderr === `error: device '${serial}' not found`) {
+      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} is not running`, NOT_READY_HINT);
+    }
+    // Shape recorded in screencap.mid-boot.summary.json
+    if (output.exitCode === 255 && stderr === 'error: device offline') {
+      throw new DomainError('DEVICE_NOT_BOOTED', `Device ${serial} has not finished booting`, NOT_READY_HINT);
+    }
+    if (output.exitCode !== 0) throw this.bytesCommandFailed(['exec-out', ...args], output);
+    return output.stdout;
+  }
+
   console(serial: DeviceId, args: readonly string[]): Promise<CommandOutput> {
     return this.run(['-s', serial, 'emu', ...args]);
   }
 
   commandFailed(what: string, output: CommandOutput): DomainError {
     return new DomainError('COMMAND_FAILED', `${what} exited with code ${output.exitCode}: ${output.stderr.trim()}`);
+  }
+
+  private bytesCommandFailed(words: readonly string[], output: CommandBytesOutput): DomainError {
+    return new DomainError(
+      'COMMAND_FAILED',
+      `adb ${words.join(' ')} exited with code ${output.exitCode}: ${output.stderr.trim()} (stdout ${output.stdout.byteLength} bytes)`,
+    );
   }
 
   private throwIfNotRunning(serial: DeviceId, output: CommandOutput): void {
@@ -82,6 +105,21 @@ export class Adb {
   private async run(args: readonly string[], timeoutMs: number = this.config.commandTimeoutMs): Promise<CommandOutput> {
     try {
       return await this.runner.run(this.config.adbPath, args, { timeoutMs });
+    } catch (error) {
+      if (error instanceof CommandNotFoundError) {
+        throw new DomainError(
+          'ADB_NOT_FOUND',
+          `adb was not found at "${this.config.adbPath}"`,
+          'Install Android platform-tools or set the adb path.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async runBytes(args: readonly string[]): Promise<CommandBytesOutput> {
+    try {
+      return await this.runner.runBytes(this.config.adbPath, args, { timeoutMs: this.config.commandTimeoutMs });
     } catch (error) {
       if (error instanceof CommandNotFoundError) {
         throw new DomainError(

@@ -24,3 +24,5 @@
 - 2026-10-03 | horizon 11 | completed | 5 phases, all verified; 0 amendments, 0 overrides; set_permission is the twelfth Tool, smoke at docs/smoke/horizon-11-set-permission-smoke.md
 - 2026-10-03 | horizon 12 | planned | 5 phases (text-field test-app variant + read-back control; quoting probe + Typed Text rule; Typed Text + Type Text use case; Android adapter; ui_type Tool + smoke); gate: 0 — see horizon-12 roadmap.md
 - 2026-10-03 | horizon 12 | completed | 5 phases, all verified; 0 amendments, 2 overrides; ui_type is the thirteenth Tool, smoke at docs/smoke/horizon-12-ui-type-smoke.md
+- 2026-10-03 | horizon 13 | planned | 5 phases (screencap Captures; Command Runner bytes; Adb exec-out; Take Screenshot use case; Android screen capturer; file store + Tool + smoke held for horizon 14); gate: 0 — see horizon-13 roadmap.md
+- 2026-10-03 | horizon 13 | completed | 5 phases; screencap Captures, bytes path, Adb.execOut, TakeScreenshot, AndroidScreenCapturer; store/Tool/smoke held for horizon 14

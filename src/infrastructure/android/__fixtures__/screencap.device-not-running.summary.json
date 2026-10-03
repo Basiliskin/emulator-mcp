@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-10-03T14:09:25.261Z",
+  "apiLevel": 36,
+  "avd": "Medium_Phone_API_36.1",
+  "address": "emulator-5556",
+  "argv": [
+    "adb",
+    "-s",
+    "emulator-5556",
+    "exec-out",
+    "screencap",
+    "-p"
+  ],
+  "exitCode": 255,
+  "stderr": "error: device 'emulator-5556' not found\n",
+  "stdoutByteLength": 0,
+  "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdoutFirst32BytesHex": "",
+  "stdoutBase64": ""
+}

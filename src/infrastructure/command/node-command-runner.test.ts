@@ -61,3 +61,42 @@ describe('NodeCommandRunner', () => {
     expect((error as CommandNotFoundError).command).toBe('definitely-not-a-real-binary-xyz');
   });
 });
+
+describe('NodeCommandRunner.runBytes', () => {
+  it('returns stdout byte for byte, including bytes that are not valid UTF-8', async () => {
+    const script = 'process.stdout.write(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0xff,0xfe,0x00,0x80]))';
+    const output = await runner.runBytes(node, ['-e', script], { timeoutMs: 10_000 });
+    expect(Array.from(output.stdout)).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff, 0xfe, 0x00, 0x80]);
+    expect(output.exitCode).toBe(0);
+  });
+
+  it('keeps a large multi-chunk output intact', async () => {
+    const script = 'process.stdout.write(Buffer.alloc(300000, 0xff))';
+    const output = await runner.runBytes(node, ['-e', script], { timeoutMs: 10_000 });
+    expect(output.stdout.length).toBe(300_000);
+    expect(output.stdout.every((byte) => byte === 0xff)).toBe(true);
+  });
+
+  it('reports a non-zero exit code and stderr as text', async () => {
+    const script = 'process.stderr.write("err"); process.exit(4)';
+    const output = await runner.runBytes(node, ['-e', script], { timeoutMs: 10_000 });
+    expect(output.exitCode).toBe(4);
+    expect(output.stderr).toBe('err');
+    expect(output.stdout.length).toBe(0);
+  });
+
+  it('kills the child and rejects with COMMAND_TIMEOUT when the timeout is exceeded', async () => {
+    const started = Date.now();
+    const error = await runner.runBytes(node, ['-e', 'setTimeout(() => {}, 60000)'], { timeoutMs: 300 }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'COMMAND_TIMEOUT' });
+    expect((error as Error).message).toContain('300');
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('rejects with CommandNotFoundError for a missing executable', async () => {
+    const error = await runner
+      .runBytes('definitely-not-a-real-binary-xyz', [], { timeoutMs: 5000 })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(CommandNotFoundError);
+  });
+});

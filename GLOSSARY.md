@@ -80,6 +80,14 @@ _Avoid_: input text, string, payload
 Sending one Typed Text to a Booted Device.
 _Avoid_: send text, text input
 
+**Screenshot**:
+A PNG image of what a Booted Device's screen shows at one moment, saved as a file the agent is given the path of.
+_Avoid_: screen grab, snapshot, image
+
+**Take Screenshot**:
+Capturing one Screenshot from a Booted Device and storing it in the Artifacts Directory.
+_Avoid_: capture screen, grab screen
+
 **Runtime Permission**:
 An Android permission an app declares in its manifest and that the device allows to be granted or revoked while the app is installed.
 _Avoid_: access right, privilege, capability

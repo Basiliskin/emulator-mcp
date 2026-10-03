@@ -1,0 +1,24 @@
+{
+  "capturedAt": "2026-10-03T14:09:25.119Z",
+  "apiLevel": 36,
+  "avd": "Medium_Phone_API_36.1",
+  "address": "emulator-5554",
+  "argv": [
+    "adb",
+    "-s",
+    "emulator-5554",
+    "exec-out",
+    "screencap",
+    "-p"
+  ],
+  "exitCode": 0,
+  "stderr": "",
+  "stdoutByteLength": 1392809,
+  "stdoutSha256": "74d23aeb416fa4086fd15ce9f6361fe284228cb89ef6960a9e2ba4dea31fa7ba",
+  "stdoutFirst32BytesHex": "89504e470d0a1a0a0000000d49484452000004380000096008060000006d1a87",
+  "ihdrWidth": 1080,
+  "ihdrHeight": 2400,
+  "wmSize": "1080x2400",
+  "adbVersion": "Version 37.0.1-15733141",
+  "screenContent": "launcher home screen (NexusLauncherActivity focused)"
+}

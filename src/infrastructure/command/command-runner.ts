@@ -14,6 +14,12 @@ export class CommandNotFoundError extends Error {
   }
 }
 
+export interface CommandBytesOutput {
+  readonly exitCode: number;
+  readonly stdout: Uint8Array;
+  readonly stderr: string;
+}
+
 /**
  * The only way to start an external program. There is no shell-string overload and the timeout is mandatory.
  *
@@ -23,4 +29,10 @@ export class CommandNotFoundError extends Error {
  */
 export interface CommandRunner {
   run(command: string, args: readonly string[], options: { readonly timeoutMs: number }): Promise<CommandOutput>;
+  /** Same rules as run, but stdout comes back as the child wrote it, byte for byte. */
+  runBytes(
+    command: string,
+    args: readonly string[],
+    options: { readonly timeoutMs: number },
+  ): Promise<CommandBytesOutput>;
 }

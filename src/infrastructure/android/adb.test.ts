@@ -309,3 +309,78 @@ describe('Adb.uninstall', () => {
     expect((await rejection(adb.uninstall(serial, APP))).code).toBe('COMMAND_TIMEOUT');
   });
 });
+
+const summary = (file: string) =>
+  JSON.parse(fixture(file)) as { exitCode: number; stderr: string; stdoutBase64: string };
+
+describe('Adb.execOut', () => {
+  const SCREENCAP = ['screencap', '-p'];
+  const ARGV = ['-s', SERIAL, 'exec-out', ...SCREENCAP];
+  const notRunning = summary('screencap.device-not-running.summary.json');
+  const offline = (
+    JSON.parse(fixture('screencap.mid-boot.summary.json')) as {
+      attempts: { observations: { adbListsDevice?: unknown; exitCode: number; stderr: string }[] }[];
+    }
+  ).attempts[0]!.observations.find((row) => row.adbListsDevice === 'offline')!;
+
+  it('sends the exact argument array with the command timeout and returns the bytes unchanged', async () => {
+    const { runner, adb } = setup();
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
+    runner.respondWithBytes(ADB, ARGV, { stdout: png });
+    expect(await adb.execOut(serial, SCREENCAP)).toEqual(png);
+    expect(runner.calls).toEqual([{ command: ADB, args: ARGV, timeoutMs: TIMEOUT_MS }]);
+  });
+
+  it('reads the device-not-running capture as DEVICE_NOT_BOOTED', async () => {
+    const { runner, adb } = setup();
+    const other = DeviceId.parse('emulator-5556');
+    runner.respondWithBytes(ADB, ['-s', 'emulator-5556', 'exec-out', ...SCREENCAP], {
+      exitCode: notRunning.exitCode,
+      stderr: notRunning.stderr,
+    });
+    const error = await rejection(adb.execOut(other, SCREENCAP));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5556 is not running');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it('reads the mid-boot offline capture as DEVICE_NOT_BOOTED', async () => {
+    const { runner, adb } = setup();
+    runner.respondWithBytes(ADB, ARGV, { exitCode: offline.exitCode, stderr: offline.stderr });
+    const error = await rejection(adb.execOut(serial, SCREENCAP));
+    expect(error.code).toBe('DEVICE_NOT_BOOTED');
+    expect(error.message).toBe('Device emulator-5554 has not finished booting');
+    expect(error.hint).toBe(NOT_READY_HINT);
+  });
+
+  it('matches the not-found line against the serial passed in', async () => {
+    const { runner, adb } = setup();
+    runner.respondWithBytes(ADB, ARGV, { exitCode: notRunning.exitCode, stderr: notRunning.stderr });
+    expect((await rejection(adb.execOut(serial, SCREENCAP))).code).toBe('COMMAND_FAILED');
+  });
+
+  it('raises COMMAND_FAILED for any other non-zero exit without the raw bytes', async () => {
+    const { runner, adb } = setup();
+    runner.respondWithBytes(ADB, ARGV, {
+      exitCode: 1,
+      stdout: new TextEncoder().encode('SECRET-BYTES'),
+      stderr: 'screencap: boom\n',
+    });
+    const error = await rejection(adb.execOut(serial, SCREENCAP));
+    expect(error.code).toBe('COMMAND_FAILED');
+    expect(error.message).toBe('adb exec-out screencap -p exited with code 1: screencap: boom (stdout 12 bytes)');
+    expect(error.message).not.toContain('SECRET');
+  });
+
+  it('raises ADB_NOT_FOUND when adb is missing', async () => {
+    const { runner, adb } = setup();
+    runner.failNotFound(ADB, ARGV);
+    expect((await rejection(adb.execOut(serial, SCREENCAP))).code).toBe('ADB_NOT_FOUND');
+  });
+
+  it('passes COMMAND_TIMEOUT through', async () => {
+    const { runner, adb } = setup();
+    runner.failTimeout(ADB, ARGV);
+    expect((await rejection(adb.execOut(serial, SCREENCAP))).code).toBe('COMMAND_TIMEOUT');
+  });
+});

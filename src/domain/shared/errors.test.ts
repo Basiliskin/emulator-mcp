@@ -32,4 +32,10 @@ describe('DomainError', () => {
     expect(error.code).toBe('APP_INSTALL_FAILED');
     expect(error.hint).toBe('check the file');
   });
+
+  it('accepts SCREENSHOT_FAILED as a code', () => {
+    const error = new DomainError('SCREENSHOT_FAILED', 'The device returned no image', 'try again');
+    expect(error.code).toBe('SCREENSHOT_FAILED');
+    expect(error.hint).toBe('try again');
+  });
 });

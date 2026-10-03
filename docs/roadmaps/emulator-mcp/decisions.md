@@ -132,7 +132,7 @@
 - 2026-10-03 | horizon 12 | ui_type lives in a new group file src/interface/mcp/text-tools.ts spread last in main.ts (thirteenth name); ui-tools.ts is not edited — because the user confirmed this at the horizon 12 preview
 - 2026-10-03 | horizon 12 | ui_type takes { device, text } and returns { text }; success means the device accepted the command, with no read-back in the Tool; the spec's selector argument is not built — because no UI tree read exists
 - 2026-10-03 | horizon 12 | A read-back or delivery that would need adb.ts or the Command Runner to change is a stop-and-replan in horizon 12, and no fallback mechanism is built in advance — because earlier decisions keep them fixed
-- 2026-10-03 | horizon 12 | ui_type read-back is `adb shell uiautomator dump /sdcard/mcp-readback.xml` then `adb exec-out cat`, the EditText text attribute with XML escapes undone — because both byte-exact controls and the empty field passed [text-field-readback-control.json]
+- 2026-10-03 | horizon 12 | ui_type read-back is `adb shell uiautomator dump /sdcard/mcp-readback.xml` then `adb exec-out cat`, the EditText text attribute with XML escapes undone — because both byte-exact — see horizon-12 roadmap.md
 - 2026-10-03 | horizon 12 | Typed Text: send the text single-quoted as one adb argument; allow 89 ASCII chars (no ' [ ] { } ^), reject %s, newline, non-ASCII, >40 chars — only that form survived [input-text-quoted-probe.json rule.basis]
 - 2026-10-03 | horizon 12 | Untypable through ui_type: ' [ ] { } ^, a literal %s, multi-line text, accented or non-English letters, emoji, anything over 40 characters [input-text-quoted-probe.json]
 - 2026-10-03 | horizon 12 | TEXT_INPUT_FAILED from the spec is not added; failed typing is COMMAND_FAILED — because no Capture shows a distinct failure shape
@@ -144,3 +144,13 @@
 - 2026-10-03 | horizon 12 | ui_type literal %s: rejected INVALID_ARGUMENT — fixture class `percent-s-literal` does not survive; smoke S18 field empty; a lone % is typable (S12)
 - 2026-10-03 | horizon 12 | ui_type non-ASCII: rejected INVALID_ARGUMENT — fixture class `non-ascii` does not survive; smoke S20 (é) and S21 (emoji) fields empty
 - 2026-10-03 | horizon 12 | ui_type shell execution: typed as plain text — fixture rows `inject-semicolon/ampersand/pipe/dollar-subst/backtick` survive; smoke S8, S9 read back equal, S25 `ls -A /` unchanged
+- 2026-10-03 | horizon 13 | Horizon 13 builds the screenshot groundwork in five phases and stops at validated PNG bytes; file name rule, file store and the screen_screenshot Tool + smoke are horizon 14 — because — see horizon-13 roadmap.md
+- 2026-10-03 | horizon 13 | SCREENSHOT_FAILED is added, first emitted by the Android screen capturer when output is empty or lacks the PNG signature; hint is a plain "try again" — because the user chose it at the horizon 13 preview
+- 2026-10-03 | horizon 13 | Screenshots are saved under the system temp folder plus emulator-mcp, a literal in main.ts, not configurable yet; file-write failures reuse COMMAND_FAILED — because the user chose this at the horizon 13 preview
+- 2026-10-03 | horizon 13 | screencap evidence is a JSON summary (length, sha256, first 32 bytes, IHDR size); no PNG file is committed — because the user chose this at the horizon 13 preview
+- 2026-10-03 | horizon 13 | screen_screenshot takes { device } only and returns { screenshot: { path, sizeBytes } }; the server names the file; the spec's outputPath and snake_case artifacts map are not followed — see horizon-13 roadmap.md
+- 2026-10-03 | horizon 13 | Bytes output is added beside the text path: CommandRunner.runBytes and Adb.execOut are new methods, existing run/CommandOutput/Adb methods and tests stay untouched, code is duplicated — see horizon-13 roadmap.md
+- 2026-10-03 | horizon 13 | runBytes duplicates run's spawn body instead of sharing a helper — because extracting one would edit the path all thirteen existing Tools use
+- 2026-10-03 | horizon 13 | Adb.execOut rules: 255 'device not found' ← screencap.device-not-running.summary.json; 255 'device offline' ← screencap.mid-boot.summary.json; 30 s default ← screencap.timing.txt
+- 2026-10-03 | horizon 13 | Tools that write files return { <noun>: { path, sizeBytes } } in camelCase, the server names the file; the store port picks name and location — because screen_screenshot set this precedent
+- 2026-10-03 | horizon 13 | AndroidScreenCapturer accepts only output longer than 8 bytes starting with the PNG signature, else SCREENSHOT_FAILED; an all-black or secure-window image is a valid PNG and cannot be detected

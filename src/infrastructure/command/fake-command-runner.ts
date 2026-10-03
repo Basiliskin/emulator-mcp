@@ -1,5 +1,6 @@
 import { DomainError } from '../../domain/shared/errors.js';
 import { CommandNotFoundError, type CommandOutput, type CommandRunner } from './command-runner.js';
+import type { CommandBytesOutput } from './command-runner.js';
 
 export interface RecordedCall {
   readonly command: string;
@@ -19,6 +20,7 @@ const keyOf = (command: string, args: readonly string[]): string => JSON.stringi
 export class FakeCommandRunner implements CommandRunner {
   readonly calls: RecordedCall[] = [];
   private readonly scripted = new Map<string, Scripted | Sequence>();
+  private readonly scriptedBytes = new Map<string, CommandBytesOutput>();
 
   respondWith(command: string, args: readonly string[], output: Partial<CommandOutput>): this {
     this.scripted.set(keyOf(command, args), { output: { exitCode: 0, stdout: '', stderr: '', ...output } });
@@ -54,6 +56,25 @@ export class FakeCommandRunner implements CommandRunner {
       return Promise.reject(new Error(`Unscripted command: ${command} ${JSON.stringify(args)}`));
     }
     return 'error' in response ? Promise.reject(response.error) : Promise.resolve(response.output);
+  }
+
+  respondWithBytes(command: string, args: readonly string[], output: Partial<CommandBytesOutput>): this {
+    this.scriptedBytes.set(keyOf(command, args), { exitCode: 0, stdout: new Uint8Array(), stderr: '', ...output });
+    return this;
+  }
+
+  runBytes(
+    command: string,
+    args: readonly string[],
+    options: { readonly timeoutMs: number },
+  ): Promise<CommandBytesOutput> {
+    this.calls.push({ command, args, timeoutMs: options.timeoutMs });
+    const key = keyOf(command, args);
+    const bytes = this.scriptedBytes.get(key);
+    if (bytes !== undefined) return Promise.resolve({ ...bytes, stdout: new Uint8Array(bytes.stdout) });
+    const failure = this.scripted.get(key);
+    if (failure !== undefined && 'error' in failure) return Promise.reject(failure.error);
+    return Promise.reject(new Error(`Unscripted command: ${command} ${JSON.stringify(args)}`));
   }
 }
 

@@ -8,7 +8,8 @@ export type ErrorCode =
   | 'DEVICE_NOT_FOUND'
   | 'DEVICE_NOT_BOOTED'
   | 'APP_NOT_INSTALLED'
-  | 'APP_INSTALL_FAILED';
+  | 'APP_INSTALL_FAILED'
+  | 'SCREENSHOT_FAILED';
 
 export class DomainError extends Error {
   readonly code: ErrorCode;

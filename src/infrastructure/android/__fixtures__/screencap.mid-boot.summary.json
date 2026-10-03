@@ -1,0 +1,21 @@
+{
+  "observed": true,
+  "capturedAt": "2026-10-03",
+  "apiLevel": 36,
+  "avd": "Medium_Phone_API_36.1",
+  "address": "emulator-5554",
+  "argv": ["adb", "-s", "emulator-5554", "exec-out", "screencap", "-p"],
+  "attempts": [
+    {
+      "attempt": 1,
+      "launch": "emulator -avd Medium_Phone_API_36.1 -no-snapshot-save -no-snapshot-load -no-audio (cold boot), screencap polled every 250 ms together with getprop sys.boot_completed",
+      "observations": [
+        { "secondsAfterLaunch": 0.029, "adbListsDevice": false, "exitCode": 255, "stderr": "error: device 'emulator-5554' not found\n", "stdoutByteLength": 0, "stdoutBase64": "", "bootCompleted": "" },
+        { "secondsAfterLaunch": 1.436, "adbListsDevice": "offline", "exitCode": 255, "stderr": "error: device offline\n", "stdoutByteLength": 0, "stdoutBase64": "", "bootCompleted": "" },
+        { "secondsAfterLaunch": 14.451, "exitCode": 0, "stderr": "", "stdout": "starts with the PNG signature 89504e470d0a1a0a; length and IHDR not recorded", "bootCompleted": "" },
+        { "secondsAfterLaunch": 23.491, "exitCode": 0, "stderr": "", "stdout": "starts with the PNG signature", "bootCompleted": "1" }
+      ]
+    }
+  ],
+  "summary": "One cold boot, one attempt. Before the Device was listed: exit 255, stderr \"error: device 'emulator-5554' not found\". While adb listed it as offline: exit 255, stderr \"error: device offline\", stdout empty. From about 14 s, before sys.boot_completed was 1, screencap already returned exit 0 with a PNG-signature body. No shape resembling the `adb shell` exit-20 \"Can't find service\" line was seen. Each distinct shape was recorded once, at its first poll; later identical polls were not logged."
+}

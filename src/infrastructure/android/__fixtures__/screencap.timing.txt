@@ -1,0 +1,7 @@
+scenario	wall_clock_s	command
+success-1	0.768	adb -s emulator-5554 exec-out screencap -p
+success-2	0.676	adb -s emulator-5554 exec-out screencap -p
+success-3	0.657	adb -s emulator-5554 exec-out screencap -p
+success-4	0.660	adb -s emulator-5554 exec-out screencap -p
+success-5	0.693	adb -s emulator-5554 exec-out screencap -p
+Limits: Adb command timeout 30 s. Rule: slowest run 0.768 s x3 = 2.3 s, rounded up to the next 5 s = 5 s. 5 s is under 30 s, so the Adb default fits and exec-out needs no per-call timeout. Runs were on a warm emulator showing the launcher; a loaded emulator is unmeasured.
