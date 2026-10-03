@@ -11,6 +11,7 @@ import { PressKey } from '../application/press-key.js';
 import { SetPermission } from '../application/set-permission.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
 import { TerminateApp } from '../application/terminate-app.js';
+import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
@@ -24,6 +25,7 @@ import { AndroidEmulatorBooter } from '../infrastructure/android/android-emulato
 import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulator-stopper.js';
 import { AndroidKeyPresser } from '../infrastructure/android/android-key-presser.js';
 import { AndroidPermissionSetter } from '../infrastructure/android/android-permission-setter.js';
+import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
@@ -31,6 +33,7 @@ import { appTools } from './mcp/app-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
 import { permissionTools } from './mcp/permission-tools.js';
 import { createServer } from './mcp/server.js';
+import { textTools } from './mcp/text-tools.js';
 import { uiTools } from './mcp/ui-tools.js';
 
 async function main(): Promise<void> {
@@ -69,6 +72,7 @@ async function main(): Promise<void> {
   const uninstaller = new AndroidAppUninstaller(adb);
   const keyPresser = new AndroidKeyPresser(adb);
   const permissionSetter = new AndroidPermissionSetter(adb);
+  const textTyper = new AndroidTextTyper(adb);
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -86,6 +90,7 @@ async function main(): Promise<void> {
     }),
     ...uiTools({ pressKey: new PressKey([catalog], keyPresser) }),
     ...permissionTools({ setPermission: new SetPermission([catalog], permissionSetter) }),
+    ...textTools({ typeText: new TypeText([catalog], textTyper) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

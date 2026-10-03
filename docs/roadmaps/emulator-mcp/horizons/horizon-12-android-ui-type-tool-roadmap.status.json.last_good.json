@@ -1,0 +1,142 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.json",
+  "roadmapTask": "Plan horizon 12 of emulator-mcp: build the Android ui_type Tool (type text into the focused field of a booted Android emulator) end to end as the thirteenth MCP Tool, opening with a test-app variant that has a readable text field and a quoting probe on a real emulator; the text rule is set from that evidence and anything that cannot be delivered safely is rejected.",
+  "createdAt": "2026-10-03T09:52:56Z",
+  "updatedAt": "2026-10-03T12:51:22Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "text-field-variant-readback",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "facc4cf990e500bd97e8084aea611d154666b9fa",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T09:52:56Z",
+      "notes": "already dirty at start (docs only): docs/roadmaps/emulator-mcp/blockers.md,docs/roadmaps/emulator-mcp/decisions.md,docs/roadmaps/emulator-mcp/discoveries.md,docs/roadmaps/emulator-mcp/horizons/horizon-11-android-set-permission-tool-roadmap.status.json.last_good.json,docs/roadmaps/emulator-mcp/next-horizon-brief.md,docs/roadmaps/emulator-mcp/state.md,docs/roadmaps/emulator-mcp/archive/horizon-11-android-set-permission-tool-roadmap.status.json.last_good.json,docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.json,docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.md | changed: tools/test-apk/build.sh, tools/test-apk/README.md, tools/test-apk/src-text-field/MainActivity.java (new), src/infrastructure/android/__fixtures__/text-field-readback-control.json (new), docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries}.md lines. Adds --with-text-field variant + uiautomator-dump read-back Capture (3 controls pass, 3 old variants byte-identical). Emulator was booted by this phase and left running; krag_app and testapp.nolauncher pre-existed. | verified: gates green, grade passed, no demotions",
+      "completedAt": "2026-10-03T09:57:29Z",
+      "gateRun": "npm run check: pass (tsc, eslint incl. g1-g4 import/console rules, vitest; exit 0)",
+      "gradeResult": {
+        "phaseId": "text-field-variant-readback",
+        "dimensionScores": [
+          {
+            "dimensionId": "existing-variants-and-source-untouched",
+            "score": 9,
+            "pass": true,
+            "evidence": "baseline diff only build.sh+README plus two new files, no .ts; classes.dex sha256 before/after equal for all three variants; 10 would need per-variant dump outputs written out in full"
+          },
+          {
+            "dimensionId": "readback-byte-exact-controls",
+            "score": 10,
+            "pass": true,
+            "evidence": "3 cases with raw XML (&amp; &#10; visible), hex c3a9/0a, 143 bytes; mechanism tried-first-and-why recorded"
+          },
+          {
+            "dimensionId": "character-list-single-source",
+            "score": 10,
+            "pass": true,
+            "evidence": "one entry per item, per-entry index/hex presence mapping, all present in read-back"
+          },
+          {
+            "dimensionId": "emulator-state-and-focus-readings",
+            "score": 10,
+            "pass": true,
+            "evidence": "exact commands at start/after launch (all 3 cases)/after uninstall; pre-existing packages named"
+          },
+          {
+            "dimensionId": "memory-lines-scoped-to-ui-type",
+            "score": 9,
+            "pass": true,
+            "evidence": "ui_type-scoped suffix on horizon 9/10/11 copies, open_url line restated, 1 decision, 2 pointers; line-length cap not mechanically checked"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "quoting-probe-text-rule",
+      "status": "blocked",
+      "attempts": 2,
+      "baseRef": "facc4cf990e500bd97e8084aea611d154666b9fa",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T09:59:58Z",
+      "notes": "already dirty at start: docs/roadmaps/emulator-mcp/archive/horizon-11-android-set-permission-tool-roadmap.status.json.last_good.json,docs/roadmaps/emulator-mcp/blockers.md,docs/roadmaps/emulator-mcp/decisions.md,docs/roadmaps/emulator-mcp/discoveries.md,docs/roadmaps/emulator-mcp/horizons/horizon-11-android-set-permission-tool-roadmap.status.json.last_good.json,docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.json,docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.md,docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.status.json,docs/roadmaps/emulator-mcp/next-horizon-brief.md,docs/roadmaps/emulator-mcp/state.md,tools/test-apk/README.md,tools/test-apk/build.sh,docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.status.json.last_good.json,src/infrastructure/android/__fixtures__/text-field-readback-control.json,tools/test-apk/src-text-field/ | changed: src/infrastructure/android/__fixtures__/input-text-quoted-probe.json (new); decisions.md +4 lines, discoveries.md +3, blockers.md suffix on h10/h11 quoting lines + 1 open_url line. 144 pilot + 132 full + 20 extra rows; rule: single-quoted form, 89 ASCII chars, max 40 (user-confirmed; 3x-rule alone allowed 60). Deviation: Step B took single and backslash though neither passed pilot with zero gaps (stated in fixture). Emulator running; variant uninstalled; /sdcard/mcp-readback.xml removed. | verify: gates green; grading payload: notes + fixture read by grader. Grade sheet: probe-adds-one-evidence-file 9, classified-from-readback 9, pilot-and-full-coverage 7, harmless 6, rule 6. | verify fix-up 2026-10-03T12:49:35Z: added endState.shellCwdListingAfterProbe, notObservable, rule.basis, rowCounts and a redirect-row note to the fixture; decisions line cites rule.basis. Max length 40 vs x3 arithmetic (60) is a user choice, not changed. | re-grade over the 2 failing dimensions only; other 3 carried forward. User override requested for rule-follows-from-fixture (40-char cap) — not attached because harmless-payloads still fails and was not covered.",
+      "gateRun": "npm run check: pass (exit 0)",
+      "blockedReason": "Grade failed on re-grade: harmless-payloads-and-device-readings 7<8 (bare a;b a&b a|b a$b a( a) a` rows run something other than echo; no listing of / taken before the first row; neither fixable after the fact). rule-follows-from-fixture 6<8 stays failing for the 40-char cap: user authorized an override for that dimension on 2026-10-03T12:51:22Z, to be attached when the phase can close.",
+      "failures": [
+        {
+          "at": "2026-10-03T12:20:04Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "harmless-payloads-and-device-readings 6 (min 8); rule-follows-from-fixture 6 (min 8); pilot-and-full-coverage 7 (min 7) pass",
+          "dimensionIds": [
+            "harmless-payloads-and-device-readings",
+            "rule-follows-from-fixture"
+          ]
+        },
+        {
+          "at": "2026-10-03T12:51:22Z",
+          "attempt": 2,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "re-grade after fixture fix-up: harmless-payloads-and-device-readings 7 (min 8); rule-follows-from-fixture 6 (min 8, max length 40 vs arithmetic 60)",
+          "dimensionIds": [
+            "harmless-payloads-and-device-readings",
+            "rule-follows-from-fixture"
+          ]
+        }
+      ],
+      "gradeResult": {
+        "phaseId": "quoting-probe-text-rule",
+        "dimensionScores": [
+          {
+            "dimensionId": "probe-adds-one-evidence-file",
+            "score": 9,
+            "pass": true,
+            "evidence": "carried forward from first sheet"
+          },
+          {
+            "dimensionId": "classified-from-readback",
+            "score": 9,
+            "pass": true,
+            "evidence": "carried forward from first sheet"
+          },
+          {
+            "dimensionId": "pilot-and-full-coverage",
+            "score": 7,
+            "pass": true,
+            "evidence": "carried forward from first sheet; rowCounts now stated in the fixture"
+          },
+          {
+            "dimensionId": "harmless-payloads-and-device-readings",
+            "score": 7,
+            "pass": false,
+            "evidence": "raw / listing, stderr and notObservable now present; still: non-echo bare rows, no pre-run listing"
+          },
+          {
+            "dimensionId": "rule-follows-from-fixture",
+            "score": 6,
+            "pass": false,
+            "evidence": "case names now cited via rule.basis; max length 40 vs arithmetic 60 (user choice)"
+          }
+        ],
+        "overallPass": false
+      }
+    },
+    {
+      "phaseId": "typed-text-and-type-text-use-case",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "android-text-typer",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "ui-type-tool-smoke",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

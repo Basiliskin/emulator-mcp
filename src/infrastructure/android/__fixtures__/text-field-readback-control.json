@@ -1,0 +1,442 @@
+{
+  "capturedAt": "2026-10-03",
+  "apiLevel": "36.1",
+  "avd": "Medium_Phone_API_36.1",
+  "address": "emulator-5554",
+  "variant": {
+    "buildArgv": [
+      "bash",
+      "tools/test-apk/build.sh",
+      "--with-text-field"
+    ],
+    "package": "com.example.testapp.textfield",
+    "activity": "com.example.testapp.MainActivity",
+    "buildExit": 0,
+    "builtLine": "built tools/test-apk/build/test-app-text-field.apk (8611 bytes)",
+    "apksignerVerify": "exit 0, no output besides JVM native-access warnings"
+  },
+  "mechanism": {
+    "name": "uiautomator-dump-exec-out-cat",
+    "tried": [
+      {
+        "order": 1,
+        "name": "uiautomator-dump-exec-out-cat",
+        "dumpArgv": [
+          "adb",
+          "shell",
+          "uiautomator",
+          "dump",
+          "/sdcard/mcp-readback.xml"
+        ],
+        "readArgv": [
+          "adb",
+          "exec-out",
+          "cat",
+          "/sdcard/mcp-readback.xml"
+        ],
+        "decode": "parse the XML, take the text attribute of the single android.widget.EditText node (XML escapes such as &gt; and &#10; undone by the parser)",
+        "outcome": "passed both byte-exactness controls and the empty-field case; candidate (2) logcat listener not needed and not built"
+      }
+    ]
+  },
+  "startState": {
+    "emulatorNote": "no emulator was running at the start of the phase; Medium_Phone_API_36.1 was booted with `emulator -avd Medium_Phone_API_36.1 -no-snapshot-save -no-audio` (left running at the end)",
+    "pmListPackagesGrepExample": {
+      "command": "adb shell 'pm list packages | grep example'",
+      "output": "package:com.example.krag_app\npackage:com.example.testapp.nolauncher\n",
+      "exitCode": 0
+    },
+    "mCurrentFocus": {
+      "command": "adb shell 'dumpsys window | grep mCurrentFocus'",
+      "output": "  mCurrentFocus=Window{845af62 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\n"
+    }
+  },
+  "installArgv": [
+    "adb",
+    "install",
+    "-r",
+    "tools/test-apk/build/test-app-text-field.apk"
+  ],
+  "characterList": [
+    "abcdefghijklmnopqrstuvwxyz",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "0123456789",
+    "@",
+    ".",
+    "-",
+    "_",
+    "+",
+    "=",
+    ",",
+    ":",
+    "/",
+    "~",
+    "user@example.com",
+    " ",
+    "%s",
+    "é",
+    "'",
+    "\"",
+    "\\",
+    "$",
+    "`",
+    ";",
+    "&",
+    "|",
+    "(",
+    ")",
+    "<",
+    ">",
+    "*",
+    "?",
+    "#",
+    "!",
+    "\n"
+  ],
+  "builtinString": "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 @ . - _ + = , : / ~ user@example.com %s é ' \" \\ $ ` ; & | ( ) < > * ? # !\nend",
+  "characterListPresence": [
+    {
+      "entry": "abcdefghijklmnopqrstuvwxyz",
+      "entryUtf8Hex": "6162636465666768696a6b6c6d6e6f707172737475767778797a",
+      "firstIndexInBuiltinReadback": 0,
+      "presentInReadback": true
+    },
+    {
+      "entry": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "entryUtf8Hex": "4142434445464748494a4b4c4d4e4f505152535455565758595a",
+      "firstIndexInBuiltinReadback": 27,
+      "presentInReadback": true
+    },
+    {
+      "entry": "0123456789",
+      "entryUtf8Hex": "30313233343536373839",
+      "firstIndexInBuiltinReadback": 54,
+      "presentInReadback": true
+    },
+    {
+      "entry": "@",
+      "entryUtf8Hex": "40",
+      "firstIndexInBuiltinReadback": 65,
+      "presentInReadback": true
+    },
+    {
+      "entry": ".",
+      "entryUtf8Hex": "2e",
+      "firstIndexInBuiltinReadback": 67,
+      "presentInReadback": true
+    },
+    {
+      "entry": "-",
+      "entryUtf8Hex": "2d",
+      "firstIndexInBuiltinReadback": 69,
+      "presentInReadback": true
+    },
+    {
+      "entry": "_",
+      "entryUtf8Hex": "5f",
+      "firstIndexInBuiltinReadback": 71,
+      "presentInReadback": true
+    },
+    {
+      "entry": "+",
+      "entryUtf8Hex": "2b",
+      "firstIndexInBuiltinReadback": 73,
+      "presentInReadback": true
+    },
+    {
+      "entry": "=",
+      "entryUtf8Hex": "3d",
+      "firstIndexInBuiltinReadback": 75,
+      "presentInReadback": true
+    },
+    {
+      "entry": ",",
+      "entryUtf8Hex": "2c",
+      "firstIndexInBuiltinReadback": 77,
+      "presentInReadback": true
+    },
+    {
+      "entry": ":",
+      "entryUtf8Hex": "3a",
+      "firstIndexInBuiltinReadback": 79,
+      "presentInReadback": true
+    },
+    {
+      "entry": "/",
+      "entryUtf8Hex": "2f",
+      "firstIndexInBuiltinReadback": 81,
+      "presentInReadback": true
+    },
+    {
+      "entry": "~",
+      "entryUtf8Hex": "7e",
+      "firstIndexInBuiltinReadback": 83,
+      "presentInReadback": true
+    },
+    {
+      "entry": "user@example.com",
+      "entryUtf8Hex": "75736572406578616d706c652e636f6d",
+      "firstIndexInBuiltinReadback": 85,
+      "presentInReadback": true
+    },
+    {
+      "entry": " ",
+      "entryUtf8Hex": "20",
+      "firstIndexInBuiltinReadback": 26,
+      "presentInReadback": true
+    },
+    {
+      "entry": "%s",
+      "entryUtf8Hex": "2573",
+      "firstIndexInBuiltinReadback": 102,
+      "presentInReadback": true
+    },
+    {
+      "entry": "é",
+      "entryUtf8Hex": "c3a9",
+      "firstIndexInBuiltinReadback": 105,
+      "presentInReadback": true
+    },
+    {
+      "entry": "'",
+      "entryUtf8Hex": "27",
+      "firstIndexInBuiltinReadback": 107,
+      "presentInReadback": true
+    },
+    {
+      "entry": "\"",
+      "entryUtf8Hex": "22",
+      "firstIndexInBuiltinReadback": 109,
+      "presentInReadback": true
+    },
+    {
+      "entry": "\\",
+      "entryUtf8Hex": "5c",
+      "firstIndexInBuiltinReadback": 111,
+      "presentInReadback": true
+    },
+    {
+      "entry": "$",
+      "entryUtf8Hex": "24",
+      "firstIndexInBuiltinReadback": 113,
+      "presentInReadback": true
+    },
+    {
+      "entry": "`",
+      "entryUtf8Hex": "60",
+      "firstIndexInBuiltinReadback": 115,
+      "presentInReadback": true
+    },
+    {
+      "entry": ";",
+      "entryUtf8Hex": "3b",
+      "firstIndexInBuiltinReadback": 117,
+      "presentInReadback": true
+    },
+    {
+      "entry": "&",
+      "entryUtf8Hex": "26",
+      "firstIndexInBuiltinReadback": 119,
+      "presentInReadback": true
+    },
+    {
+      "entry": "|",
+      "entryUtf8Hex": "7c",
+      "firstIndexInBuiltinReadback": 121,
+      "presentInReadback": true
+    },
+    {
+      "entry": "(",
+      "entryUtf8Hex": "28",
+      "firstIndexInBuiltinReadback": 123,
+      "presentInReadback": true
+    },
+    {
+      "entry": ")",
+      "entryUtf8Hex": "29",
+      "firstIndexInBuiltinReadback": 125,
+      "presentInReadback": true
+    },
+    {
+      "entry": "<",
+      "entryUtf8Hex": "3c",
+      "firstIndexInBuiltinReadback": 127,
+      "presentInReadback": true
+    },
+    {
+      "entry": ">",
+      "entryUtf8Hex": "3e",
+      "firstIndexInBuiltinReadback": 129,
+      "presentInReadback": true
+    },
+    {
+      "entry": "*",
+      "entryUtf8Hex": "2a",
+      "firstIndexInBuiltinReadback": 131,
+      "presentInReadback": true
+    },
+    {
+      "entry": "?",
+      "entryUtf8Hex": "3f",
+      "firstIndexInBuiltinReadback": 133,
+      "presentInReadback": true
+    },
+    {
+      "entry": "#",
+      "entryUtf8Hex": "23",
+      "firstIndexInBuiltinReadback": 135,
+      "presentInReadback": true
+    },
+    {
+      "entry": "!",
+      "entryUtf8Hex": "21",
+      "firstIndexInBuiltinReadback": 137,
+      "presentInReadback": true
+    },
+    {
+      "entry": "\n",
+      "entryUtf8Hex": "0a",
+      "firstIndexInBuiltinReadback": 138,
+      "presentInReadback": true
+    }
+  ],
+  "cases": [
+    {
+      "case": "empty-field",
+      "launchArgv": [
+        "adb",
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "com.example.testapp.textfield/com.example.testapp.MainActivity"
+      ],
+      "focusAfterLaunch": "mCurrentFocus=Window{b5eb067 u0 com.example.testapp.textfield/com.example.testapp.MainActivity}",
+      "commands": [],
+      "expected": "",
+      "expectedUtf8Hex": "",
+      "rawReadbackArgv": [
+        "adb",
+        "exec-out",
+        "cat",
+        "/sdcard/mcp-readback.xml"
+      ],
+      "rawReadbackOutput": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"0\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/decor_content_parent\" class=\"android.view.ViewGroup\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/content\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\"><node NAF=\"true\" index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.EditText\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"true\" enabled=\"true\" focusable=\"true\" focused=\"true\" scrollable=\"false\" long-clickable=\"true\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\" /></node><node index=\"1\" text=\"\" resource-id=\"android:id/action_bar_container\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,210]\" drawing-order=\"2\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/action_bar\" class=\"android.view.ViewGroup\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,63][1080,210]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"Test App\" resource-id=\"\" class=\"android.widget.TextView\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[42,101][253,172]\" drawing-order=\"1\" hint=\"\" /></node></node></node></node></hierarchy>",
+      "fieldNode": {
+        "focused": "true",
+        "hint": ""
+      },
+      "decoded": "",
+      "decodedUtf8Hex": "",
+      "decodedUtf8Bytes": 0,
+      "equal": true
+    },
+    {
+      "case": "control-word-hello",
+      "launchArgv": [
+        "adb",
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "com.example.testapp.textfield/com.example.testapp.MainActivity"
+      ],
+      "focusAfterLaunch": "mCurrentFocus=Window{8cd2630 u0 com.example.testapp.textfield/com.example.testapp.MainActivity}",
+      "commands": [
+        {
+          "argv": [
+            "adb",
+            "shell",
+            "input",
+            "text",
+            "hello"
+          ],
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "expected": "hello",
+      "expectedUtf8Hex": "68656c6c6f",
+      "rawReadbackArgv": [
+        "adb",
+        "exec-out",
+        "cat",
+        "/sdcard/mcp-readback.xml"
+      ],
+      "rawReadbackOutput": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"0\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/decor_content_parent\" class=\"android.view.ViewGroup\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/content\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"hello\" resource-id=\"\" class=\"android.widget.EditText\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"true\" enabled=\"true\" focusable=\"true\" focused=\"true\" scrollable=\"false\" long-clickable=\"true\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\" /></node><node index=\"1\" text=\"\" resource-id=\"android:id/action_bar_container\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,210]\" drawing-order=\"2\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/action_bar\" class=\"android.view.ViewGroup\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,63][1080,210]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"Test App\" resource-id=\"\" class=\"android.widget.TextView\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[42,101][253,172]\" drawing-order=\"1\" hint=\"\" /></node></node></node></node></hierarchy>",
+      "fieldNode": {
+        "focused": "true",
+        "hint": ""
+      },
+      "decoded": "hello",
+      "decodedUtf8Hex": "68656c6c6f",
+      "decodedUtf8Bytes": 5,
+      "equal": true
+    },
+    {
+      "case": "builtin-selftest-string",
+      "launchArgv": [
+        "adb",
+        "shell",
+        "am",
+        "start",
+        "-n",
+        "com.example.testapp.textfield/com.example.testapp.MainActivity",
+        "--ez",
+        "selftest",
+        "true"
+      ],
+      "focusAfterLaunch": "mCurrentFocus=Window{cd875cb u0 com.example.testapp.textfield/com.example.testapp.MainActivity}",
+      "commands": [],
+      "expected": "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 @ . - _ + = , : / ~ user@example.com %s é ' \" \\ $ ` ; & | ( ) < > * ? # !\nend",
+      "expectedUtf8Hex": "6162636465666768696a6b6c6d6e6f707172737475767778797a204142434445464748494a4b4c4d4e4f505152535455565758595a20303132333435363738392040202e202d205f202b203d202c203a202f207e2075736572406578616d706c652e636f6d20257320c3a920272022205c20242060203b2026207c20282029203c203e202a203f202320210a656e64",
+      "rawReadbackArgv": [
+        "adb",
+        "exec-out",
+        "cat",
+        "/sdcard/mcp-readback.xml"
+      ],
+      "rawReadbackOutput": "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\"><node index=\"0\" text=\"\" resource-id=\"\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"0\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/decor_content_parent\" class=\"android.view.ViewGroup\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/content\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text='abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 @ . - _ + = , : / ~ user@example.com %s é &apos; \" \\ $ ` ; &amp; | ( ) &lt; &gt; * ? # !&#10;end' resource-id=\"\" class=\"android.widget.EditText\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"true\" enabled=\"true\" focusable=\"true\" focused=\"true\" scrollable=\"false\" long-clickable=\"true\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,2400]\" drawing-order=\"1\" hint=\"\" /></node><node index=\"1\" text=\"\" resource-id=\"android:id/action_bar_container\" class=\"android.widget.FrameLayout\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,0][1080,210]\" drawing-order=\"2\" hint=\"\"><node index=\"0\" text=\"\" resource-id=\"android:id/action_bar\" class=\"android.view.ViewGroup\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[0,63][1080,210]\" drawing-order=\"1\" hint=\"\"><node index=\"0\" text=\"Test App\" resource-id=\"\" class=\"android.widget.TextView\" package=\"com.example.testapp.textfield\" content-desc=\"\" checkable=\"false\" checked=\"false\" clickable=\"false\" enabled=\"true\" focusable=\"false\" focused=\"false\" scrollable=\"false\" long-clickable=\"false\" password=\"false\" selected=\"false\" bounds=\"[42,101][253,172]\" drawing-order=\"1\" hint=\"\" /></node></node></node></node></hierarchy>",
+      "fieldNode": {
+        "focused": "true",
+        "hint": ""
+      },
+      "decoded": "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 @ . - _ + = , : / ~ user@example.com %s é ' \" \\ $ ` ; & | ( ) < > * ? # !\nend",
+      "decodedUtf8Hex": "6162636465666768696a6b6c6d6e6f707172737475767778797a204142434445464748494a4b4c4d4e4f505152535455565758595a20303132333435363738392040202e202d205f202b203d202c203a202f207e2075736572406578616d706c652e636f6d20257320c3a920272022205c20242060203b2026207c20282029203c203e202a203f202320210a656e64",
+      "decodedUtf8Bytes": 143,
+      "equal": true
+    }
+  ],
+  "endState": {
+    "uninstall": {
+      "command": "adb uninstall com.example.testapp.textfield",
+      "output": "Success\n"
+    },
+    "pmListPackagesGrepExample": {
+      "command": "adb shell 'pm list packages | grep example'",
+      "output": "package:com.example.krag_app\npackage:com.example.testapp.nolauncher\n",
+      "exitCode": 0
+    },
+    "mCurrentFocus": {
+      "command": "adb shell 'dumpsys window | grep mCurrentFocus'",
+      "output": "  mCurrentFocus=Window{6e57d67 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}\n"
+    },
+    "packagesPresentAtEndAbsentAtStart": [],
+    "note": "com.example.krag_app and com.example.testapp.nolauncher were present at start and are still present; this phase installed only com.example.testapp.textfield, now removed. /sdcard/mcp-readback.xml was deleted. The emulator was booted by this phase and is still running."
+  },
+  "existingVariantsUnchanged": {
+    "command": "for each of default, --no-launcher, --with-permission: bash tools/test-apk/build.sh <v>; aapt2 dump badging; aapt2 dump xmltree --file AndroidManifest.xml; unzip -p <apk> classes.dex | shasum -a 256 — run before and after the build.sh edit, compared with cmp",
+    "classesDexSha256Before": {
+      "default": "cc23ad071e15fcfb90222f8812a24ac59ca80fdd59b3655dc5a708bf1531c13e",
+      "--no-launcher": "cc23ad071e15fcfb90222f8812a24ac59ca80fdd59b3655dc5a708bf1531c13e",
+      "--with-permission": "cc23ad071e15fcfb90222f8812a24ac59ca80fdd59b3655dc5a708bf1531c13e"
+    },
+    "classesDexSha256After": {
+      "default": "cc23ad071e15fcfb90222f8812a24ac59ca80fdd59b3655dc5a708bf1531c13e",
+      "--no-launcher": "cc23ad071e15fcfb90222f8812a24ac59ca80fdd59b3655dc5a708bf1531c13e",
+      "--with-permission": "cc23ad071e15fcfb90222f8812a24ac59ca80fdd59b3655dc5a708bf1531c13e"
+    },
+    "badgingAndXmltreeDumps": "identical before and after for all three (cmp exit 0)"
+  }
+}

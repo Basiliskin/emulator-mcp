@@ -17,14 +17,21 @@ tool only: nothing under `src/` uses it, and `tsc`, ESLint and Vitest do not loo
 bash tools/test-apk/build.sh                # build/test-app.apk, package com.example.testapp, has a launcher
 bash tools/test-apk/build.sh --no-launcher  # build/test-app-no-launcher.apk, package com.example.testapp.nolauncher
 bash tools/test-apk/build.sh --with-permission  # build/test-app-permission.apk, package com.example.testapp.permission
+bash tools/test-apk/build.sh --with-text-field  # build/test-app-text-field.apk, package com.example.testapp.textfield
 ```
 
 `--with-permission` has the launcher and declares one Runtime Permission, `android.permission.CAMERA`.
 The permission is declared only: it is NOT granted at install (`adb install -r` without `-g`), so a
 grant or revoke is observable on it. Check with `aapt2 dump permissions build/test-app-permission.apk`.
 
-The variants differ only in the `MAIN`/`LAUNCHER` intent filter, the declared permission and the
-package id, so all three can be installed at once.
+`--with-text-field` has the launcher and one focused `EditText` (built in code, no layout resources); its
+Java source is the separate directory `src-text-field/`, the other variants compile `src/`. Started with the
+boolean extra `selftest` true, it fills the field with a fixed string holding the whole probe character
+list. Read the field from the host with `adb shell uiautomator dump /sdcard/mcp-readback.xml` and
+`adb exec-out cat /sdcard/mcp-readback.xml` (the `text` attribute of the `EditText` node).
+
+The other variants differ only in the `MAIN`/`LAUNCHER` intent filter, the declared permission and the
+package id; all four can be installed at once.
 
 The script exits non-zero with a message when a tool is missing and runs `apksigner verify` on the result. A throwaway keystore is created at `build/test.keystore`;
 `build/` is git-ignored, so nothing is committed.

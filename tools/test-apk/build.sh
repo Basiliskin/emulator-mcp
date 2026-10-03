@@ -6,8 +6,10 @@ case "$variant" in
   default) package="com.example.testapp"; out_name="test-app.apk"; strip_launcher=0; add_permission=0 ;;
   --no-launcher) package="com.example.testapp.nolauncher"; out_name="test-app-no-launcher.apk"; strip_launcher=1; add_permission=0 ;;
   --with-permission) package="com.example.testapp.permission"; out_name="test-app-permission.apk"; strip_launcher=0; add_permission=1 ;;
-  *) echo "usage: build.sh [--no-launcher|--with-permission]" >&2; exit 2 ;;
+  --with-text-field) package="com.example.testapp.textfield"; out_name="test-app-text-field.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-text-field" ;;
+  *) echo "usage: build.sh [--no-launcher|--with-permission|--with-text-field]" >&2; exit 2 ;;
 esac
+java_src_dir="${java_src_dir:-src}"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -43,7 +45,7 @@ if [ "$add_permission" = 1 ]; then
   rm "$work/AndroidManifest.xml.bak"
 fi
 
-"$java_bin/javac" --release 8 -classpath "$android_jar" -d "$work/classes" "$here/src/MainActivity.java" 2>/dev/null
+"$java_bin/javac" --release 8 -classpath "$android_jar" -d "$work/classes" "$here/$java_src_dir/MainActivity.java" 2>/dev/null
 "$build_tools/d8" --lib "$android_jar" --output "$work" "$work"/classes/com/example/testapp/*.class
 "$build_tools/aapt2" link -o "$work/base.apk" -I "$android_jar" --manifest "$work/AndroidManifest.xml"
 (cd "$work" && zip -q base.apk classes.dex)

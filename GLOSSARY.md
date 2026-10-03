@@ -72,6 +72,14 @@ _Avoid_: key code, keyevent, button
 Sending one Key to a Booted Device.
 _Avoid_: send keyevent, key input
 
+**Typed Text**:
+Text an agent asks to type into the focused field of a Device, checked against a fixed character list and a maximum length before any command is built.
+_Avoid_: input text, string, payload
+
+**Type Text**:
+Sending one Typed Text to a Booted Device.
+_Avoid_: send text, text input
+
 **Runtime Permission**:
 An Android permission an app declares in its manifest and that the device allows to be granted or revoked while the app is installed.
 _Avoid_: access right, privilege, capability

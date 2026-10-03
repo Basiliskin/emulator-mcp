@@ -22,3 +22,5 @@
 - 2026-10-03 | horizon 11 | planned | 5 phases (test-app permission variant; pm grant/revoke captures; Set Permission use case; Android adapter; set_permission Tool + smoke); gate: 0 blockers, 1 major healed, 2 minor items accepted as debt
 - 2026-10-03 | horizon 11 | replanned | revise-phases, 1 phase revised — permission-captures emulator-left-as-found bar rewritten to provable evidence (user-authorized); roadmap revision 1
 - 2026-10-03 | horizon 11 | completed | 5 phases, all verified; 0 amendments, 0 overrides; set_permission is the twelfth Tool, smoke at docs/smoke/horizon-11-set-permission-smoke.md
+- 2026-10-03 | horizon 12 | planned | 5 phases (text-field test-app variant + read-back control; quoting probe + Typed Text rule; Typed Text + Type Text use case; Android adapter; ui_type Tool + smoke); gate: 0 — see horizon-12 roadmap.md
+- 2026-10-03 | horizon 12 | completed | 5 phases, all verified; 0 amendments, 2 overrides; ui_type is the thirteenth Tool, smoke at docs/smoke/horizon-12-ui-type-smoke.md
