@@ -71,3 +71,19 @@ _Avoid_: key code, keyevent, button
 **Press Key**:
 Sending one Key to a Booted Device.
 _Avoid_: send keyevent, key input
+
+**Runtime Permission**:
+An Android permission an app declares in its manifest and that the device allows to be granted or revoked while the app is installed.
+_Avoid_: access right, privilege, capability
+
+**Permission Name**:
+A validated, fully qualified Runtime Permission name an agent asks to change, such as android.permission.CAMERA.
+_Avoid_: permission string, permission id, alias
+
+**Grant / Revoke**:
+The Permission Action: the two changes an agent can ask for on a Runtime Permission.
+_Avoid_: allow, deny, enable, disable
+
+**Set Permission**:
+Asking a Booted Device to grant or revoke one Runtime Permission for one installed app.
+_Avoid_: change permission, toggle permission

@@ -3,9 +3,10 @@ set -euo pipefail
 
 variant="${1:-default}"
 case "$variant" in
-  default) package="com.example.testapp"; out_name="test-app.apk"; strip_launcher=0 ;;
-  --no-launcher) package="com.example.testapp.nolauncher"; out_name="test-app-no-launcher.apk"; strip_launcher=1 ;;
-  *) echo "usage: build.sh [--no-launcher]" >&2; exit 2 ;;
+  default) package="com.example.testapp"; out_name="test-app.apk"; strip_launcher=0; add_permission=0 ;;
+  --no-launcher) package="com.example.testapp.nolauncher"; out_name="test-app-no-launcher.apk"; strip_launcher=1; add_permission=0 ;;
+  --with-permission) package="com.example.testapp.permission"; out_name="test-app-permission.apk"; strip_launcher=0; add_permission=1 ;;
+  *) echo "usage: build.sh [--no-launcher|--with-permission]" >&2; exit 2 ;;
 esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,6 +35,11 @@ fi
 sed "s/@PACKAGE@/$package/" "$here/AndroidManifest.xml" >"$work/AndroidManifest.xml"
 if [ "$strip_launcher" = 1 ]; then
   sed -i.bak '/<intent-filter>/,/<\/intent-filter>/d' "$work/AndroidManifest.xml"
+  rm "$work/AndroidManifest.xml.bak"
+fi
+if [ "$add_permission" = 1 ]; then
+  sed -i.bak 's|<application|<uses-permission android:name="android.permission.CAMERA" />\
+    <application|' "$work/AndroidManifest.xml"
   rm "$work/AndroidManifest.xml.bak"
 fi
 

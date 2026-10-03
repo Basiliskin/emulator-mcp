@@ -19,3 +19,6 @@
 - 2026-10-02 | horizon 9 | completed | 5 phases; 0 amendments, 0 overrides
 - 2026-10-02 | horizon 10 | planned | 5 phases (key event captures; Press Key use case; Android key adapter; ui_press_key Tool + smoke; text/URL/permission captures); gate: 0 blockers, 2 majors healed, 5 minor items accepted as debt
 - 2026-10-03 | horizon 10 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (capture-only-and-device-restored)
+- 2026-10-03 | horizon 11 | planned | 5 phases (test-app permission variant; pm grant/revoke captures; Set Permission use case; Android adapter; set_permission Tool + smoke); gate: 0 blockers, 1 major healed, 2 minor items accepted as debt
+- 2026-10-03 | horizon 11 | replanned | revise-phases, 1 phase revised — permission-captures emulator-left-as-found bar rewritten to provable evidence (user-authorized); roadmap revision 1
+- 2026-10-03 | horizon 11 | completed | 5 phases, all verified; 0 amendments, 0 overrides; set_permission is the twelfth Tool, smoke at docs/smoke/horizon-11-set-permission-smoke.md

@@ -1,0 +1,129 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-11-android-set-permission-tool-roadmap.json",
+  "roadmapTask": "Plan horizon 11 of emulator-mcp: build the Android set_permission MCP Tool end to end (grant/revoke a Runtime Permission for an app on a Booted Android emulator via pm grant / pm revoke), following the shipped ui_press_key slice, plus a tools/test-apk variant that declares a Runtime Permission so the success path is proven in a real-emulator smoke run. User scope: set_permission only; success proven on a new test-app variant.",
+  "createdAt": "2026-10-03T05:32:58.948Z",
+  "updatedAt": "2026-10-03T06:01:08Z",
+  "roadmapRevision": 1,
+  "phases": [
+    {
+      "phaseId": "test-app-permission-variant",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "b7733d5ebd21fb3d11b41380d58d868437d315d9",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T05:33:36.351Z",
+      "unplannedFiles": [],
+      "notes": "Dirty at start: docs/roadmaps memory edits, horizon-10 last_good moves, horizon-11 roadmap files (all docs/roadmaps). refs/baselines/horizon-11=f52197d. Pre-edit manifest sha256: testapp 5f861270…, nolauncher 40bf01ca… (unchanged after). Changed: tools/test-apk/build.sh, tools/test-apk/README.md, GLOSSARY.md. Adds --with-permission variant (com.example.testapp.permission, declares CAMERA via work-copy sed); manual checks all passed (3 builds, apksigner verify, aapt2 dump, bogus usage exit 2). | VERIFY: gates green, graded by separate grader (8/9/10/9), no re-scores, no healer retry. Verifier note: apksigner run from my own shell failed for lack of JAVA_HOME; relied on build.sh internal verify (exit 0).",
+      "completedAt": "2026-10-03T05:38:46.000Z",
+      "gateRun": "npm run check (typecheck+lint+vitest): pass; repo guards g1-g4 covered by npm run lint; manual: 3 builds (build.sh runs apksigner verify) pass, aapt2 dump permissions, manifest sha256 before/after, --bogus usage exit 2",
+      "gradeResult": {
+        "phaseId": "test-app-permission-variant",
+        "dimensionScores": [
+          {
+            "dimensionId": "baseline-ref-fidelity",
+            "score": 8,
+            "pass": true,
+            "evidence": "Ref f52197d resolves; build.sh arm is a pure addition vs ref; lists untracked archive files; no stash. before/after git status not recorded, so not 10."
+          },
+          {
+            "dimensionId": "existing-variants-byte-identical",
+            "score": 9,
+            "pass": true,
+            "evidence": "add_permission=0 in old arms; sha256 testapp 5f8612704987 and nolauncher 40bf01ca2b9d match pre-edit; template diff vs ref empty; no CAMERA in old APKs. Hashes only as ledger prefixes."
+          },
+          {
+            "dimensionId": "variant-declares-exactly-the-permission",
+            "score": 10,
+            "pass": true,
+            "evidence": "Manifest diff vs default work copy is exactly package line + one uses-permission before <application; aapt2 lists only CAMERA; apksigner verify passed in build.sh."
+          },
+          {
+            "dimensionId": "docs-and-repo-hygiene",
+            "score": 9,
+            "pass": true,
+            "evidence": "Usage string correct, --bogus exits 2; README names package/output/CAMERA and NOT granted; glossary 3-line form; no binaries in git. README lists only one check command."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "permission-captures",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "b7733d5ebd21fb3d11b41380d58d868437d315d9",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T05:43:08.885Z",
+      "unplannedFiles": [],
+      "notes": "Added 28 files under src/infrastructure/android/__fixtures__/: pm-grant|pm-revoke.{variant-success,already-granted,not-granted,unknown-permission,not-declared,not-changeable} x3 files (8 scenarios) + dumpsys-package-permission.{initial,after-grant,after-revoke,not-declared-after-grant}.stdout.txt; 6 pointer lines in discoveries.md, 1 decision. Emulator restored (both test apps uninstalled; chrome untouched). Observed: revoke killed the running variant app; undeclared grant/revoke exit 0 silently; dumpsys has no CAMERA line for undeclared app. APKs built to gitignored tools/test-apk/build/. Dirty at start: docs/roadmaps memory edits, GLOSSARY.md, tools/test-apk/*, horizon-11 files. | VERIFY: gates green; first grade failed 2 dims; preHealRef=f418dcaefcc11b7e45ae822b0e3cb54a6bf248d8 | Re-graded only emulator-left-as-found (5) and conclusions-match-recordings (8, passes after healer); raw-capture-fidelity 8, scenario-precondition-proof 7, additions-only 7 carried forward. | REPLAN: rubric emulator-left-as-found rewritten (rev1); phase back to not-started. Existing fixtures/notes carry over; re-grade via verify after execute re-check. | EXECUTE re-check (rev1): added 2 discoveries lines (install flags `-r` no `-g`; chrome end reading vs horizon-10 line 340). No fixture or code change; end readings re-taken (testapp* absent except nolauncher; chrome BLUETOOTH_CONNECT/INTERNET as recorded). | VERIFY (rev1): gates green, separate grader 9/8/8/8/8 all pass, no re-scores, no healer retry. grading payload: notes + file list + memory diffs, grader read files itself.",
+      "failures": [
+        {
+          "at": "2026-10-03T05:45:05Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "emulator-left-as-found 5<7 (no start readings on record); conclusions-match-recordings 5<8 (decisions.md quotes no fixture text or pidof)",
+          "dimensionIds": [
+            "emulator-left-as-found",
+            "conclusions-match-recordings"
+          ],
+          "resolvedBy": "replan",
+          "resolution": "emulator-left-as-found bar rewritten to provable evidence at user request; roadmap revision 1"
+        }
+      ],
+      "completedAt": "2026-10-03T06:01:08Z",
+      "gateRun": "npm run check (typecheck+lint+vitest): pass; git diff refs/baselines/horizon-11 --stat -- src: 28 added fixture files only; exitcode byte counts checked",
+      "gradeResult": {
+        "phaseId": "permission-captures",
+        "dimensionScores": [
+          {
+            "dimensionId": "raw-capture-fidelity",
+            "score": 9,
+            "pass": true,
+            "evidence": "8 scenarios x3 files; exitcode no newline; 19 tab-indented at-lines kept; empties zero-byte. Not 10: no full reproducing command line per scenario."
+          },
+          {
+            "dimensionId": "scenario-precondition-proof",
+            "score": 8,
+            "pass": true,
+            "evidence": "initial granted=false, after-grant granted=true show preconditions; chrome INTERNET shown declared. No explicit before-reading per scenario."
+          },
+          {
+            "dimensionId": "emulator-left-as-found",
+            "score": 8,
+            "pass": true,
+            "evidence": "End readings, -r without -g stated, START readings not recorded named plainly; no restoration claimed."
+          },
+          {
+            "dimensionId": "conclusions-match-recordings",
+            "score": 8,
+            "pass": true,
+            "evidence": "decisions cite fixtures, quote granted= line, pidof 4890 before/empty after; pidof not backed by a fixture file."
+          },
+          {
+            "dimensionId": "additions-only",
+            "score": 8,
+            "pass": true,
+            "evidence": "28 new fixture files only, no .ts or script; discoveries pointer lines, some grouping scenarios."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "set-permission-use-case",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "android-permission-setter",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "set-permission-tool-and-smoke",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}
