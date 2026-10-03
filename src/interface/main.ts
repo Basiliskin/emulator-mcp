@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { BootDevice } from '../application/boot-device.js';
 import { ClearAppData } from '../application/clear-app-data.js';
@@ -10,6 +12,7 @@ import { ListDevices } from '../application/list-devices.js';
 import { PressKey } from '../application/press-key.js';
 import { SetPermission } from '../application/set-permission.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
+import { TakeScreenshot } from '../application/take-screenshot.js';
 import { TerminateApp } from '../application/terminate-app.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
@@ -25,13 +28,16 @@ import { AndroidEmulatorBooter } from '../infrastructure/android/android-emulato
 import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulator-stopper.js';
 import { AndroidKeyPresser } from '../infrastructure/android/android-key-presser.js';
 import { AndroidPermissionSetter } from '../infrastructure/android/android-permission-setter.js';
+import { AndroidScreenCapturer } from '../infrastructure/android/android-screen-capturer.js';
 import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.js';
+import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
 import { appTools } from './mcp/app-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
 import { permissionTools } from './mcp/permission-tools.js';
+import { screenTools } from './mcp/screen-tools.js';
 import { createServer } from './mcp/server.js';
 import { textTools } from './mcp/text-tools.js';
 import { uiTools } from './mcp/ui-tools.js';
@@ -73,6 +79,8 @@ async function main(): Promise<void> {
   const keyPresser = new AndroidKeyPresser(adb);
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
+  const screenCapturer = new AndroidScreenCapturer(adb);
+  const screenshotStore = new FileScreenshotStore({ artifactsDirectory: join(tmpdir(), 'emulator-mcp'), now });
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -91,6 +99,7 @@ async function main(): Promise<void> {
     ...uiTools({ pressKey: new PressKey([catalog], keyPresser) }),
     ...permissionTools({ setPermission: new SetPermission([catalog], permissionSetter) }),
     ...textTools({ typeText: new TypeText([catalog], textTyper) }),
+    ...screenTools({ takeScreenshot: new TakeScreenshot([catalog], screenCapturer, screenshotStore) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

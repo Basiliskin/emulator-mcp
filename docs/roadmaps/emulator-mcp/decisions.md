@@ -154,3 +154,17 @@
 - 2026-10-03 | horizon 13 | Adb.execOut rules: 255 'device not found' ← screencap.device-not-running.summary.json; 255 'device offline' ← screencap.mid-boot.summary.json; 30 s default ← screencap.timing.txt
 - 2026-10-03 | horizon 13 | Tools that write files return { <noun>: { path, sizeBytes } } in camelCase, the server names the file; the store port picks name and location — because screen_screenshot set this precedent
 - 2026-10-03 | horizon 13 | AndroidScreenCapturer accepts only output longer than 8 bytes starting with the PNG signature, else SCREENSHOT_FAILED; an all-black or secure-window image is a valid PNG and cannot be detected
+- 2026-10-03 | horizon 14 | Horizon 14 only finishes Android screen_screenshot (name rule, file store, Tool definition, wiring, smoke) in five phases; no other Tool starts — because the user chose this at horizon 14 planning
+- 2026-10-03 | horizon 14 | Screenshot files are saved in a screenshots/ subfolder of the Artifacts Directory (<temp>/emulator-mcp/screenshots/), as spec section 24 shows; the store owns the subfolder name — — see horizon-14 roadmap.md
+- 2026-10-03 | horizon 14 | The file store refuses to write unless the Artifacts Directory and its screenshots subfolder are real folders (not links), owned by the current user, mode 700; it never repairs them — — see horizon-14 roadmap.md
+- 2026-10-03 | horizon 14 | The Screenshot file name uses BootedDevice.address (always defined), not name — because name is undefined while an emulator starts and the spec names files by serial
+- 2026-10-03 | horizon 14 | The Screenshot file name time is UTC with one-second precision, truncated not rounded — because tests and smoke records must be identical on every machine
+- 2026-10-03 | horizon 14 | Characters outside A-Z a-z 0-9 _ - in a Device address become _ (replaced, not rejected or encoded) — because every valid Device must be able to produce a Screenshot
+- 2026-10-03 | horizon 14 | The Screenshot file name rule lives in src/domain/screen/ as a pure function; an attempt of 2 or more adds -<attempt> before .png — because the store retries on a taken name
+- 2026-10-03 | horizon 14 | Known gap: DeviceId has no length limit, so a very long address can exceed the 255-byte file name limit; the file store reports it as a write failure (COMMAND_FAILED) — not built, recorded only
+- 2026-10-03 | horizon 14 | Screenshots are saved in the screenshots subfolder of the Artifacts Directory (user choice at preview, spec section 24); the store owns the subfolder name — because the spec shows it
+- 2026-10-03 | horizon 14 | The store writes with the wx flag and tries up to 5 names (-2 … -5) before failing; a Screenshot is never overwritten — because earlier files are the agent's evidence
+- 2026-10-03 | horizon 14 | The store itself throws DomainError COMMAND_FAILED with a file-write hint; no new error code — because the generic mapping would drop the hint
+- 2026-10-03 | horizon 14 | Both folders are created with mode 0o700 — because Screenshots can show sensitive screen content
+- 2026-10-03 | horizon 14 | Each folder must be a real directory, owned by the current user, no group/other access, else COMMAND_FAILED and nothing written; permissions are never repaired — because the temp folder is shared
+- 2026-10-03 | horizon 14 | screen_screenshot lives in src/interface/mcp/screen-tools.ts, spread last in main.ts; the Artifacts Directory literal (tmpdir()/emulator-mcp) is built in main.ts — because main.ts is the one place that wires

@@ -4,6 +4,7 @@ import type { DeviceDto } from '../../application/device-dto.js';
 import { appTools } from './app-tools.js';
 import { deviceTools } from './device-tools.js';
 import { permissionTools } from './permission-tools.js';
+import { screenTools } from './screen-tools.js';
 import { textTools } from './text-tools.js';
 import type { ToolDefinition } from './tool-definition.js';
 import { uiTools } from './ui-tools.js';
@@ -28,12 +29,14 @@ function realDefinitions() {
     ),
   };
   const typeText = { execute: vi.fn((input: { device: string; text: string }) => Promise.resolve({ text: input.text })) };
+  const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
     ...uiTools({ pressKey }),
     ...permissionTools({ setPermission }),
     ...textTools({ typeText }),
+    ...screenTools({ takeScreenshot }),
   ];
   return { definitions, bootDevice, getAppInfo, installApp, pressKey, setPermission, typeText };
 }
@@ -50,7 +53,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the thirteen Tools in the order agents see them', () => {
+  it('lists the fourteen Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -65,6 +68,7 @@ describe('Tool definitions', () => {
       'ui_press_key',
       'set_permission',
       'ui_type',
+      'screen_screenshot',
     ]);
   });
 
@@ -81,6 +85,7 @@ describe('Tool definitions', () => {
     expect(requiredArguments(byName(definitions, 'ui_press_key'))).toEqual(['device', 'key']);
     expect(requiredArguments(byName(definitions, 'set_permission'))).toEqual(['device', 'appId', 'permission', 'action']);
     expect(requiredArguments(byName(definitions, 'ui_type'))).toEqual(['device', 'text']);
+    expect(requiredArguments(byName(definitions, 'screen_screenshot'))).toEqual(['device']);
   });
 
   it.each([
@@ -96,6 +101,7 @@ describe('Tool definitions', () => {
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
+    ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
@@ -141,5 +147,13 @@ describe('Tool definitions', () => {
     const result = await byName(definitions, 'ui_type').run({ device: 'Pixel_9', text: 'user@example.com' }, { signal: undefined });
     expect(typeText.execute).toHaveBeenCalledWith({ device: 'Pixel_9', text: 'user@example.com' });
     expect(result).toEqual({ text: 'user@example.com' });
+  });
+
+  it('hands screen_screenshot its device', async () => {
+    const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } })) };
+    const definition = byName(screenTools({ takeScreenshot }), 'screen_screenshot');
+    const result = await definition.run({ device: 'Pixel_9' }, { signal: undefined });
+    expect(takeScreenshot.execute).toHaveBeenCalledWith({ device: 'Pixel_9' });
+    expect(result).toEqual({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } });
   });
 });

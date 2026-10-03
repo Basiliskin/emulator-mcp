@@ -84,6 +84,18 @@ _Avoid_: send text, text input
 A PNG image of what a Booted Device's screen shows at one moment, saved as a file the agent is given the path of.
 _Avoid_: screen grab, snapshot, image
 
+**Screenshot file name**:
+The server-chosen single-segment name `<device address>-<YYYYMMDD>-<HHMMSS>.png` in UTC, with unsafe characters in the address replaced by `_`.
+_Avoid_: output path, screenshot path
+
+**Artifacts Directory**:
+The single host folder, system temp folder plus `emulator-mcp`, under which the server writes every file it produces, each kind in its own fixed subfolder (Screenshots in `screenshots`).
+_Avoid_: output folder, temp folder
+
+**Screenshot Store**:
+The port that saves a Screenshot's bytes as a new file in the Artifacts Directory and reports its path and size; it never overwrites and refuses an unsafe folder.
+_Avoid_: screenshot saver, image writer
+
 **Take Screenshot**:
 Capturing one Screenshot from a Booted Device and storing it in the Artifacts Directory.
 _Avoid_: capture screen, grab screen

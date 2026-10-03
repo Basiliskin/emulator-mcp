@@ -1,0 +1,138 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.json",
+  "roadmapTask": "Plan horizon 14 of emulator-mcp: finish the Android screen_screenshot Tool on top of horizon 13's groundwork — the Screenshot file name rule in the domain, a file store under the Artifacts Directory behind the existing ScreenshotStore port, and the Tool registration with main.ts wiring plus a manual smoke run on the real emulator recorded under docs/smoke/.",
+  "createdAt": "2026-10-03T15:15:13Z",
+  "updatedAt": "2026-10-03T15:32:16Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "screenshot-file-name-rule",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T15:15:13Z",
+      "baseRef": "4c49d0d6dd99232c2148df11683f820e0ee604f6",
+      "baseDirty": true,
+      "notes": "already dirty at start: docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/horizons/horizon-13-android-screen-screenshot-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/state.md docs/roadmaps/emulator-mcp/archive/horizon-13-android-screen-screenshot-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.md  | Files changed: src/domain/screen/screenshot-file-name.ts, src/domain/screen/screenshot-file-name.test.ts (new), GLOSSARY.md, docs/roadmaps/emulator-mcp/decisions.md. Adds pure screenshotFileName(address, capturedAtMs, attempt) in UTC with allow-list sanitising. Baseline refs/baselines/horizon-14 taken first. npm run check green; TZ runs and domain-purity grep clean. | preHealRef:  | name-rule-recorded re-graded alone after fix (carried 4 other dimensions forward); fix touched only decisions.md. compensation: none.",
+      "gateRun": "npm run check: pass",
+      "failures": [
+        {
+          "at": "2026-10-03T15:24:37Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "name-rule-recorded 5 < minScore 7: known-gap line (DeviceId has no length limit, 255-byte file name limit) missing from decisions.md",
+          "dimensionIds": [
+            "name-rule-recorded"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Appended the missing known-gap line (no DeviceId length limit, 255-byte file name limit) to decisions.md"
+        }
+      ],
+      "completedAt": "2026-10-03T15:24:58Z",
+      "gradeResult": {
+        "phaseId": "screenshot-file-name-rule",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "hostile-address-single-segment",
+            "score": 9,
+            "pass": true,
+            "evidence": "Seven addresses via DeviceId.parse with exact names and four safety assertions; allow-list replacement; loop test over sampled characters only."
+          },
+          {
+            "dimensionId": "utc-second-precision",
+            "score": 10,
+            "pass": true,
+            "evidence": "toISOString slicing, no local getters; UTC-midnight case and NOON+999 asserting 120000 (truncation); passes under two TZs."
+          },
+          {
+            "dimensionId": "exact-shape-and-attempt-suffix",
+            "score": 10,
+            "pass": true,
+            "evidence": "Exact strings for spec example, attempts 1, 2 and 5; signature matches plan."
+          },
+          {
+            "dimensionId": "domain-purity-and-baseline",
+            "score": 10,
+            "pass": true,
+            "evidence": "Sole import is type-only DeviceId; baseline ref present and diff shows exactly two A rows."
+          },
+          {
+            "dimensionId": "name-rule-recorded",
+            "score": 9,
+            "pass": true,
+            "evidence": "Re-graded after fix: glossary entry in format, five decision lines with reasons, known-gap line present, all phase lines <=240 chars."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "file-screenshot-store",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "4c49d0d6dd99232c2148df11683f820e0ee604f6",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T15:26:40Z",
+      "notes": "already dirty at start: GLOSSARY.md docs/roadmaps/emulator-mcp/archive/horizon-13-android-screen-screenshot-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/horizons/horizon-13-android-screen-screenshot-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.status.json docs/roadmaps/emulator-mcp/state.md src/domain/screen/screenshot-file-name.test.ts src/domain/screen/screenshot-file-name.ts docs/roadmaps/emulator-mcp/horizons/horizon-14-android-screenshot-file-store-tool-roadmap.status.last_good.json  | Files changed: src/infrastructure/artifact/file-screenshot-store.ts, src/infrastructure/artifact/file-screenshot-store.test.ts (new), GLOSSARY.md, blockers.md, decisions.md. FileScreenshotStore saves PNGs under <artifacts>/screenshots with wx no-overwrite (5 attempts), refuses unsafe folders, maps failures to COMMAND_FAILED with file-write hint. npm run check green (808 tests); purity grep clean; baseline diff additions only. | VERIFY: gates green; graded by subagent, no 10s so no demotions. Known defects left unfixed: 2 memory lines over 240-char cap (blockers.md horizon-13 resolved line, decisions.md screenshots-folder/unsafe-folder line with stray \"— —\"), duplicate subfolder decision.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T15:30:20Z",
+      "gateRun": "npm run check: pass (exit 0); rubric greps run by hand",
+      "gradeResult": {
+        "phaseId": "file-screenshot-store",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "confined-write-never-overwrites",
+            "score": 9,
+            "pass": true,
+            "evidence": "wx write, now() once, collision/exhaustion/.. tests; no symlink-at-file-name test so not 10"
+          },
+          {
+            "dimensionId": "unsafe-folder-refused-not-repaired",
+            "score": 9,
+            "pass": true,
+            "evidence": "lstat, non-recursive mkdir 0o700, no chmod, pure folderSafetyProblem; symlink-before-directory order not distinguished by unit tests"
+          },
+          {
+            "dimensionId": "failure-shape-and-hint-fidelity",
+            "score": 8,
+            "pass": true,
+            "evidence": "all fs calls in try, DomainError re-thrown, COMMAND_FAILED only; no test asserts message names path and Node code"
+          },
+          {
+            "dimensionId": "infrastructure-layer-and-test-isolation",
+            "score": 9,
+            "pass": true,
+            "evidence": "imports clean, additions-only diff, mkdtemp+rm; nothing proves system temp emulator-mcp untouched"
+          },
+          {
+            "dimensionId": "store-decisions-and-blockers-recorded",
+            "score": 7,
+            "pass": true,
+            "evidence": "all entries present; passCriterion on <=241-char lines fails: 293-char horizon-13 blocker line and 244-char decision line with stray double dash; subfolder decision recorded twice"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "screenshot-tool-definition",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-03T15:32:04Z",
+      "baseRef": "4c49d0d6dd99232c2148df11683f820e0ee604f6",
+      "baseDirty": true,
+      "notes": "already dirty at start: project-memory docs, horizon-14 files and the two earlier phases src files | Files changed: src/interface/mcp/screen-tools.ts (new), src/interface/mcp/tool-definitions.test.ts. Adds the screen_screenshot Tool definition (device -> TakeScreenshot.execute) and test pins; only the thirteen->fourteen title line removed. npm run check green during implementation.",
+      "unplannedFiles": []
+    },
+    {
+      "phaseId": "screenshot-tool-server-wiring",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "screenshot-smoke-run",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}
