@@ -1,0 +1,449 @@
+{
+  "command": "adb -s <serial> shell input text <argument>",
+  "apiLevel": "36.1",
+  "capturedAt": "2026-10-03",
+  "cases": [
+    {
+      "case": "space",
+      "character": " ",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Shell split into two arguments; only the first word reached the field (field showed a), the second word was silently dropped; exit 0."
+    },
+    {
+      "case": "single-quote",
+      "character": "'",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a'b"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: no closing quote\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell reports an unclosed quote and runs nothing; field stayed empty; exit 1."
+    },
+    {
+      "case": "double-quote",
+      "character": "\"",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a\"b"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: no closing quote\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell reports an unclosed quote and runs nothing; field stayed empty; exit 1."
+    },
+    {
+      "case": "backslash",
+      "character": "\\",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a\\b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Backslash consumed as an escape: a\\b arrives as ab; exit 0."
+    },
+    {
+      "case": "dollar",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a$b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "$b expanded to empty in the device shell: field showed a; exit 0."
+    },
+    {
+      "case": "dollar-home",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "$HOME"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "$HOME expanded in the device shell to / : field showed /; exit 0."
+    },
+    {
+      "case": "dollar-subst",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "$(echo PROBE_RAN)"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "The device shell ran $(echo PROBE_RAN) and typed its output: field showed PROBE_RAN; exit 0."
+    },
+    {
+      "case": "backtick",
+      "character": "`",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "`echo PROBE_RAN`"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "The device shell ran the backticked echo and typed its output: field showed PROBE_RAN; exit 0."
+    },
+    {
+      "case": "semicolon",
+      "character": ";",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a;echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell split at ; and ran echo PROBE_RAN (stdout line PROBE_RAN); only a was typed."
+    },
+    {
+      "case": "ampersand",
+      "character": "&",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a&echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Single & backgrounded input text and ran echo PROBE_RAN (stdout line PROBE_RAN); only a was typed."
+    },
+    {
+      "case": "pipe",
+      "character": "|",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a|echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell piped input text into echo: PROBE_RAN reached stdout; the field was not readable afterwards (lost focus)."
+    },
+    {
+      "case": "less-than",
+      "character": "<",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a</dev/null"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Shell consumed </dev/null as an input redirect: field showed a; exit 0."
+    },
+    {
+      "case": "greater-than",
+      "character": ">",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a>/dev/null"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Shell consumed >/dev/null as an output redirect: field showed a; exit 0."
+    },
+    {
+      "case": "parentheses",
+      "character": "()",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a(b)c"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: syntax error: unexpected '('\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell syntax error at (; nothing typed; exit 1."
+    },
+    {
+      "case": "asterisk",
+      "character": "*",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a*b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "No file matched a*b, so the shell passed it through: field showed a*b."
+    },
+    {
+      "case": "asterisk-bare",
+      "character": "*",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "*"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Bare * was expanded by the device shell to the names in its working directory: field showed adb_keys."
+    },
+    {
+      "case": "question-mark",
+      "character": "?",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a?b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "No file matched, so the shell passed it through: field showed a?b."
+    },
+    {
+      "case": "hash",
+      "character": "#",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a#b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "Shell treats # inside a word literally: field showed a#b."
+    },
+    {
+      "case": "exclamation",
+      "character": "!",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a!b"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "Field showed a!b."
+    },
+    {
+      "case": "percent",
+      "character": "%",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a%sb"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "input text turns %s into a space (not a shell effect): a%sb typed as a b."
+    },
+    {
+      "case": "newline",
+      "character": "\n",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a\necho PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell treated the newline as a command separator and ran echo PROBE_RAN (stdout line PROBE_RAN); only a was typed."
+    },
+    {
+      "case": "backslash-n",
+      "character": "\\",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a\\necho PROBE_RAN"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "Backslash consumed: text became anecho (the n kept) and nothing was executed; exit 0."
+    },
+    {
+      "case": "non-ascii",
+      "character": "é",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "aéb"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'text':\njava.lang.NullPointerException: Attempt to get length of null array\n\tat com.android.server.input.InputShellCommand.sendText(InputShellCommand.java:393)\n\tat com.android.server.input.InputShellCommand.runText(InputShellCommand.java:365)\n\tat com.android.server.input.InputShellCommand.onCommand(InputShellCommand.java:290)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.input.InputManagerService.onShellCommand(InputManagerService.java:4017)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.hardware.input.IInputManager$Stub.onTransact(IInputManager.java:1650)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "input text threw NullPointerException (InputShellCommand.sendText) for é; nothing typed; exit 255."
+    },
+    {
+      "case": "percent-s-literal",
+      "character": "%s",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a%sb"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "%s is input text's own space escape: a%sb typed as a b; there is no way to type a literal %s with this form."
+    },
+    {
+      "case": "space-as-percent-s",
+      "character": "%s",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "hello%sworld"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "mangled",
+      "note": "hello%sworld typed as hello world: %s is the only way to type a space and survives the shell untouched; exit 0."
+    },
+    {
+      "case": "percent-letters",
+      "character": "%",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "text",
+        "a%xb"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "survives",
+      "note": "% followed by letters other than s is typed literally: field showed a%xb."
+    }
+  ]
+}

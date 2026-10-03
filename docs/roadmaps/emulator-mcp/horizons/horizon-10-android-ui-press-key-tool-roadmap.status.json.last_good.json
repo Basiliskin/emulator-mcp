@@ -1,0 +1,82 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.json",
+  "roadmapTask": "Horizon 10 of emulator-mcp: open the Android typing / keys / URLs / permissions Tool group — record on a real emulator how input keyevent, input text, am start -d and pm grant|revoke behave, and deliver ui_press_key end to end as the eleventh Tool with a recorded smoke run; ui_type, open_url and set_permission are deferred.",
+  "createdAt": "2026-10-03T03:42:08Z",
+  "updatedAt": "2026-10-03T04:00:35Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-key-events",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T03:42:08Z",
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/blockers.md, docs/roadmaps/emulator-mcp/decisions.md, docs/roadmaps/emulator-mcp/discoveries.md, docs/roadmaps/emulator-mcp/horizons/horizon-09-android-app-uninstall-tool-roadmap.status.json.last_good.json, docs/roadmaps/emulator-mcp/next-horizon-brief.md, docs/roadmaps/emulator-mcp/state.md, docs/roadmaps/emulator-mcp/archive/horizon-09-android-app-uninstall-tool-roadmap.status.json.last_good.json, docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.json, docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.md. Changed: 16 input-keyevent.* fixture files + input-keyevent.timing.txt (5 scenarios; mid-boot caught live), GLOSSARY.md (Capture), decisions.md (+2), discoveries.md (+2). Records input keyevent is silent exit 0 for every code, mid-boot = exit-20 shape; verdict supported now; timeout 5s < 30s so default kept. Horizon-9 blocker lines were already resolved. Timing rows for non-home codes are labelled success:<name> because their output equalled home. | Verified: grading payload notes + 16 fixtures + 4 memory files; no re-score demotions.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T03:55:37Z",
+      "gateRun": "npm run check (typecheck + lint + vitest): pass; repoGuards g1-g4 are run by that command",
+      "gradeResult": {
+        "phaseId": "capture-key-events",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "keyevent-fixture-fidelity",
+            "score": 8,
+            "pass": true,
+            "evidence": "Bare-integer exit codes, zero-byte empty streams, real stderr shapes; capture method not stated so not a 10."
+          },
+          {
+            "dimensionId": "keyevent-scenario-coverage",
+            "score": 9,
+            "pass": true,
+            "evidence": "All five scenarios present with real mid-boot triple; mid-boot row lacks boot state seen at capture."
+          },
+          {
+            "dimensionId": "keyevent-timing-exact-commands",
+            "score": 8,
+            "pass": true,
+            "evidence": "Correct header, full command lines, eight success rows; mid-boot listed first, not in run order."
+          },
+          {
+            "dimensionId": "keyevent-verdict-traceable",
+            "score": 10,
+            "pass": true,
+            "evidence": "Verdict names the specific observation (exit 0, empty output for all eight codes); timeout arithmetic matches timing max 0.280."
+          },
+          {
+            "dimensionId": "baseline-ref-before-first-edit",
+            "score": 8,
+            "pass": true,
+            "evidence": "Ref bc89b01f valid, includes uncommitted edits, diff limited to fixtures/docs/GLOSSARY; pre-capture check tail not shown."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "press-key-use-case",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-03T04:00:01Z",
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "notes": "Files: src/domain/input/{key,key.test,key-presser}.ts, src/application/{press-key,press-key.test}.ts, GLOSSARY.md (Key, Press Key). Adds Key value object, KeyPresser port and PressKey use case (lookup before Key.parse, returns {key}). npm run check green, no emulator. Pre-dirty at start: roadmap memory + horizon-10 files + input-keyevent fixtures + Capture glossary term (phase 1).",
+      "unplannedFiles": []
+    },
+    {
+      "phaseId": "android-key-presser",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "ui-press-key-tool",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "capture-text-url-permission",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

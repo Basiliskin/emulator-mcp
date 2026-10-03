@@ -59,3 +59,15 @@ _Avoid_: delete app, remove app
 **App Package File**:
 The validated absolute path, on the machine running the server, of an Android .apk an agent asks to install.
 _Avoid_: apk path, package, binary
+
+**Capture**:
+A committed fixture holding the exact command line, stdout, stderr and exit code of a command run on the real emulator.
+_Avoid_: recording, sample, snapshot
+
+**Key**:
+A validated hardware or navigation key an agent may press on a Device, one of eight fixed names.
+_Avoid_: key code, keyevent, button
+
+**Press Key**:
+Sending one Key to a Booted Device.
+_Avoid_: send keyevent, key input

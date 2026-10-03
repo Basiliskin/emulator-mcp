@@ -1,0 +1,245 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.json",
+  "roadmapTask": "Horizon 10 of emulator-mcp: open the Android typing / keys / URLs / permissions Tool group — record on a real emulator how input keyevent, input text, am start -d and pm grant|revoke behave, and deliver ui_press_key end to end as the eleventh Tool with a recorded smoke run; ui_type, open_url and set_permission are deferred.",
+  "createdAt": "2026-10-03T03:42:08Z",
+  "updatedAt": "2026-10-03T05:07:24Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-key-events",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "startedAt": "2026-10-03T03:42:08Z",
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/blockers.md, docs/roadmaps/emulator-mcp/decisions.md, docs/roadmaps/emulator-mcp/discoveries.md, docs/roadmaps/emulator-mcp/horizons/horizon-09-android-app-uninstall-tool-roadmap.status.json.last_good.json, docs/roadmaps/emulator-mcp/next-horizon-brief.md, docs/roadmaps/emulator-mcp/state.md, docs/roadmaps/emulator-mcp/archive/horizon-09-android-app-uninstall-tool-roadmap.status.json.last_good.json, docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.json, docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.md. Changed: 16 input-keyevent.* fixture files + input-keyevent.timing.txt (5 scenarios; mid-boot caught live), GLOSSARY.md (Capture), decisions.md (+2), discoveries.md (+2). Records input keyevent is silent exit 0 for every code, mid-boot = exit-20 shape; verdict supported now; timeout 5s < 30s so default kept. Horizon-9 blocker lines were already resolved. Timing rows for non-home codes are labelled success:<name> because their output equalled home. | Verified: grading payload notes + 16 fixtures + 4 memory files; no re-score demotions.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T03:55:37Z",
+      "gateRun": "npm run check (typecheck + lint + vitest): pass; repoGuards g1-g4 are run by that command",
+      "gradeResult": {
+        "phaseId": "capture-key-events",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "keyevent-fixture-fidelity",
+            "score": 8,
+            "pass": true,
+            "evidence": "Bare-integer exit codes, zero-byte empty streams, real stderr shapes; capture method not stated so not a 10."
+          },
+          {
+            "dimensionId": "keyevent-scenario-coverage",
+            "score": 9,
+            "pass": true,
+            "evidence": "All five scenarios present with real mid-boot triple; mid-boot row lacks boot state seen at capture."
+          },
+          {
+            "dimensionId": "keyevent-timing-exact-commands",
+            "score": 8,
+            "pass": true,
+            "evidence": "Correct header, full command lines, eight success rows; mid-boot listed first, not in run order."
+          },
+          {
+            "dimensionId": "keyevent-verdict-traceable",
+            "score": 10,
+            "pass": true,
+            "evidence": "Verdict names the specific observation (exit 0, empty output for all eight codes); timeout arithmetic matches timing max 0.280."
+          },
+          {
+            "dimensionId": "baseline-ref-before-first-edit",
+            "score": 8,
+            "pass": true,
+            "evidence": "Ref bc89b01f valid, includes uncommitted edits, diff limited to fixtures/docs/GLOSSARY; pre-capture check tail not shown."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "press-key-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T04:00:01Z",
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "notes": "Files: src/domain/input/{key,key.test,key-presser}.ts, src/application/{press-key,press-key.test}.ts, GLOSSARY.md (Key, Press Key). Adds Key value object, KeyPresser port and PressKey use case (lookup before Key.parse, returns {key}). npm run check green, no emulator. Pre-dirty at start: roadmap memory + horizon-10 files + input-keyevent fixtures + Capture glossary term (phase 1). | Verified: gates green; grading payload notes + 6 files read by grader; no re-score demotions. compensation: none.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T04:06:02Z",
+      "gateRun": "npm run check (typecheck + lint + vitest): pass, exit 0; repoGuards g1-g4 run by that command; baseline diff vs refs/baselines/horizon-10: only 5 new src files + GLOSSARY.md, 0 deletions; Android-term grep clean",
+      "gradeResult": {
+        "phaseId": "press-key-use-case",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "key-closed-set",
+            "score": 10,
+            "pass": true,
+            "evidence": "exact find match, 80-char slice before JSON.stringify, hint from KEY_NAMES.join, KEY_NAMES order pinned by test"
+          },
+          {
+            "dimensionId": "press-key-check-order",
+            "score": 9,
+            "pass": true,
+            "evidence": "lookup -> parse -> port; combined shut-down+invalid case; every rejection asserts no port call; passthrough checked by code/message/hint, not instance identity"
+          },
+          {
+            "dimensionId": "domain-free-of-android",
+            "score": 9,
+            "pass": true,
+            "evidence": "no Android terms or codes; port signature exact; result typed {key:string} rather than Key"
+          },
+          {
+            "dimensionId": "press-key-additive-only",
+            "score": 10,
+            "pass": true,
+            "evidence": "only planned additions, 0 deletions; errors.ts and device-lookup.ts untouched; glossary entries match plan verbatim"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "android-key-presser",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T04:27:13Z",
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "notes": "Files: src/infrastructure/android/android-key-presser.ts, android-key-presser.test.ts. Adds AndroidKeyPresser: maps the eight Keys to codes 4,3,66,67,187,26,24,25 and sends input keyevent through Adb.shell; non-zero exit -> commandFailed. Captures matched the expected shape (silent exit 0, mid-boot exit-20), so no extra rules. npm run check green, no emulator. Pre-dirty at start: roadmap memory, horizon-10 files, input-keyevent fixtures, GLOSSARY.md, phase 1-2 src files. | Verified: gates green; grading payload notes + 2 src files + adb.ts + mid-boot/not-running fixtures read by grader; no re-score demotions. compensation: none.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T04:34:26Z",
+      "gateRun": "npm run check (typecheck + lint + vitest): pass, exit 0; repoGuards g1-g4 run by that command; baseline diff vs refs/baselines/horizon-10: only 2 new adapter files + capture fixtures, adb.ts untouched",
+      "gradeResult": {
+        "phaseId": "android-key-presser",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "keyevent-argv-pinned",
+            "score": 9,
+            "pass": true,
+            "evidence": "it.each over all eight Keys asserts whole runner.calls entry; Record<Key,string> map; table hand-ordered not keyed by KEY_NAMES so not 10."
+          },
+          {
+            "dimensionId": "failure-mapping-replays-captures",
+            "score": 9,
+            "pass": true,
+            "evidence": "mid-boot and not-running replayed from fixture files via real Adb with code/message/hint; test names do not state fixture stems so not 10."
+          },
+          {
+            "dimensionId": "only-server-chosen-code-reaches-shell",
+            "score": 10,
+            "pass": true,
+            "evidence": "Arg list exactly [input,keyevent,KEY_CODES[key]] with no string building or fallback; imports only domain types and ./adb.js."
+          },
+          {
+            "dimensionId": "adapter-stays-in-its-file",
+            "score": 9,
+            "pass": true,
+            "evidence": "Only two new files plus fixtures; adb.ts untouched; no private interpreting function; no added rule so no 10 comment criterion."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "ui-press-key-tool",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T04:36:00Z",
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "notes": "Dirty at start: horizon-10 phases 1-3 work. Changed: src/interface/mcp/ui-tools.ts (new), src/interface/main.ts (additions only), src/interface/mcp/tool-definitions.test.ts (eleven Tools, ui_press_key rows), docs/smoke/horizon-10-ui-press-key-smoke.md (real-emulator MCP stdio run, 20/20 Tool Results matched; app_switch and volume_up device effects not seen, recorded as findings), discoveries.md (+1 pointer). npm run check green (502 tests); baseline diff touches only main.ts and tool-definitions.test.ts among pre-existing files. | Verified 2026-10-03T04:40:42Z: gates green; grading payload notes + ui-tools.ts + main.ts/test diffs + smoke file read by grader; no re-score demotions. Finding: ui_press_key description claims a booting device returns DEVICE_NOT_BOOTED, but smoke S22 saw ok:true mid-boot; consider wording fix. compensation: none needed.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-03T04:40:42Z",
+      "gateRun": "npm run check (typecheck + lint + vitest): pass, exit 0; repoGuards g1-g4 run by that command; baseline diff vs refs/baselines/horizon-10: main.ts additions only (+5 lines), tool-definitions.test.ts only among pre-existing src files",
+      "gradeResult": {
+        "phaseId": "ui-press-key-tool",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "eleventh-tool-thin-and-additive",
+            "score": 9,
+            "pass": true,
+            "evidence": "Thin ui-tools.ts, eleven names pinned with ui_press_key last, main.ts additions only; not 10 because test title and a row placement changed existing test text."
+          },
+          {
+            "dimensionId": "description-states-what-success-means",
+            "score": 7,
+            "pass": true,
+            "evidence": "Names from KEY_NAMES, Booted, accepted-not-effect sentence present; description says still-booting returns DEVICE_NOT_BOOTED but smoke S22 saw ok:true mid-boot, so silent case not reflected; accepted sentence not covered by key-phrase row."
+          },
+          {
+            "dimensionId": "smoke-predictions-and-mismatches",
+            "score": 8,
+            "pass": true,
+            "evidence": "Every Tool-call section has Predicted and Observed; 20 matched = 20 Tool-call sections; S22 prediction hedged and counted as match, findings do not say code-change vs replan."
+          },
+          {
+            "dimensionId": "smoke-device-side-evidence",
+            "score": 9,
+            "pass": true,
+            "evidence": "All eight keys have observation blocks; app_switch and volume_up identical before/after raised as findings; volume_up cause not investigated."
+          },
+          {
+            "dimensionId": "smoke-coverage-and-order",
+            "score": 9,
+            "pass": true,
+            "evidence": "All planned cases present, power last before emu kill, housekeeping labelled; mid-boot shown without attempt count and exit-20 shape never hit over MCP."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "capture-text-url-permission",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-03T04:49:30Z",
+      "baseRef": "40492259b47f050a96bd1227381402ad374890eb",
+      "baseDirty": true,
+      "notes": "Already dirty at start: GLOSSARY.md docs/roadmaps/emulator-mcp/blockers.md docs/roadmaps/emulator-mcp/decisions.md docs/roadmaps/emulator-mcp/discoveries.md docs/roadmaps/emulator-mcp/horizons/horizon-09-android-app-uninstall-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/next-horizon-brief.md docs/roadmaps/emulator-mcp/state.md src/interface/main.ts src/interface/mcp/tool-definitions.test.ts docs/roadmaps/emulator-mcp/archive/horizon-09-android-app-uninstall-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.status.json docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.status.json.last_good.json docs/roadmaps/emulator-mcp/horizons/horizon-10-android-ui-press-key-tool-roadmap.status.last_good.json docs/smoke/horizon-10-ui-press-key-smoke.md src/application/press-key.test.ts src/application/press-key.ts src/domain/input/ src/infrastructure/android/__fixtures__/input-keyevent.device-not-running.exitcode.txt src/infrastructure/android/__fixtures__/input-keyevent.device-not-running.stderr.txt src/infrastructure/android/__fixtures__/input-keyevent.device-not-running.stdout.txt src/infrastructure/android/__fixtures__/input-keyevent.mid-boot.exitcode.txt src/infrastructure/android/__fixtures__/input-keyevent.mid-boot.stderr.txt src/infrastructure/android/__fixtures__/input-keyevent.mid-boot.stdout.txt src/infrastructure/android/__fixtures__/input-keyevent.success.exitcode.txt src/infrastructure/android/__fixtures__/input-keyevent.success.stderr.txt src/infrastructure/android/__fixtures__/input-keyevent.success.stdout.txt src/infrastructure/android/__fixtures__/input-keyevent.timing.txt src/infrastructure/android/__fixtures__/input-keyevent.unknown-code.exitcode.txt src/infrastructure/android/__fixtures__/input-keyevent.unknown-code.stderr.txt src/infrastructure/android/__fixtures__/input-keyevent.unknown-code.stdout.txt src/infrastructure/android/__fixtures__/input-keyevent.unknown-name.exitcode.txt src/infrastructure/android/__fixtures__/input-keyevent.unknown-name.stderr.txt src/infrastructure/android/__fixtures__/input-keyevent.unknown-name.stdout.txt src/infrastructure/android/android-key-presser.test.ts src/infrastructure/android/android-key-presser.ts src/interface/mcp/ui-tools.ts  | Changed: 61 new fixtures (58 outcome files for stems input-text, am-start-view, pm-grant, pm-revoke + 3 *-quoting-probe.json), blockers.md (9 lines resolved/narrowed), decisions.md (+4), discoveries.md (+8). Records: all 4 mid-boot = exit-20 shape; am start no-handler exits 1 (not 0); pm grant not-declared exits 0 silently; ; & | newline $() execute on all three; input text drops words after space, %s=space, é NPE. am start path/query not echoed so URL-shaped cases are inferred, noted in probe. Emulator rebooted and unlocked; chrome BLUETOOTH_CONNECT restored to granted=false; test-app uninstalled. npm run check green (exit 0). adb-shell-quoting-probe.json unchanged. | preHealRef: 8c2faee6c05800962d86110aea43df032669da7b | Verified: gates green; grading payload notes + fixtures + memory files read by grader; failing dimension capture-only-and-device-restored re-graded alone (6→8), other three carried forward; healer fix touched only discoveries.md; no re-score demotions.",
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "at": "2026-10-03T05:06:53Z",
+          "attempt": 1,
+          "by": "verify",
+          "kind": "grade",
+          "detail": "capture-only-and-device-restored 6 < minScore 7: no repo file records the Chrome BLUETOOTH_CONNECT before/after state or its restore",
+          "dimensionIds": [
+            "capture-only-and-device-restored"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Added discoveries.md line recording the Chrome BLUETOOTH_CONNECT before/after state and restore; live dumpsys confirmed granted=false"
+        }
+      ],
+      "completedAt": "2026-10-03T05:07:24Z",
+      "gateRun": "npm run check (typecheck + lint + vitest): pass, exit 0 (twice, before and after the heal); repoGuards g1-g4 run by that command",
+      "gradeResult": {
+        "phaseId": "capture-text-url-permission",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "outcome-captures-or-recorded-gap",
+            "score": 8,
+            "pass": true,
+            "evidence": "All required triples, timing rows and exit codes present; no uiautomator/dumpsys note for success rows, so not a 10."
+          },
+          {
+            "dimensionId": "quoting-probe-complete-and-classified",
+            "score": 8,
+            "pass": true,
+            "evidence": "Schema, 26/26/23 cases, command-specific cases correct; pm-grant dollar-subst and backtick labelled mangled although the shell executed them."
+          },
+          {
+            "dimensionId": "group-verdicts-follow-evidence",
+            "score": 8,
+            "pass": true,
+            "evidence": "Three verdicts, build-scope line, four mid-boot lines, blocker updates present; deferrals name mechanisms, not a horizon-11 action."
+          },
+          {
+            "dimensionId": "capture-only-and-device-restored",
+            "score": 8,
+            "pass": true,
+            "evidence": "Re-graded after fix: discoveries.md line records chrome BLUETOOTH_CONNECT granted=false before and after."
+          }
+        ]
+      }
+    }
+  ]
+}

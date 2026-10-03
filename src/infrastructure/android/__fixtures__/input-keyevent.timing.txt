@@ -1,0 +1,13 @@
+scenario	wall_clock_s	command
+mid-boot	0.037	adb -s emulator-5554 shell input keyevent 3
+success	0.115	adb -s emulator-5554 shell input keyevent 3
+success:back	0.083	adb -s emulator-5554 shell input keyevent 4
+success:enter	0.083	adb -s emulator-5554 shell input keyevent 66
+success:delete	0.070	adb -s emulator-5554 shell input keyevent 67
+success:app_switch	0.097	adb -s emulator-5554 shell input keyevent 187
+success:volume_up	0.280	adb -s emulator-5554 shell input keyevent 24
+success:volume_down	0.254	adb -s emulator-5554 shell input keyevent 25
+success:power	0.095	adb -s emulator-5554 shell input keyevent 26
+unknown-code	0.139	adb -s emulator-5554 shell input keyevent 99999
+unknown-name	0.112	adb -s emulator-5554 shell input keyevent NOT_A_KEY
+device-not-running	0.015	adb -s emulator-5554 shell input keyevent 3

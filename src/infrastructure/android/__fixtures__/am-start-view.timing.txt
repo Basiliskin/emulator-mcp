@@ -1,0 +1,5 @@
+scenario	wall_clock_s	command
+mid-boot	0.073	adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d https://example.com
+success	0.792	adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d https://example.com
+no-handler	0.148	adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d nosuchscheme://x
+device-not-running	0.030	adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d https://example.com

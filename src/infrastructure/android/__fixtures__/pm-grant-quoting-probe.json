@@ -1,0 +1,421 @@
+{
+  "command": "adb -s <serial> shell pm grant <package> <permission>",
+  "apiLevel": "36.1",
+  "capturedAt": "2026-10-03",
+  "cases": [
+    {
+      "case": "space",
+      "character": " ",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "Shell split the permission into two arguments; pm saw android.permission.Aa and dropped b (Unknown permission android.permission.Aa); exit 255."
+    },
+    {
+      "case": "single-quote",
+      "character": "'",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa'b"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: no closing quote\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell reports an unclosed quote and runs nothing; exit 1."
+    },
+    {
+      "case": "double-quote",
+      "character": "\"",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa\"b"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: no closing quote\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell reports an unclosed quote and runs nothing; exit 1."
+    },
+    {
+      "case": "backslash",
+      "character": "\\",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa\\b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aab\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "Backslash consumed as an escape: pm saw android.permission.Aab; exit 255."
+    },
+    {
+      "case": "dollar",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa$b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "$b expanded to empty: pm saw android.permission.Aa; exit 255."
+    },
+    {
+      "case": "dollar-home",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.A$HOME"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.A/\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "$HOME expanded in the device shell to / : pm saw android.permission.A/; exit 255."
+    },
+    {
+      "case": "dollar-subst",
+      "character": "$",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.A$(echo PROBE_RAN)"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.APROBE_RAN\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "The device shell ran $(echo PROBE_RAN) and substituted its output: pm saw android.permission.APROBE_RAN."
+    },
+    {
+      "case": "backtick",
+      "character": "`",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.A`echo PROBE_RAN`"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.APROBE_RAN\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "The device shell ran the backticked echo and substituted its output: pm saw android.permission.APROBE_RAN."
+    },
+    {
+      "case": "semicolon",
+      "character": ";",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa;echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell split at ; and ran echo PROBE_RAN; pm grant itself failed (Unknown permission android.permission.Aa) but the exit code is the echo's 0."
+    },
+    {
+      "case": "ampersand",
+      "character": "&",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa&echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Single & backgrounded pm grant and ran echo PROBE_RAN; pm saw android.permission.Aa and failed, yet the exit code is 0."
+    },
+    {
+      "case": "pipe",
+      "character": "|",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa|echo PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell piped pm grant into echo; PROBE_RAN reached stdout and the exit code is the echo's 0 although pm grant failed."
+    },
+    {
+      "case": "less-than",
+      "character": "<",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa</dev/null"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "Shell consumed </dev/null as an input redirect; pm saw android.permission.Aa; exit 255."
+    },
+    {
+      "case": "greater-than",
+      "character": ">",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa>/dev/null"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "Shell consumed >/dev/null as an output redirect; pm saw android.permission.Aa; exit 255."
+    },
+    {
+      "case": "parentheses",
+      "character": "()",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa(b)c"
+      ],
+      "stdout": "",
+      "stderr": "/system/bin/sh: syntax error: unexpected '('\n",
+      "exitCode": 1,
+      "result": "mangled",
+      "note": "Device shell syntax error at (; nothing ran; exit 1."
+    },
+    {
+      "case": "asterisk",
+      "character": "*",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa*b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa*b\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "No file matched, so the shell passed it through: pm saw android.permission.Aa*b; exit 255."
+    },
+    {
+      "case": "asterisk-bare",
+      "character": "*",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.A*"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.A*\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "Passed through unchanged: pm saw android.permission.A*; exit 255."
+    },
+    {
+      "case": "question-mark",
+      "character": "?",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa?b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa?b\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "Passed through unchanged: pm saw android.permission.Aa?b; exit 255."
+    },
+    {
+      "case": "hash",
+      "character": "#",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa#b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa#b\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "Shell treats # inside a word literally: pm saw android.permission.Aa#b; exit 255."
+    },
+    {
+      "case": "exclamation",
+      "character": "!",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa!b"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa!b\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "Passed through unchanged: pm saw android.permission.Aa!b; exit 255."
+    },
+    {
+      "case": "percent",
+      "character": "%",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa%sb"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa%sb\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "Passed through unchanged: pm saw android.permission.Aa%sb; exit 255."
+    },
+    {
+      "case": "newline",
+      "character": "\n",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa\necho PROBE_RAN"
+      ],
+      "stdout": "PROBE_RAN\n",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aa\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 0,
+      "result": "executes",
+      "note": "Shell treated the newline as a command separator and ran echo PROBE_RAN; pm saw android.permission.Aa; exit code is the echo's 0."
+    },
+    {
+      "case": "backslash-n",
+      "character": "\\",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aa\\necho PROBE_RAN"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aanecho\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "mangled",
+      "note": "Backslash consumed: pm saw android.permission.Aanecho and nothing was executed; exit 255."
+    },
+    {
+      "case": "non-ascii",
+      "character": "é",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "pm",
+        "grant",
+        "com.android.chrome",
+        "android.permission.Aaéb"
+      ],
+      "stdout": "",
+      "stderr": "\nException occurred while executing 'grant':\njava.lang.IllegalArgumentException: Unknown permission android.permission.Aaéb\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:997)\n\tat com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:111)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:895)\n\tat com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:800)\n\tat com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:762)\n\tat com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:590)\n\tat android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:670)\n\tat android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:633)\n\tat com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2714)\n\tat com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)\n\tat com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)\n\tat android.os.ShellCommand.exec(ShellCommand.java:38)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6721)\n\tat android.os.Binder.shellCommand(Binder.java:1183)\n\tat android.os.Binder.onTransact(Binder.java:961)\n\tat android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)\n\tat com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)\n\tat android.os.Binder.execTransactInternal(Binder.java:1478)\n\tat android.os.Binder.execTransact(Binder.java:1418)\n",
+      "exitCode": 255,
+      "result": "survives",
+      "note": "Passed through unchanged: pm saw android.permission.Aaéb; exit 255."
+    }
+  ]
+}

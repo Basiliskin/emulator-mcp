@@ -1,0 +1,5 @@
+scenario	wall_clock_s	command
+mid-boot	0.063	adb -s emulator-5554 shell pm revoke com.android.settings android.permission.CAMERA
+success	0.075	adb -s emulator-5554 shell pm revoke com.android.chrome android.permission.BLUETOOTH_CONNECT
+unknown-package	0.070	adb -s emulator-5554 shell pm revoke com.example.nosuchpkg android.permission.BLUETOOTH_CONNECT
+device-not-running	0.030	adb -s emulator-5554 shell pm revoke com.android.chrome android.permission.BLUETOOTH_CONNECT

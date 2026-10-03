@@ -17,3 +17,5 @@
 - 2026-10-02 | horizon 8 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (smoke-evidence-honesty)
 - 2026-10-02 | horizon 9 | planned | 5 phases (Android app_uninstall end to end: Uninstall App use case, Adb uninstall, parser, adapter, Tool + smoke saved under docs/smoke); gate: 0 blockers, 2 majors healed, 3 minor items accepted as debt
 - 2026-10-02 | horizon 9 | completed | 5 phases; 0 amendments, 0 overrides
+- 2026-10-02 | horizon 10 | planned | 5 phases (key event captures; Press Key use case; Android key adapter; ui_press_key Tool + smoke; text/URL/permission captures); gate: 0 blockers, 2 majors healed, 5 minor items accepted as debt
+- 2026-10-03 | horizon 10 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (capture-only-and-device-restored)

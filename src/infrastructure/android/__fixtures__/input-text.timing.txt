@@ -1,0 +1,5 @@
+scenario	wall_clock_s	command
+mid-boot	0.054	adb -s emulator-5554 shell input text hello
+rejected	0.109	adb -s emulator-5554 shell input text
+success	0.889	adb -s emulator-5554 shell input text hello
+device-not-running	0.029	adb -s emulator-5554 shell input text hello

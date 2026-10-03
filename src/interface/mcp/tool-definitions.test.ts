@@ -4,6 +4,7 @@ import type { DeviceDto } from '../../application/device-dto.js';
 import { appTools } from './app-tools.js';
 import { deviceTools } from './device-tools.js';
 import type { ToolDefinition } from './tool-definition.js';
+import { uiTools } from './ui-tools.js';
 
 const device: DeviceDto = { id: 'Pixel_9', platform: 'android', name: 'Pixel_9', state: 'booted', type: 'emulator' };
 
@@ -18,11 +19,13 @@ function realDefinitions() {
   const installApp = { execute: vi.fn((input: { device: string; path: string }) => Promise.resolve({ app: { file: input.path } })) };
   const clearAppData = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const uninstallApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
+  const pressKey = { execute: vi.fn((input: { device: string; key: string }) => Promise.resolve({ key: input.key })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
+    ...uiTools({ pressKey }),
   ];
-  return { definitions, bootDevice, getAppInfo, installApp };
+  return { definitions, bootDevice, getAppInfo, installApp, pressKey };
 }
 
 function byName(definitions: ToolDefinition[], name: string): ToolDefinition {
@@ -37,7 +40,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the ten Tools in the order agents see them', () => {
+  it('lists the eleven Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -49,6 +52,7 @@ describe('Tool definitions', () => {
       'app_install',
       'app_clear_data',
       'app_uninstall',
+      'ui_press_key',
     ]);
   });
 
@@ -62,6 +66,7 @@ describe('Tool definitions', () => {
       expect(requiredArguments(byName(definitions, name))).toEqual(['device', 'appId']);
     }
     expect(requiredArguments(byName(definitions, 'app_install'))).toEqual(['device', 'path']);
+    expect(requiredArguments(byName(definitions, 'ui_press_key'))).toEqual(['device', 'key']);
   });
 
   it.each([
@@ -74,6 +79,7 @@ describe('Tool definitions', () => {
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_uninstall', ['Uninstalls an installed app', 'APP_NOT_INSTALLED', 'app_info', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
@@ -97,5 +103,12 @@ describe('Tool definitions', () => {
     const { definitions, installApp } = realDefinitions();
     await byName(definitions, 'app_install').run({ device: 'Pixel_9', path: 'app.zip' }, { signal: undefined });
     expect(installApp.execute).toHaveBeenCalledWith({ device: 'Pixel_9', path: 'app.zip' });
+  });
+
+  it('hands ui_press_key its device and key', async () => {
+    const { definitions, pressKey } = realDefinitions();
+    const result = await byName(definitions, 'ui_press_key').run({ device: 'Pixel_9', key: 'home' }, { signal: undefined });
+    expect(pressKey.execute).toHaveBeenCalledWith({ device: 'Pixel_9', key: 'home' });
+    expect(result).toEqual({ key: 'home' });
   });
 });

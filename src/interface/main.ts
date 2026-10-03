@@ -7,6 +7,7 @@ import { GetDeviceStatus } from '../application/get-device-status.js';
 import { InstallApp } from '../application/install-app.js';
 import { LaunchApp } from '../application/launch-app.js';
 import { ListDevices } from '../application/list-devices.js';
+import { PressKey } from '../application/press-key.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
 import { TerminateApp } from '../application/terminate-app.js';
 import { UninstallApp } from '../application/uninstall-app.js';
@@ -20,12 +21,14 @@ import { AndroidAppUninstaller } from '../infrastructure/android/android-app-uni
 import { AndroidDeviceCatalog } from '../infrastructure/android/android-device-catalog.js';
 import { AndroidEmulatorBooter } from '../infrastructure/android/android-emulator-booter.js';
 import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulator-stopper.js';
+import { AndroidKeyPresser } from '../infrastructure/android/android-key-presser.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
 import { appTools } from './mcp/app-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
 import { createServer } from './mcp/server.js';
+import { uiTools } from './mcp/ui-tools.js';
 
 async function main(): Promise<void> {
   const registry = new EmulatorProcessRegistry();
@@ -61,6 +64,7 @@ async function main(): Promise<void> {
   const installer = new AndroidAppInstaller(adb, { installTimeoutMs: 35_000 });
   const clearer = new AndroidAppDataClearer(adb);
   const uninstaller = new AndroidAppUninstaller(adb);
+  const keyPresser = new AndroidKeyPresser(adb);
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -76,6 +80,7 @@ async function main(): Promise<void> {
       clearAppData: new ClearAppData([catalog], clearer),
       uninstallApp: new UninstallApp([catalog], uninstaller),
     }),
+    ...uiTools({ pressKey: new PressKey([catalog], keyPresser) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

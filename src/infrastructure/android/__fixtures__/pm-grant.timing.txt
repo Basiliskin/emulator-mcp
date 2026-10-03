@@ -1,0 +1,7 @@
+scenario	wall_clock_s	command
+mid-boot	0.082	adb -s emulator-5554 shell pm grant com.android.settings android.permission.CAMERA
+success	0.093	adb -s emulator-5554 shell pm grant com.android.chrome android.permission.BLUETOOTH_CONNECT
+unknown-package	0.070	adb -s emulator-5554 shell pm grant com.example.nosuchpkg android.permission.BLUETOOTH_CONNECT
+unknown-permission	0.137	adb -s emulator-5554 shell pm grant com.android.chrome android.permission.NO_SUCH_PERMISSION
+not-declared	0.118	adb -s emulator-5554 shell pm grant com.example.testapp android.permission.CAMERA
+device-not-running	0.027	adb -s emulator-5554 shell pm grant com.android.chrome android.permission.BLUETOOTH_CONNECT
