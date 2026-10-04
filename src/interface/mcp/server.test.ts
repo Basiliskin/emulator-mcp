@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { DomainError } from '../../domain/shared/errors.js';
 import { screenTools } from './screen-tools.js';
+import { SERVER_INSTRUCTIONS } from './server-instructions.js';
 import { createServer } from './server.js';
 import { defineTool, ToolOutputWithPng, type ToolDefinition, type ToolRunContext } from './tool-definition.js';
 
@@ -43,6 +44,11 @@ afterEach(async () => {
 });
 
 describe('createServer', () => {
+  it('returns the server instructions on initialize', async () => {
+    const connected = await connect();
+    expect(connected.getInstructions()).toBe(SERVER_INSTRUCTIONS);
+  });
+
   it('lists the definitions it was given, in order, with their descriptions and input shapes', async () => {
     const connected = await connect(
       defineTool({ name: 'first_tool', description: 'The first.', inputShape: {}, run: () => Promise.resolve({}) }),

@@ -1,0 +1,377 @@
+{
+  "task": "Add server instructions and a repo dataset skill for agents building a Mobbin-style app dataset with emulator-mcp",
+  "analysis": {
+    "objective": "Give an agent connected to emulator-mcp the written instructions it needs to use the Tools well and to build a Mobbin-style app screenshot dataset: MCP server instructions returned on connect plus a dataset skill stored in the repo.",
+    "successDefinition": "A client reading the server's initialize result gets short, accurate instructions naming the Tool sequence and the rules (hand over to the user at login/OTP/payment, record FLAG_SECURE screens as gaps, no credentials through the MCP); a repo skill file defines the dataset folder layout, per-screen record fields and exploration rules; a unit test pins the instructions and checks every Tool name they mention is registered; a real-emulator smoke shows an agent following the skill.",
+    "assumptions": [
+      "The skill is a plain Markdown SKILL.md in the repo (e.g. skills/app-dataset/SKILL.md) that the user installs or links into Claude Code; the server does not load or serve it.",
+      "Server instructions go through the MCP SDK McpServer option `instructions` and stay under ~1500 characters.",
+      "No new Tool is added: this horizon changes docs and one server option only.",
+      "device_demo_mode (item 9) is not built yet, so the skill mentions it as optional/future and must not rely on it."
+    ],
+    "risks": [
+      "Instructions drift from the real Tool set as Tools are added; the test must tie them to registered names.",
+      "A long instruction text costs every client context on every connect, so it must stay short.",
+      "The dataset format is a design choice nobody has used yet; over-specifying it would be speculative."
+    ],
+    "outOfScope": [
+      "device_demo_mode Tool (separate horizon, item 9 of the agreed order)",
+      "any crawler, capture-session or manifest Tool in the server (decided against)",
+      "iOS instructions beyond a one-line note that iOS UI Tools are unsupported",
+      "Boot port and Ownership refactoring"
+    ],
+    "domainShape": "technical",
+    "domainShapeReason": "This is documentation plus one server wiring option; there are no new business rules or domain entities.",
+    "ubiquitousLanguage": [
+      {
+        "term": "Server instructions",
+        "definition": "Text the MCP server returns in its initialize result for the client to show the model."
+      },
+      {
+        "term": "Dataset skill",
+        "definition": "A Markdown file telling an agent how to walk an app and write the screenshot dataset."
+      },
+      {
+        "term": "Tool",
+        "definition": "One MCP operation such as screen_screenshot."
+      },
+      {
+        "term": "FLAG_SECURE screen",
+        "definition": "A screen Android blocks from screenshots; recorded as a gap in the dataset."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "server construction",
+      "finding": "createServer builds McpServer with only {name, version}; SDK 1.31.0 ServerOptions supports `instructions?: string`.",
+      "filePath": "src/interface/mcp/server.ts",
+      "implication": "One-line option change; keep the text in an exported constant module."
+    },
+    {
+      "area": "tool registry",
+      "finding": "21 Tools registered in main.ts; no device_demo_mode. tool-definitions.test.ts builds all definitions with stubbed use cases (realDefinitions) and pins the 21 names.",
+      "filePath": "src/interface/mcp/tool-definitions.test.ts",
+      "implication": "Instructions test reuses that composition to check every Tool name mentioned is registered; must not import main.ts."
+    },
+    {
+      "area": "test pattern",
+      "finding": "server.test.ts connect() helper uses InMemoryTransport and an SDK Client; client.getInstructions() reads the initialize result.",
+      "filePath": "src/interface/mcp/server.test.ts",
+      "implication": "Add a read-back test; confirm getInstructions exists in the 1.31.0 client typings first."
+    },
+    {
+      "area": "description style",
+      "finding": "Tool descriptions already carry per-Tool parameters, error codes and hints (shownSize/screenSize for ui_tap, screen_wait_for_change must be called before the action, timeout is changed:false).",
+      "filePath": "src/interface/mcp/screen-tools.ts",
+      "implication": "Instructions give only the cross-Tool workflow and rules; no repeated parameters or error codes."
+    },
+    {
+      "area": "docs overlap",
+      "finding": "docs/agent-skills.md is a 6-line personal role list; no skill files exist in the repo.",
+      "filePath": "docs/agent-skills.md",
+      "implication": "The new skill is the first; put it at skills/app-dataset/SKILL.md, outside docs/, with an optional one-line pointer from the tester role."
+    },
+    {
+      "area": "lint/test includes",
+      "finding": "tsconfig includes only src; vitest only src/**/*.test.ts; eslint does not lint .md.",
+      "filePath": "eslint.config.js",
+      "implication": "A top-level skills/ folder needs no config change; a test that reads it must live under src/ (fs is allowed in the interface layer)."
+    },
+    {
+      "area": "glossary",
+      "finding": "GLOSSARY.md fixes terms: Screen Signal, Screen Size, Inline Image, Max Width, Capture (a committed fixture, not a smoke record). FLAG_SECURE is not defined anywhere.",
+      "filePath": "GLOSSARY.md",
+      "implication": "Use those exact terms; add entries for Server instructions, Dataset skill and FLAG_SECURE screen."
+    },
+    {
+      "area": "smoke conventions",
+      "finding": "docs/smoke has horizon-NN-<topic>-smoke.md files: header, Method, Predictions written before the run, Results, Verdicts.",
+      "filePath": "docs/smoke/horizon-24-app-info-smoke.md",
+      "implication": "Record this horizon's smoke the same way."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run check)",
+      "effect": "blocks",
+      "enforces": "src/domain may not import application, infrastructure or interface, nor child_process/fs; application and interface layers have similar import-direction limits; console.log is forbidden (only console.error)",
+      "paths": [
+        "src/**"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g2",
+      "mechanism": "ci-gate",
+      "source": "package.json scripts.check",
+      "trigger": "manual gate used by every horizon's VERIFY",
+      "effect": "requires",
+      "enforces": "typecheck, lint and vitest must all pass",
+      "paths": [],
+      "command": "npm run check"
+    },
+    {
+      "id": "g3",
+      "mechanism": "written-rule",
+      "source": "docs/roadmaps/emulator-mcp/decisions.md",
+      "trigger": "planning",
+      "effect": "requires",
+      "enforces": "binding decisions: one Tool per horizon, no model or crawler in the server, Tools defined as data via ToolDefinition, 240-char memory lines",
+      "paths": []
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "add-server-instructions",
+      "order": 0,
+      "name": "Add server instructions returned on connect",
+      "goal": "The MCP server returns short cross-Tool usage instructions in its initialize result.",
+      "rationale": "An agent that connects sees only a list of Tool descriptions. A short instruction text tells it the order to use them and the rules that do not belong to any single Tool, such as handing over to the user at login. The MCP SDK has a built-in field for this text.",
+      "filesAffected": [
+        "src/interface/mcp/server-instructions.ts (new)",
+        "src/interface/mcp/server.ts",
+        "src/interface/mcp/server.test.ts",
+        "src/interface/mcp/server-instructions.test.ts (new)"
+      ],
+      "changes": [
+        "Write SERVER_INSTRUCTIONS (\u22641500 characters): the loop screen_info \u2192 screen_screenshot with max_width \u2192 ui_dump / ui_tap_element or ui_tap \u2192 screen_wait_for_change called before the action",
+        "State the rules: tap coordinates are in the Inline Image and need its size and the Screen Size; hand over to the user at login, one-time code or payment; never ask for credentials through the MCP; a screen the device refuses to capture is recorded as a gap, not retried",
+        "Pass { instructions: SERVER_INSTRUCTIONS } as the second McpServer constructor argument",
+        "Test: client.getInstructions() equals the constant; length \u22641500; every snake_case Tool name in the text is registered in the stubbed definitions from tool-definitions.test.ts",
+        "Use only existing Tool names; mention device_demo_mode nowhere"
+      ],
+      "boundedContext": "MCP interface",
+      "layer": "interface",
+      "blastRadius": "small",
+      "inputs": [
+        "src/interface/mcp/server.ts",
+        "GLOSSARY.md terms"
+      ],
+      "expectedResult": "createServer returns instructions on initialize, pinned by a test that also checks the named Tools exist.",
+      "dependsOn": [],
+      "guardNotes": [
+        "g1: the constant lives in src/interface and imports nothing from other layers; no console.log",
+        "g2: npm run check passes"
+      ],
+      "rubric": [
+        {
+          "id": "instructions-correct",
+          "label": "Instructions are accurate and short",
+          "ruleStatement": "Every statement matches how the registered Tools really behave, within the length cap.",
+          "passCriteria": [
+            "Test reads the text back through a real Client",
+            "Length \u22641500 and every Tool name mentioned is registered",
+            "Coordinate and screen_wait_for_change rules agree with the Tool descriptions"
+          ],
+          "failureExamples": [
+            "Names a Tool that does not exist",
+            "Repeats per-Tool parameters or error codes, bloating every connect",
+            "Says tap coordinates are real pixels when they are Inline Image coordinates"
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "layer-and-gates",
+          "label": "Layer rules and gates hold",
+          "ruleStatement": "Change stays in the interface layer and the repo gates pass.",
+          "passCriteria": [
+            "npm run check exits 0",
+            "No import added outside src/interface/mcp except existing test helpers"
+          ],
+          "failureExamples": [
+            "Test imports main.ts and wires real adapters",
+            "Text duplicated in two files"
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "test-isolation",
+          "label": "Tests need no emulator",
+          "ruleStatement": "The new tests run with stubbed use cases only.",
+          "passCriteria": [
+            "Tests use in-memory transport",
+            "No test spawns adb"
+          ],
+          "failureExamples": [
+            "Test depends on a booted device"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Keep the instructions to workflow and rules only; the Tool descriptions already carry parameters and error codes."
+    },
+    {
+      "id": "write-dataset-skill",
+      "order": 1,
+      "name": "Write the app dataset skill",
+      "goal": "A Markdown skill in the repo tells an agent how to walk an app and write the screenshot dataset.",
+      "rationale": "The dataset format and exploration rules are decisions about how an agent should work, not server behaviour, so they live in a skill file the user installs, not in the server. It is the first skill file in this repo.",
+      "filesAffected": [
+        "skills/app-dataset/SKILL.md (new)",
+        "GLOSSARY.md",
+        "docs/agent-skills.md"
+      ],
+      "changes": [
+        "Write SKILL.md with frontmatter (name, description) and sections: prerequisites (booted emulator, user signed in to Google once by hand), install an app via open_url to its market:// page and the Play Store screen, exploration loop using the Tools by name, when to hand over to the user (login, one-time code, payment)",
+        "Define the dataset layout: one folder per app with app.json (package, display name, version from app_info) and one numbered folder per screen holding the full-size screenshot, elements.json from ui_dump, and screen.json (screen_signal, package, activity, tags, how it was reached)",
+        "Define flows as ordered lists of screen ids with the action between them; say FLAG_SECURE or blocked screens are recorded as gaps with the reason",
+        "State what the server does not do (no crawler, no manifest, no model, no cropping, no scroll stitching, no dark-mode variants) so the agent writes all files itself",
+        "Mention device_demo_mode only as a future optional step; use Screen Signal, Screen Size and Inline Image exactly",
+        "Add glossary entries Server instructions, Dataset skill, FLAG_SECURE screen; add one pointer line in docs/agent-skills.md's tester role"
+      ],
+      "boundedContext": "Agent guidance",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "server instructions text from the previous phase",
+        "GLOSSARY.md",
+        "Tool descriptions in src/interface/mcp"
+      ],
+      "expectedResult": "skills/app-dataset/SKILL.md exists with the layout, loop and handover rules, and GLOSSARY.md defines the three new terms.",
+      "dependsOn": [
+        "add-server-instructions"
+      ],
+      "guardNotes": [
+        "g2: npm run check still passes; .md files are not linted"
+      ],
+      "rubric": [
+        {
+          "id": "skill-grounded",
+          "label": "Skill matches the real Tools",
+          "ruleStatement": "Every Tool name and behaviour the skill relies on exists in src/interface/mcp.",
+          "passCriteria": [
+            "Every snake_case Tool name in SKILL.md is among the 21 registered Tools",
+            "Coordinate and wait-before-action rules match the Tool descriptions"
+          ],
+          "failureExamples": [
+            "Relies on device_demo_mode as if it existed",
+            "Tells the agent to call a manifest or crawl Tool"
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "format-usable",
+          "label": "Dataset format is concrete",
+          "ruleStatement": "A reader could create the folders and files from the text alone.",
+          "passCriteria": [
+            "Folder tree shown with file names",
+            "Each file's fields listed",
+            "Gap and flow records defined"
+          ],
+          "failureExamples": [
+            "Says 'store screenshots somewhere sensible'",
+            "Fields left as 'etc.'"
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "decisions-respected",
+          "label": "Decided-against items stay out",
+          "ruleStatement": "No instruction asks the server to do what was ruled out, and nothing asks for credentials.",
+          "passCriteria": [
+            "Out-of-server list present",
+            "Handover rule present"
+          ],
+          "failureExamples": [
+            "Skill tells the agent to type the user's password"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Check every Tool name in SKILL.md against the registered list and cut anything that is speculative about the dataset format."
+    },
+    {
+      "id": "smoke-agent-follows-skill",
+      "order": 2,
+      "name": "Run a real-emulator smoke of the skill",
+      "goal": "Prove on a real emulator that the instructions arrive and that following the skill yields a valid dataset entry.",
+      "rationale": "Docs can be wrong in ways tests cannot see. A short real run shows whether the instruction text appears on connect and whether the skill's loop and folder layout can actually be followed with the existing Tools.",
+      "filesAffected": [
+        "docs/smoke/horizon-25-server-instructions-dataset-skill-smoke.md (new)"
+      ],
+      "changes": [
+        "Build with npm run build, spawn the server over stdio, record the initialize instructions text",
+        "Following SKILL.md, capture two screens of a stock app (for example Settings): screen_info, screen_screenshot with max_width, ui_dump, one ui_tap_element, screen_wait_for_change, screen_info again; write the dataset folders by hand as the skill says",
+        "Write predictions first, then results, then verdicts, in the format of docs/smoke/horizon-24-app-info-smoke.md; list every place the skill or instructions were wrong or unclear",
+        "Fix any wrong statement found in SKILL.md or the instructions text in this phase and say what changed"
+      ],
+      "boundedContext": "Agent guidance",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "booted emulator Medium_Phone_API_36.1",
+        "skills/app-dataset/SKILL.md",
+        "dist build"
+      ],
+      "expectedResult": "A smoke record shows the instructions read back, a two-screen dataset entry produced from the skill, and any corrections applied.",
+      "dependsOn": [
+        "write-dataset-skill"
+      ],
+      "guardNotes": [
+        "g2: npm run check passes after any correction"
+      ],
+      "rubric": [
+        {
+          "id": "real-run",
+          "label": "Run is on a real emulator",
+          "ruleStatement": "The record shows real output from a booted emulator, not simulated values.",
+          "passCriteria": [
+            "Date, AVD and build recorded",
+            "Raw Tool results included",
+            "Instructions text copied from the initialize result"
+          ],
+          "failureExamples": [
+            "Results typed from expectation",
+            "Only unit-test output shown"
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "predictions-first",
+          "label": "Predictions precede results",
+          "ruleStatement": "Predictions are written before the recorded run and compared in the verdicts.",
+          "passCriteria": [
+            "Predictions table present",
+            "Verdicts say confirmed or not for each"
+          ],
+          "failureExamples": [
+            "Predictions rewritten to match results"
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "corrections-applied",
+          "label": "Findings fed back",
+          "ruleStatement": "Every mismatch found is either fixed in the skill or instructions or listed as an open question.",
+          "passCriteria": [
+            "Mismatch list present",
+            "Fixes visible in git diff"
+          ],
+          "failureExamples": [
+            "Problems noted but the skill left wrong"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the emulator cannot be booted, stop and mark the phase blocked rather than writing a record from expectation."
+    }
+  ],
+  "successCriteria": [
+    "A client reading the server's initialize result gets short, accurate instructions naming the Tool sequence and the rules (hand over to the user at login/OTP/payment, record FLAG_SECURE screens as gaps, no credentials through the MCP); a repo skill file defines the dataset folder layout, per-screen record fields and exploration rules; a unit test pins the instructions and checks every Tool name they mention is registered; a real-emulator smoke shows an agent following the skill.",
+    "Add server instructions returned on connect: createServer returns instructions on initialize, pinned by a test that also checks the named Tools exist.",
+    "Write the app dataset skill: skills/app-dataset/SKILL.md exists with the layout, loop and handover rules, and GLOSSARY.md defines the three new terms.",
+    "Run a real-emulator smoke of the skill: A smoke record shows the instructions read back, a two-screen dataset entry produced from the skill, and any corrections applied."
+  ],
+  "deferred": [
+    "device_demo_mode Tool \u2014 next Tool in the agreed order, its own horizon",
+    "crawler / capture-session / manifest Tool, any model in the server \u2014 decided against",
+    "iOS instructions beyond one line \u2014 iOS UI Tools unsupported",
+    "Boot port and Ownership refactoring \u2014 due before the first iOS Booter adapter"
+  ],
+  "revision": 0
+}

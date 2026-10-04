@@ -1,0 +1,87 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-25-server-instructions-dataset-skill-roadmap.json",
+  "roadmapTask": "Add server instructions and a repo dataset skill for agents building a Mobbin-style app dataset with emulator-mcp",
+  "createdAt": "2026-10-04T16:46:08.712Z",
+  "updatedAt": "2026-10-04T16:52:25Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "add-server-instructions",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T16:46:08.712Z",
+      "baseRef": "b7b97b0a8c23a74a74a200e445e32580245493c4",
+      "baseDirty": true,
+      "notes": "Pre-dirty: memory files decisions/discoveries/state.md + horizon-25 roadmap files. | Changed: src/interface/mcp/{server-instructions.ts(new),server.ts,server.test.ts,tool-definitions.test.ts}. Planned server-instructions.test.ts not created: its checks live in tool-definitions.test.ts, which owns realDefinitions(). Test excludes result field screen_signal from Tool-name match.",
+      "completedAt": "2026-10-04T16:47:12.840Z",
+      "gateRun": "npm run check: pass",
+      "unplannedFiles": [
+        "src/interface/mcp/tool-definitions.test.ts"
+      ],
+      "gradeResult": {
+        "phaseId": "add-server-instructions",
+        "dimensionScores": [
+          {
+            "dimensionId": "instructions-correct",
+            "score": 9,
+            "evidence": "1279 chars, read back via real Client, names checked against registered Tools, statements match descriptions."
+          },
+          {
+            "dimensionId": "layer-and-gates",
+            "score": 9,
+            "evidence": "Stays in src/interface/mcp, no new cross-layer imports, check exits 0."
+          },
+          {
+            "dimensionId": "test-isolation",
+            "score": 9,
+            "evidence": "In-memory transport and stubs only, no adb."
+          }
+        ],
+        "overallPass": true,
+        "summary": "Passed; separate test file folded into tool-definitions.test.ts."
+      }
+    },
+    {
+      "phaseId": "write-dataset-skill",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T16:51:11.763Z",
+      "completedAt": "2026-10-04T16:51:11.763Z",
+      "baseRef": "b7b97b0a8c23a74a74a200e445e32580245493c4",
+      "baseDirty": true,
+      "gateRun": "npm run check: pass",
+      "notes": "Changed: skills/app-dataset/SKILL.md (new), GLOSSARY.md (+3 terms), docs/agent-skills.md (pointer). Skill uses app_info (no display name; read from Play Store screen).",
+      "gradeResult": {
+        "phaseId": "write-dataset-skill",
+        "dimensionScores": [
+          {
+            "dimensionId": "skill-grounded",
+            "score": 9,
+            "evidence": "All Tool names registered; wait-before-action and coordinate rules match descriptions; device_demo_mode only as not-to-rely-on."
+          },
+          {
+            "dimensionId": "format-usable",
+            "score": 9,
+            "evidence": "Folder tree, every file's fields, flow and gap records defined."
+          },
+          {
+            "dimensionId": "decisions-respected",
+            "score": 9,
+            "evidence": "Out-of-server list and handover rule present; no credentials."
+          }
+        ],
+        "overallPass": true,
+        "summary": "Passed; no factual errors found."
+      }
+    },
+    {
+      "phaseId": "smoke-agent-follows-skill",
+      "status": "in-progress",
+      "attempts": 1,
+      "startedAt": "2026-10-04T16:52:25Z",
+      "baseRef": "b7b97b0a8c23a74a74a200e445e32580245493c4",
+      "baseDirty": true,
+      "notes": "Pre-dirty: horizon-25 changes from phases 1-2 and memory files."
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { deviceTools } from './device-tools.js';
 import { dumpTools } from './dump-tools.js';
 import { elementTools } from './element-tools.js';
 import { gestureTools } from './gesture-tools.js';
+import { SERVER_INSTRUCTIONS } from './server-instructions.js';
 import { permissionTools } from './permission-tools.js';
 import { screenInfoTools } from './screen-info-tools.js';
 import { screenTools } from './screen-tools.js';
@@ -78,6 +79,20 @@ function requiredArguments(definition: ToolDefinition): string[] {
   const properties = z.toJSONSchema(z.object(definition.inputShape)).required ?? [];
   return [...properties];
 }
+
+describe('Server instructions', () => {
+  it('stay within 1500 characters', () => {
+    expect(SERVER_INSTRUCTIONS.length).toBeLessThanOrEqual(1500);
+  });
+
+  it('mention only registered Tools', () => {
+    const registered = new Set(realDefinitions().definitions.map((definition) => definition.name));
+    const mentioned = (SERVER_INSTRUCTIONS.match(/\b(?:device|app|ui|screen)_[a-z_]+\b|\b(?:open_url|set_permission)\b/g) ?? []).filter((name) => name !== 'screen_signal');
+    expect(mentioned.length).toBeGreaterThan(0);
+    for (const name of mentioned) expect(registered.has(name), name).toBe(true);
+    expect(SERVER_INSTRUCTIONS).not.toContain('device_demo_mode');
+  });
+});
 
 describe('Tool definitions', () => {
   it('lists the twenty-one Tools in the order agents see them', () => {

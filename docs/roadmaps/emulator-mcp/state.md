@@ -49,3 +49,5 @@
 - 2026-10-04 | horizon 23 | completed | 4 phases done; focus pre-filter cuts app-switch detection ~5.1 s to ~3.1 s on emulator, volatile-part rule (shade clock/time ids) added, screen_info signal equals wait baseline
 - 2026-10-04 | horizon 24 | planned | 3 phases (probe adb sources for version/label/icon; app details slice; Tool description + docs + smoke); lite path; gate: 0 blockers, 1 major healed; label/icon ship only if the probe proves an adb-only route — see horizon-24 roadmap.md
 - 2026-10-04 | horizon 24 | completed | 3 phases done; app_info now returns versionCode and versionName (null omitted); label and icon recorded as adb-only gaps, icon pipeline deferred; smoke on emulator matched
+- 2026-10-04 | horizon 25 | planned | 3 phases (server instructions + test; app dataset skill; real-emulator smoke); lite path; critic gate not run — see horizon-25 roadmap.md
+- 2026-10-04 | horizon 25 | completed | 3 phases done; server instructions + test, skills/app-dataset/SKILL.md, smoke; found ui_tap_element collides with an armed screen_wait_for_change (fixed in docs)

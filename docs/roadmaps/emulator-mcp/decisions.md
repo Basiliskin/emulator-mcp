@@ -242,3 +242,4 @@
 - 2026-10-04 | horizon 24 | app_info stays one Tool (21 Tools); version name/code are definite, display name and icon ship only if the phase-1 probe proves an adb-only route; no host aapt, no model — because the server stays deterministic
 - 2026-10-04 | horizon 24 | Icon delivery pipeline (store, shrinker, adaptive icons) is deferred until the probe shows an adb-only icon route; the user confirms the delivery form first — because it would widen a small slice
 - 2026-10-04 | horizon 24 | app_info ships versionName (null=>omitted) and versionCode from dumpsys package; label and icon unsupported adb-only (resource ids) — because text/bytes sit in resources.arsc — see horizon-24 probe doc
+- 2026-10-04 | horizon 25 | The dataset skill is a repo Markdown file at skills/app-dataset/SKILL.md; the server only returns short cross-Tool instructions — because format and exploration rules are agent guidance, not server behaviour

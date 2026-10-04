@@ -338,3 +338,6 @@
 - [landed] 2026-10-04 | horizon 23 | smoke | App switch detected in 3101-3169 ms with the pre-filter vs 5051-5122 ms dump-only (~2 s saved); same-focus change and idle show no gain [wait-prefilter-smoke.app-switch.*.jsonl] → latency saving only
 - [landed] 2026-10-04 | horizon 23 | smoke | Idle wait pays ~60-120 ms extra per run for the per-poll focus read; screen_info signal equals the reader+screenSignalOf baseline on a settled screen [wait-prefilter-smoke.idle.*.jsonl]
 - 2026-10-04 | horizon 24 | app_info | Version fields shipped; label and icon stay gaps: only resource ids reach adb, text/bytes sit in resources.arsc [docs/smoke/horizon-24-app-info-probe.md] → a later icon horizon needs a new route (e.g. host apk parse, out of scope today)
+- 2026-10-04 | horizon 25 | tooling | SDK 1.31.0 McpServer accepts `instructions` and client.getInstructions() reads it back [src/interface/mcp/server.ts] → test via in-memory Client
+- 2026-10-04 | horizon 25 | docs | tsconfig, vitest and eslint ignore a top-level skills/ folder [eslint.config.js] → no config change needed
+- 2026-10-04 | horizon 25 | tooling | ui_tap_element fails UI_DUMP_FAILED while screen_wait_for_change polls (both run uiautomator dump); ui_tap with a wait works [docs/smoke/horizon-25-server-instructions-dataset-skill-smoke.md] → serialise dumps per device later

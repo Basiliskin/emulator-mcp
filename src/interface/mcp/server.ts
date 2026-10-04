@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { runTool } from '../../application/tool-result.js';
+import { SERVER_INSTRUCTIONS } from './server-instructions.js';
 import { ToolOutputWithPng, type ToolDefinition } from './tool-definition.js';
 import { toMcpContent } from './tool-result-mapper.js';
 
 export function createServer(definitions: readonly ToolDefinition[]): McpServer {
-  const server = new McpServer({ name: 'emulator-mcp', version: readPackageVersion() });
+  const server = new McpServer(
+    { name: 'emulator-mcp', version: readPackageVersion() },
+    { instructions: SERVER_INSTRUCTIONS },
+  );
   for (const definition of definitions) {
     server.registerTool(
       definition.name,

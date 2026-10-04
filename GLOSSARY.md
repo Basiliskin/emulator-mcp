@@ -227,3 +227,15 @@ _Avoid_: version string, version label
 **Version Code**:
 The whole number an app declares to order its releases; `0` when the app declares none.
 _Avoid_: build number, version number
+
+**Server instructions**:
+The short text the MCP server returns in its initialize result, giving the client the cross-Tool workflow and rules that no single Tool description carries.
+_Avoid_: system prompt, server prompt, help text
+
+**Dataset skill**:
+The Markdown file `skills/app-dataset/SKILL.md` that tells an agent how to walk an app and write the screenshot dataset; the server neither loads nor serves it.
+_Avoid_: dataset Tool, crawler, capture session
+
+**FLAG_SECURE screen**:
+A screen the app marks so Android blocks screenshots of it; the Screenshot comes back black and the UI Tree has few or no elements. The Dataset skill records it as a gap, not a screen.
+_Avoid_: blocked screen, protected screen
