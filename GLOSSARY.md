@@ -65,8 +65,12 @@ A committed fixture holding the exact command line, stdout, stderr and exit code
 _Avoid_: recording, sample, snapshot
 
 **Screen Signal**:
-The sha256 of a Device's UI Tree elements (bounds, text, type, id), compared between two reads to decide whether the screen changed.
+The sha256 of a Device's UI Tree elements (bounds, text, type, id) minus the Volatile Parts, compared between two reads to decide whether the screen changed.
 _Avoid_: screen hash, fingerprint, snapshot
+
+**Volatile Part**:
+A UI element that changes on its own on an idle screen and is left out of the Screen Signal; today exactly the elements with id com.android.systemui:id/clock and android:id/time (the shade clock), matched by exact id.
+_Avoid_: noise, ignored element
 
 **Foreground App**:
 The package and activity of the window that has focus on a Device, read from the focused window in dumpsys; both are null together.
@@ -81,8 +85,12 @@ The result of screen_info for one Device: the Foreground App's package and activ
 _Avoid_: fingerprint, screen state
 
 **Wait For Screen Change**:
-Reading a Baseline Screen Signal when the call starts, then polling until it differs or the timeout passes; a timeout is a normal result with changed false.
+Reading a Baseline (Foreground App, then Screen Signal) when the call starts, then polling until the Foreground App or the Screen Signal differs or the timeout passes; a timeout is a normal result with changed false.
 _Avoid_: ui wait, screen watch
+
+**Focus Pre-filter**:
+The cheap Foreground App read run each poll cycle before the full UI Tree dump; a different Foreground App (including null to pair and pair to null) returns changed at once, an unchanged one (including null on both reads) lets the dump run.
+_Avoid_: focus check, window poll
 
 **Key**:
 A validated hardware or navigation key an agent may press on a Device, one of eight fixed names.
@@ -203,3 +211,19 @@ _Avoid_: URL validation, URL sanitizing
 **Open URL**:
 Asking a Booted Device to show one URL by sending it a VIEW intent; success means the Device accepted the request, not that a page finished loading.
 _Avoid_: browse, navigate, load page
+
+**App Info**:
+What the `app_info` Tool reports about one app on a Booted Device: whether it is installed and, when it is, its Version Code and Version Name.
+_Avoid_: app metadata, app details (as the Tool's name)
+
+**App Inspector**:
+The port that reads App Info from a Booted Device by App Identifier.
+_Avoid_: app checker, package reader
+
+**Version Name**:
+The human-readable version text an app declares, such as `16`; absent from App Info when the app declares none.
+_Avoid_: version string, version label
+
+**Version Code**:
+The whole number an app declares to order its releases; `0` when the app declares none.
+_Avoid_: build number, version number

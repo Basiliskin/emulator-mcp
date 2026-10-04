@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { DeviceDto } from '../../application/device-dto.js';
+import type { AppInfo } from '../../application/get-app-info.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { SELECTOR_RULE } from '../../domain/ui/selector.js';
 import { URL_RULE } from '../../domain/url/url.js';
@@ -25,7 +26,7 @@ function realDefinitions() {
   const bootDevice = { execute: vi.fn(() => Promise.resolve({ device })) };
   const getDeviceStatus = { execute: vi.fn(() => Promise.resolve({ device })) };
   const shutdownDevice = { execute: vi.fn(() => Promise.resolve({ device })) };
-  const getAppInfo = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app', installed: true } })) };
+  const getAppInfo = { execute: vi.fn(() => Promise.resolve<{ app: AppInfo }>({ app: { id: 'com.example.app', installed: true, versionCode: 1 } })) };
   const launchApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const terminateApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const installApp = { execute: vi.fn((input: { device: string; path: string }) => Promise.resolve({ app: { file: input.path } })) };
@@ -135,7 +136,7 @@ describe('Tool definitions', () => {
     ['device_boot', ['120 s', 'a second emulator', 'booted device']],
     ['device_status', ['adb reports the device', 'only device_boot waits']],
     ['device_shutdown', ['already shut down', '`shutdown`']],
-    ['app_info', ['installed: false', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_info', ['installed: false', 'versionCode', 'versionName', 'not returned', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
@@ -168,6 +169,16 @@ describe('Tool definitions', () => {
     const { definitions, getAppInfo } = realDefinitions();
     await byName(definitions, 'app_info').run({ device: 'Pixel_9', appId: 'com.example.app' }, { signal: undefined });
     expect(getAppInfo.execute).toHaveBeenCalledWith({ device: 'Pixel_9', appId: 'com.example.app' });
+  });
+
+  it('returns the app_info result unchanged for an installed app, one without a version name, and a missing one', async () => {
+    const { definitions, getAppInfo } = realDefinitions();
+    const run = () => byName(definitions, 'app_info').run({ device: 'Pixel_9', appId: 'com.example.app' }, { signal: undefined });
+    expect(await run()).toStrictEqual({ app: { id: 'com.example.app', installed: true, versionCode: 1 } });
+    getAppInfo.execute.mockResolvedValueOnce({ app: { id: 'com.example.app', installed: true, versionCode: 36, versionName: '16' } });
+    expect(await run()).toStrictEqual({ app: { id: 'com.example.app', installed: true, versionCode: 36, versionName: '16' } });
+    getAppInfo.execute.mockResolvedValueOnce({ app: { id: 'com.example.app', installed: false } });
+    expect(await run()).toStrictEqual({ app: { id: 'com.example.app', installed: false } });
   });
 
   it('hands app_install its device and path', async () => {

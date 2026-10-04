@@ -1,0 +1,148 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-24-app-info-extended-roadmap.json",
+  "roadmapTask": "Horizon 24: extend the Android app_info Tool with version name, version code and (probe permitting) display name and icon.",
+  "createdAt": "2026-10-04T16:23:04Z",
+  "updatedAt": "2026-10-04T16:37:21Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "probe-app-metadata-sources",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T16:23:04Z",
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "notes": "Pre-dirty: horizon 23 changes (GLOSSARY.md, memory files, wait-for-screen-change*, screen-signal*, main.ts, many untracked fixtures/docs) plus horizon 24 roadmap files. | Changed: new dumpsys-package.{testapp,settings,absent,mid-boot-not-found,mid-boot-offline,mid-boot-no-service,mid-boot-partial}.{stdout,stderr,exitcode}.txt, app-info-extended-probe.json + .timing.txt, docs/smoke/horizon-24-app-info-probe.md; decisions.md +1 line (decisions.md was already modified by horizon 23). Evidence only, no .ts change. Verdict: version supported, label/icon unsupported. | Compensation: delete new fixtures, probe doc, decisions.md line.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-04T16:27:04Z",
+      "gradeResult": {
+        "phaseId": "probe-app-metadata-sources",
+        "dimensionScores": [
+          {
+            "dimensionId": "predictions-precede-observations",
+            "score": 9,
+            "pass": true,
+            "evidence": "predictions timestamped 16:23:15Z before first observation 16:23:54Z, each with outcome"
+          },
+          {
+            "dimensionId": "raw-captures-cover-all-shapes",
+            "score": 8,
+            "pass": true,
+            "evidence": "trios for testapp, settings, absent and 4 real mid-boot shapes; the 'Exception occurred while dumping' shape from the first boot has no capture file"
+          },
+          {
+            "dimensionId": "label-icon-routes-evidenced",
+            "score": 9,
+            "pass": true,
+            "evidence": "5 label and 3 icon routes with raw results, verdicts follow from data"
+          },
+          {
+            "dimensionId": "timing-measured-repeatedly",
+            "score": 7,
+            "pass": true,
+            "evidence": "7 samples per route for 5 routes; ids differ from JSON, some routes untimed"
+          },
+          {
+            "dimensionId": "phase-leaves-no-source-changes",
+            "score": 9,
+            "pass": true,
+            "evidence": "baseline recorded, no .ts change, only fixtures and docs"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-app-details-slice",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T16:29:08Z",
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "notes": "Pre-dirty: horizon 23 changes + horizon 24 phase-1 evidence files (git status --porcelain non-empty at start). Probe verdict in decisions.md: ship versionName (null omitted) + versionCode; label/icon unsupported. | Changed: src/domain/app/{app-details.ts (new, AppDetails value type; unplanned separate file),app-inspector.ts}, src/infrastructure/android/{app-details-parser(.test).ts new, android-app-inspector(.test).ts}, src/application/get-app-info(.test).ts, src/interface/mcp/tool-definitions.test.ts (fake only), GLOSSARY.md (+4 entries; file pre-dirty from h23). Port: isInstalled replaced by inspect() -> AppDetails|undefined (pm path first, then dumpsys package). Result app{id,installed,versionCode,versionName?}. label/icon not shipped per probe verdict. Compensation: revert listed files. | Compensation known: revert listed files.",
+      "unplannedFiles": [
+        "src/domain/app/app-details.ts"
+      ],
+      "completedAt": "2026-10-04T16:31:38Z",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "add-app-details-slice",
+        "dimensionScores": [
+          {
+            "dimensionId": "respects-repo-guards",
+            "score": 9,
+            "pass": true,
+            "evidence": "lint clean; layer/console/disable greps empty; AppInfo union redeclares AppDetails fields"
+          },
+          {
+            "dimensionId": "parser-matches-committed-captures",
+            "score": 8,
+            "pass": true,
+            "evidence": "all captures tested with exact values; one header comment cites captures; no multi-versionName test"
+          },
+          {
+            "dimensionId": "adapter-call-flow-and-failure-mapping",
+            "score": 9,
+            "pass": true,
+            "evidence": "exact call sequences asserted; three mid-boot captures map to DEVICE_NOT_BOOTED; adb.ts untouched"
+          },
+          {
+            "dimensionId": "fields-gated-by-probe-verdict",
+            "score": 9,
+            "pass": true,
+            "evidence": "only versionCode/versionName shipped; glossary agrees; gap not recorded in code"
+          },
+          {
+            "dimensionId": "use-case-additive-and-installed-contract-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "toStrictEqual absent shape; versionName omitted when none; error propagates"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "update-app-info-tool-with-smoke",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T16:33:23Z",
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "notes": "Pre-dirty: horizon 23 + horizon 24 phases 1-2 changes (101 porcelain lines); main.ts, tool-definitions.test.ts, GLOSSARY.md, memory files already modified at start. | Changed: src/interface/mcp/{app-tools.ts (description only; Tool already passes result through),tool-definitions.test.ts}, docs/emulator_mcp.md, docs/smoke/horizon-24-app-info-smoke.md (new), discoveries.md +1; main.ts untouched. Smoke 16:36:12 UTC on emulator-5554 matched predictions (dry run beforehand disclosed). Compensation: revert app-tools.ts, test and docs edits.",
+      "completedAt": "2026-10-04T16:37:21Z",
+      "gateRun": "npm run check (tsc --noEmit, eslint, vitest): pass",
+      "unplannedFiles": [],
+      "gradeResult": {
+        "phaseId": "update-app-info-tool-with-smoke",
+        "dimensionScores": [
+          {
+            "dimensionId": "respects-repo-guards",
+            "score": 9,
+            "pass": true,
+            "evidence": "greps clean; main.ts unchanged by phase"
+          },
+          {
+            "dimensionId": "tool-contract-and-description-match-shipped-fields",
+            "score": 9,
+            "pass": true,
+            "evidence": "toStrictEqual for installed, no-versionName, missing; description names fields and not returned"
+          },
+          {
+            "dimensionId": "docs-describe-shipped-shape-and-gaps",
+            "score": 8,
+            "pass": true,
+            "evidence": "shape, types, gaps with reasons; example lacks no-versionName shape"
+          },
+          {
+            "dimensionId": "real-emulator-smoke-with-independent-expectations",
+            "score": 8,
+            "pass": true,
+            "evidence": "three apps raw output, expectations from captures and manifest; no per-row timestamps"
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

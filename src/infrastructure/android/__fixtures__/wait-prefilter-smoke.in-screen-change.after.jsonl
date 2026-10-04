@@ -1,0 +1,3 @@
+{"sample":1,"client_start":"2026-10-04T15:57:35.218Z","client_ms":5211,"trigger_at_ms":2500,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":5130}"}
+{"sample":2,"client_start":"2026-10-04T15:57:54.912Z","client_ms":5349,"trigger_at_ms":2501,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":5260}"}
+{"sample":3,"client_start":"2026-10-04T15:58:14.767Z","client_ms":5219,"trigger_at_ms":2502,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":5145}"}

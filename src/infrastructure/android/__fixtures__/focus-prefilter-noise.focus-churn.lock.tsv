@@ -1,0 +1,131 @@
+at	read_s	mCurrentFocus
+2026-10-04T15:29:27.796Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:27.828Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:27.860Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:27.893Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:27.925Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:27.959Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:27.993Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.025Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.057Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.088Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.119Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.149Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.179Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.224Z	0.045	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.270Z	0.046	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.301Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.335Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.369Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.409Z	0.04	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.478Z	0.069	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.515Z	0.037	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.558Z	0.043	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.599Z	0.041	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.643Z	0.044	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.681Z	0.038	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.717Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.763Z	0.046	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.809Z	0.046	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.848Z	0.04	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.884Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:28.975Z	0.091	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:29.061Z	0.086	null
+2026-10-04T15:29:29.386Z	0.325	null
+2026-10-04T15:29:29.420Z	0.035	null
+2026-10-04T15:29:29.451Z	0.031	null
+2026-10-04T15:29:29.485Z	0.034	null
+2026-10-04T15:29:29.519Z	0.034	null
+2026-10-04T15:29:29.552Z	0.034	null
+2026-10-04T15:29:29.587Z	0.034	null
+2026-10-04T15:29:29.620Z	0.034	null
+2026-10-04T15:29:29.653Z	0.032	null
+2026-10-04T15:29:29.685Z	0.033	null
+2026-10-04T15:29:29.719Z	0.034	null
+2026-10-04T15:29:29.753Z	0.033	null
+2026-10-04T15:29:29.784Z	0.031	null
+2026-10-04T15:29:29.816Z	0.032	null
+2026-10-04T15:29:29.846Z	0.03	null
+2026-10-04T15:29:29.879Z	0.033	null
+2026-10-04T15:29:29.911Z	0.032	null
+2026-10-04T15:29:29.944Z	0.033	null
+2026-10-04T15:29:29.977Z	0.033	null
+2026-10-04T15:29:30.006Z	0.029	null
+2026-10-04T15:29:30.038Z	0.031	null
+2026-10-04T15:29:30.069Z	0.031	null
+2026-10-04T15:29:30.101Z	0.032	null
+2026-10-04T15:29:30.134Z	0.032	null
+2026-10-04T15:29:30.168Z	0.034	null
+2026-10-04T15:29:30.199Z	0.031	null
+2026-10-04T15:29:30.228Z	0.029	null
+2026-10-04T15:29:30.260Z	0.032	null
+2026-10-04T15:29:30.290Z	0.03	null
+2026-10-04T15:29:30.320Z	0.03	null
+2026-10-04T15:29:30.350Z	0.031	null
+2026-10-04T15:29:30.380Z	0.029	null
+2026-10-04T15:29:30.408Z	0.029	null
+2026-10-04T15:29:30.445Z	0.036	null
+2026-10-04T15:29:30.476Z	0.031	null
+2026-10-04T15:29:30.507Z	0.031	null
+2026-10-04T15:29:30.537Z	0.03	null
+2026-10-04T15:29:30.568Z	0.031	null
+2026-10-04T15:29:30.599Z	0.031	null
+2026-10-04T15:29:30.630Z	0.031	null
+2026-10-04T15:29:30.662Z	0.031	null
+2026-10-04T15:29:30.691Z	0.03	null
+2026-10-04T15:29:30.725Z	0.034	null
+2026-10-04T15:29:30.761Z	0.036	null
+2026-10-04T15:29:30.794Z	0.033	null
+2026-10-04T15:29:30.824Z	0.03	null
+2026-10-04T15:29:30.852Z	0.028	null
+2026-10-04T15:29:30.883Z	0.031	null
+2026-10-04T15:29:30.911Z	0.028	null
+2026-10-04T15:29:30.943Z	0.032	null
+2026-10-04T15:29:30.977Z	0.034	null
+2026-10-04T15:29:31.008Z	0.031	null
+2026-10-04T15:29:31.039Z	0.031	null
+2026-10-04T15:29:31.074Z	0.035	null
+2026-10-04T15:29:31.108Z	0.034	null
+2026-10-04T15:29:31.139Z	0.031	null
+2026-10-04T15:29:31.169Z	0.029	null
+2026-10-04T15:29:31.200Z	0.031	null
+2026-10-04T15:29:31.233Z	0.033	null
+2026-10-04T15:29:31.264Z	0.031	null
+2026-10-04T15:29:31.294Z	0.031	null
+2026-10-04T15:29:31.324Z	0.03	null
+2026-10-04T15:29:31.357Z	0.032	null
+2026-10-04T15:29:31.389Z	0.032	null
+2026-10-04T15:29:31.420Z	0.031	null
+2026-10-04T15:29:31.450Z	0.03	null
+2026-10-04T15:29:31.478Z	0.028	null
+2026-10-04T15:29:31.509Z	0.03	null
+2026-10-04T15:29:31.540Z	0.031	null
+2026-10-04T15:29:31.571Z	0.031	null
+2026-10-04T15:29:31.601Z	0.03	null
+2026-10-04T15:29:31.632Z	0.032	null
+2026-10-04T15:29:31.662Z	0.03	null
+2026-10-04T15:29:31.695Z	0.033	null
+2026-10-04T15:29:31.728Z	0.032	null
+2026-10-04T15:29:31.759Z	0.031	null
+2026-10-04T15:29:31.791Z	0.032	null
+2026-10-04T15:29:31.821Z	0.029	null
+2026-10-04T15:29:31.853Z	0.032	null
+2026-10-04T15:29:31.883Z	0.03	null
+2026-10-04T15:29:31.912Z	0.029	null
+2026-10-04T15:29:31.943Z	0.031	null
+2026-10-04T15:29:31.977Z	0.033	null
+2026-10-04T15:29:32.010Z	0.033	null
+2026-10-04T15:29:32.042Z	0.032	null
+2026-10-04T15:29:32.072Z	0.03	null
+2026-10-04T15:29:32.102Z	0.03	null
+2026-10-04T15:29:32.132Z	0.03	null
+2026-10-04T15:29:32.163Z	0.031	null
+2026-10-04T15:29:32.194Z	0.031	null
+2026-10-04T15:29:32.224Z	0.031	null
+2026-10-04T15:29:32.254Z	0.029	null
+2026-10-04T15:29:32.284Z	0.031	null
+2026-10-04T15:29:32.317Z	0.033	null
+2026-10-04T15:29:32.350Z	0.032	null
+2026-10-04T15:29:32.380Z	0.031	null
+2026-10-04T15:29:32.412Z	0.031	null
+2026-10-04T15:29:32.442Z	0.03	null

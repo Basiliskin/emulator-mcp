@@ -3,6 +3,7 @@ import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { DeviceId } from '../domain/device/device-id.js';
 import type { Device } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
+import type { ForegroundApp, ForegroundAppReader } from '../domain/screen/foreground-app-reader.js';
 import type { UiTree } from '../domain/ui/ui-tree.js';
 import type { UiTreeReader } from '../domain/ui/ui-tree-reader.js';
 import { WaitForScreenChange } from './wait-for-screen-change.js';
@@ -27,18 +28,36 @@ function treeWith(text: string): UiTree {
 }
 
 type Step = string | Error;
+type AppStep = ForegroundApp | Error;
+
+const SETTINGS = { package: 'com.android.settings', activity: '.Settings' };
+const LAUNCHER = { package: 'com.android.launcher3', activity: '.Launcher' };
 
 interface Harness {
   readonly wait: WaitForScreenChange;
   readonly log: string[];
   readonly clock: { t: number };
   readonly reads: { count: number; inFlight: number; maxInFlight: number };
+  readonly focusReads: { count: number };
 }
 
-function harness(steps: (clockMs: number) => Step, state: Device['state'] = 'booted'): Harness {
+function harness(
+  steps: (clockMs: number) => Step,
+  state: Device['state'] = 'booted',
+  apps: (clockMs: number) => AppStep = () => SETTINGS,
+): Harness {
   const clock = { t: 0 };
   const log: string[] = [];
   const reads = { count: 0, inFlight: 0, maxInFlight: 0 };
+  const focusReads = { count: 0 };
+  const foreground: ForegroundAppReader = {
+    read() {
+      focusReads.count += 1;
+      log.push('focus');
+      const step = apps(clock.t);
+      return step instanceof Error ? Promise.reject(step) : Promise.resolve(step);
+    },
+  };
   const reader: UiTreeReader = {
     async read() {
       reads.count += 1;
@@ -57,7 +76,7 @@ function harness(steps: (clockMs: number) => Step, state: Device['state'] = 'boo
     clock.t += ms;
     return Promise.resolve();
   };
-  return { wait: new WaitForScreenChange([catalog([device(state)])], reader, sleep, () => clock.t), log, clock, reads };
+  return { wait: new WaitForScreenChange([catalog([device(state)])], reader, foreground, sleep, () => clock.t), log, clock, reads, focusReads };
 }
 
 describe('WaitForScreenChange', () => {
@@ -70,7 +89,7 @@ describe('WaitForScreenChange', () => {
   it('reads the Baseline before the first sleep and reads sequentially', async () => {
     const h = harness((t) => (t >= 2500 ? 'after' : 'before'));
     await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
-    expect(h.log).toEqual(['read', 'sleep 2500', 'read']);
+    expect(h.log).toEqual(['focus', 'read', 'sleep 2500', 'focus', 'read']);
     expect(h.reads.maxInFlight).toBe(1);
   });
 
@@ -85,7 +104,7 @@ describe('WaitForScreenChange', () => {
     const h = harness(() => 'same');
     const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 1000, pollIntervalMs: 600 });
     expect(outcome).toEqual({ changed: false, waited_ms: 1000 });
-    expect(h.log).toEqual(['read', 'sleep 600', 'read', 'sleep 400', 'read']);
+    expect(h.log).toEqual(['focus', 'read', 'sleep 600', 'focus', 'read', 'sleep 400', 'focus', 'read']);
   });
 
   it('counts a change that lands exactly at the deadline', async () => {
@@ -154,10 +173,93 @@ describe('WaitForScreenChange', () => {
     const wait = new WaitForScreenChange(
       [catalog([device('booted')])],
       { read: () => { h.reads.count += 1; if (h.reads.count === 2) controller.abort(reason); return Promise.resolve(treeWith('same')); } },
+      { read: () => Promise.resolve(SETTINGS) },
       (ms) => { h.clock.t += ms; return Promise.resolve(); },
       () => h.clock.t,
     );
     await expect(wait.execute({ device: SERIAL, timeoutMs: 25_000, pollIntervalMs: 500, signal: controller.signal })).rejects.toBe(reason);
     expect(h.reads.count).toBe(2);
+  });
+
+  describe('Focus Pre-filter', () => {
+    it('returns changed at once on a different Foreground App without running the dump', async () => {
+      const h = harness(() => 'same', 'booted', (t) => (t >= 2500 ? LAUNCHER : SETTINGS));
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: true, waited_ms: 2500 });
+      expect(h.reads.count).toBe(1);
+      expect(h.focusReads.count).toBe(2);
+    });
+
+    it('reads focus before the Baseline dump', async () => {
+      const h = harness(() => 'same', 'booted', (t) => (t >= 2500 ? LAUNCHER : SETTINGS));
+      await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(h.log.slice(0, 2)).toEqual(['focus', 'read']);
+    });
+
+    it('runs the dump while focus is unchanged and reports a tree change', async () => {
+      const h = harness((t) => (t >= 5000 ? 'after' : 'before'));
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: true, waited_ms: 5000 });
+      expect(h.reads.count).toBe(3);
+      expect(h.focusReads.count).toBe(3);
+    });
+
+    it('times out with changed false when focus and tree stay the same', async () => {
+      const h = harness(() => 'same');
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 5000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: false, waited_ms: 5000 });
+      expect(h.reads.count).toBe(3);
+      expect(h.focusReads.count).toBe(3);
+    });
+
+    it('treats null on both reads as unchanged and falls through to the dump', async () => {
+      const h = harness((t) => (t >= 2500 ? 'after' : 'before'), 'booted', () => null);
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: true, waited_ms: 2500 });
+      expect(h.reads.count).toBe(2);
+    });
+
+    it('counts null to a pair as changed without dumping', async () => {
+      const h = harness(() => 'same', 'booted', (t) => (t >= 2500 ? SETTINGS : null));
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: true, waited_ms: 2500 });
+      expect(h.reads.count).toBe(1);
+    });
+
+    it('counts a pair to null as changed without dumping', async () => {
+      const h = harness(() => 'same', 'booted', (t) => (t >= 2500 ? null : SETTINGS));
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: true, waited_ms: 2500 });
+      expect(h.reads.count).toBe(1);
+    });
+
+    it.each(['COMMAND_FAILED', 'COMMAND_TIMEOUT'] as const)('falls through to the dump when a poll focus read fails with %s', async (code) => {
+      const failure = new DomainError(code, 'boom');
+      const h = harness((t) => (t >= 2500 ? 'after' : 'before'), 'booted', (t) => (t === 0 ? SETTINGS : failure));
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 10_000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: true, waited_ms: 2500 });
+      expect(h.reads.count).toBe(2);
+    });
+
+    it('surfaces DEVICE_NOT_BOOTED from a poll focus read unchanged', async () => {
+      const failure = new DomainError('DEVICE_NOT_BOOTED', 'offline');
+      const h = harness(() => 'same', 'booted', (t) => (t === 0 ? SETTINGS : failure));
+      await expect(h.wait.execute({ device: SERIAL, timeoutMs: 5000, pollIntervalMs: 2500 })).rejects.toBe(failure);
+      expect(h.reads.count).toBe(1);
+    });
+
+    it('propagates a failure of the Baseline focus read without dumping', async () => {
+      const failure = new DomainError('COMMAND_FAILED', 'boom');
+      const h = harness(() => 'same', 'booted', () => failure);
+      await expect(h.wait.execute({ device: SERIAL })).rejects.toBe(failure);
+      expect(h.reads.count).toBe(0);
+    });
+
+    it('keeps retrying UI_DUMP_FAILED while focus is null until the deadline', async () => {
+      const failure = new DomainError('UI_DUMP_FAILED', 'screen off');
+      const h = harness((t) => (t === 0 ? 'before' : failure), 'booted', () => null);
+      const outcome = await h.wait.execute({ device: SERIAL, timeoutMs: 5000, pollIntervalMs: 2500 });
+      expect(outcome).toEqual({ changed: false, waited_ms: 5000 });
+    });
   });
 });

@@ -42,5 +42,10 @@
 - 2026-10-04 | horizon 20 | completed | 6 phases, open_url is the 19th Tool; read-back equal on emulator — see horizon-20 roadmap.md
 - 2026-10-04 | horizon 21 | planned | 5 phases (test app variant; idle-screen signal probe; wait use case; register screen_wait_for_change; smoke); full path; gate: 0 blockers, 1 major fixed, minor items accepted as debt
 - 2026-10-04 | horizon 21 | completed | 5 phases done; screen_wait_for_change registered and smoked on emulator (false 5025 ms, true 8209 ms, idle false 27039 ms)
-- 2026-10-04 | horizon 22 | planned | 3 phases (dumpsys foreground-window Captures; GetScreenInfo use case + parser; register screen_info + smoke); lite path; gate: 0 blockers, 1 major fixed, accepted debt: descriptive 'fingerprint' wording in risks
+- 2026-10-04 | horizon 22 | planned | 3 phases (dumpsys foreground-window Captures; GetScreenInfo use case + parser; register screen_info + smoke); lite path; gate: 0 blockers, 1 major fixed, accepted debt: — see horizon-22 roadmap.md
 - 2026-10-04 | horizon 22 | completed | 3 phases done; screen_info (21st Tool) registered and smoked on emulator (equal screen_signal on idle, differs across screens, shade gives null/null; screen off gives UI_DUMP_FAILED)
+
+- 2026-10-04 | horizon 23 | planned | 4 phases (focus/noise probe; focus pre-filter in wait; volatile-part signal rule; emulator smoke); full path; gate: 0 blockers, 3 major healed; exclusion may end as a recorded no-op
+- 2026-10-04 | horizon 23 | completed | 4 phases done; focus pre-filter cuts app-switch detection ~5.1 s to ~3.1 s on emulator, volatile-part rule (shade clock/time ids) added, screen_info signal equals wait baseline
+- 2026-10-04 | horizon 24 | planned | 3 phases (probe adb sources for version/label/icon; app details slice; Tool description + docs + smoke); lite path; gate: 0 blockers, 1 major healed; label/icon ship only if the probe proves an adb-only route — see horizon-24 roadmap.md
+- 2026-10-04 | horizon 24 | completed | 3 phases done; app_info now returns versionCode and versionName (null omitted); label and icon recorded as adb-only gaps, icon pipeline deferred; smoke on emulator matched

@@ -1,0 +1,347 @@
+{
+  "recordedOn": "2026-10-04, emulator-5554, AVD Medium_Phone_API_36.1, API 36",
+  "baselineRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+  "predictions": {
+    "writtenBeforeAnyObservationAt": "2026-10-04T16:23:15.167Z",
+    "versionName": {
+      "at": "2026-10-04T16:23:15.167Z",
+      "expected": "`versionName=<text>` line in `dumpsys package <id>` (first of possibly several); settings prints versionName=16, test apk prints `versionName=null` (manifest has none)",
+      "outcome": "matched: settings `versionName=16` (line 2656), test apk `versionName=null` (line 27); dumpsys-package.settings has exactly one versionName= line"
+    },
+    "versionCode": {
+      "at": "2026-10-04T16:23:15.167Z",
+      "expected": "`versionCode=<n> minSdk=<n> targetSdk=<n>` line; settings 36, test apk 0 (manifest declares none)",
+      "outcome": "matched: settings `versionCode=36 minSdk=36 targetSdk=36`, test apk `versionCode=0 minSdk=26 targetSdk=36`"
+    },
+    "label": {
+      "at": "2026-10-04T16:23:15.167Z",
+      "expected": "No label line in dumpsys package; `cmd package resolve-activity` (non-brief) prints ActivityInfo with nonLocalizedLabel/labelRes only (a resource id, not text), so label is unsupported adb-only; `pm dump` equals dumpsys package",
+      "outcome": "partly mismatched: no label line in dumpsys package (matched), but `cmd package resolve-activity` ApplicationInfo prints `nonLocalizedLabel=Test App` as text for the test apk (literal android:label); for settings it prints `labelRes=0x7f141766 nonLocalizedLabel=null`, a resource id only. `pm dump` equals dumpsys package (matched)"
+    },
+    "icon": {
+      "at": "2026-10-04T16:23:15.167Z",
+      "expected": "Only `icon=0x<resid>` numbers are visible; the bytes live inside base.apk, and no device-side unzip exists, so icon bytes are unobtainable adb-only (exec-out cat base.apk yields the whole apk, not an icon)",
+      "outcome": "mismatched on the premise: the device does have `unzip` (/system/bin/unzip), so apk entries are readable device-side. Matched on the conclusion: the icon is a resource id only (settings icon=0x7f0802e6, test apk icon=0x0); the id has no path, and the entries reached by name guess are binary AXML (vector) or per-density mipmap PNGs picked by a filename heuristic"
+    },
+    "absentApp": {
+      "at": "2026-10-04T16:23:15.167Z",
+      "expected": "`dumpsys package com.nope.absent` exits 0 and prints `Unable to find package: com.nope.absent` on stdout",
+      "outcome": "matched: exit 0, stdout `Unable to find package: com.nope.absent` (40 bytes), empty stderr"
+    }
+  },
+  "observations": {
+    "startedAt": "2026-10-04T16:23:54.649Z",
+    "routes": [
+      {
+        "id": "version-dumpsys-testapp",
+        "field": "version",
+        "app": "com.example.testapp",
+        "command": "adb -s emulator-5554 shell dumpsys package com.example.testapp",
+        "exitCode": 0,
+        "stdoutBytes": 3919,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:54.649Z",
+        "ms": [
+          26,
+          26,
+          34,
+          27,
+          26
+        ],
+        "stdout": null,
+        "stdoutHead": "Activity Resolver Table:\n  Non-Data Actions:\n      android.intent.action.MAIN:\n        65b0bde com.example.testapp/.MainActivity filter e15e1bf\n          Action: \"android.intent.action.MAIN\"\n          Category: \"android.intent.category.LAUNCHER\"\n\nDomain verification status:\n\nKey Set Manager:\n  [com."
+      },
+      {
+        "id": "version-dumpsys-settings",
+        "field": "version",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 shell dumpsys package com.android.settings",
+        "exitCode": 0,
+        "stdoutBytes": 231536,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:54.824Z",
+        "ms": [
+          34,
+          32,
+          35,
+          33,
+          38
+        ],
+        "stdout": null,
+        "stdoutHead": "Activity Resolver Table:\n  Full MIME Types:\n      vnd.android.cursor.item/telephony-carrier:\n        a40ea93 com.android.settings/.Settings$ApnEditorActivity filter 5cedad0\n          Action: \"android.intent.action.EDIT\"\n          Action: \"android.intent.action.VIEW\"\n          Category: \"android.inte"
+      },
+      {
+        "id": "version-dumpsys-absent",
+        "field": "version",
+        "app": "com.nope.absent",
+        "command": "adb -s emulator-5554 shell dumpsys package com.nope.absent",
+        "exitCode": 0,
+        "stdoutBytes": 40,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:54.963Z",
+        "ms": [
+          27,
+          25,
+          30,
+          25,
+          28
+        ],
+        "stdout": "Unable to find package: com.nope.absent\n",
+        "stdoutHead": null
+      },
+      {
+        "id": "label-resolve-activity-testapp",
+        "field": "label",
+        "app": "com.example.testapp",
+        "command": "adb -s emulator-5554 shell cmd package resolve-activity -c android.intent.category.LAUNCHER com.example.testapp",
+        "exitCode": 0,
+        "stdoutBytes": 2117,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:55.096Z",
+        "ms": [
+          26,
+          27,
+          26,
+          26,
+          26
+        ],
+        "stdout": null,
+        "stdoutHead": "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\nActivityInfo:\n  name=com.example.testapp.MainActivity\n  packageName=com.example.testapp\n  enabled=true exported=true directBootAware=false\n  taskAffinity=com.example.testapp targetActivity=null persistableMode=PERSIST_ROOT_O"
+      },
+      {
+        "id": "label-resolve-activity-settings",
+        "field": "label",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 shell cmd package resolve-activity -c android.intent.category.LAUNCHER com.android.settings",
+        "exitCode": 0,
+        "stdoutBytes": 2873,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:55.236Z",
+        "ms": [
+          28,
+          26,
+          28,
+          27,
+          28
+        ],
+        "stdout": null,
+        "stdoutHead": "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\nActivityInfo:\n  name=com.android.settings.Settings\n  packageName=com.android.settings\n  labelRes=0x7f141767 nonLocalizedLabel=null icon=0x0 banner=0x0\n  enabled=true exported=true directBootAware=true\n  taskAffinity=com.andro"
+      },
+      {
+        "id": "label-resolve-activity-brief-settings",
+        "field": "label",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER com.android.settings",
+        "exitCode": 0,
+        "stdoutBytes": 106,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:55.366Z",
+        "ms": [
+          26,
+          26,
+          25,
+          26,
+          25
+        ],
+        "stdout": "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\ncom.android.settings/.Settings\n",
+        "stdoutHead": null
+      },
+      {
+        "id": "label-pm-dump-settings",
+        "field": "label",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 shell pm dump com.android.settings",
+        "exitCode": 0,
+        "stdoutBytes": 500993,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:57.358Z",
+        "ms": [
+          610,
+          361,
+          351,
+          322,
+          345
+        ],
+        "stdout": null,
+        "stdoutHead": "DUMP OF SERVICE package:\nActivity Resolver Table:\n  Full MIME Types:\n      vnd.android.cursor.item/telephony-carrier:\n        a40ea93 com.android.settings/.Settings$ApnEditorActivity filter 5cedad0\n          Action: \"android.intent.action.EDIT\"\n          Action: \"android.intent.action.VIEW\"\n        "
+      },
+      {
+        "id": "label-pm-list-packages-f-settings",
+        "field": "label",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 shell pm list packages -f com.android.settings",
+        "exitCode": 0,
+        "stdoutBytes": 226,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:57.503Z",
+        "ms": [
+          28,
+          28,
+          29,
+          28,
+          29
+        ],
+        "stdout": "package:/system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk=com.android.settings\npackage:/product/overlay/SettingsGoogle__sdk_gphone64_arm64__auto_generated_rro_product.apk=com.android.settings.auto_generated_rro_product__\n",
+        "stdoutHead": null
+      },
+      {
+        "id": "icon-apk-listing-testapp",
+        "field": "icon",
+        "app": "com.example.testapp",
+        "command": "adb -s emulator-5554 shell unzip -l /data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==/base.apk",
+        "exitCode": 0,
+        "stdoutBytes": 530,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:57.633Z",
+        "ms": [
+          26,
+          26,
+          25,
+          25,
+          25
+        ],
+        "stdout": "Archive:  /data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==/base.apk\n  Length      Date    Time    Name\n---------  ---------- -----   ----\n     1142  2026-10-04 15:23   META-INF/TEST.RSA\n     1772  1980-01-01 00:00   AndroidManifest.xml\n       40  1980-01-01 00:00   resources.arsc\n      285  2026-10-04 15:23   META-INF/MANIFEST.MF\n     1084  2026-10-04 15:23   classes.dex\n      412  2026-10-04 15:23   META-INF/TEST.SF\n---------                     -------\n     4735                     6 files\n",
+        "stdoutHead": null
+      },
+      {
+        "id": "icon-apk-listing-settings-launcher",
+        "field": "icon",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 shell unzip -l /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk | grep -E 'ic_launcher_settings|mipmap'",
+        "exitCode": 0,
+        "stdoutBytes": 444,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:57.950Z",
+        "ms": [
+          69,
+          64,
+          59,
+          61,
+          61
+        ],
+        "stdout": "      548  2009-01-01 00:00   res/drawable/ic_launcher_settings.xml\n     5401  2009-01-01 00:00   res/mipmap-mdpi-v4/ic_launcher_settings.png\n    29043  2009-01-01 00:00   res/mipmap-xxxhdpi-v4/ic_launcher_settings.png\n     9686  2009-01-01 00:00   res/mipmap-hdpi-v4/ic_launcher_settings.png\n    12176  2009-01-01 00:00   res/mipmap-xhdpi-v4/ic_launcher_settings.png\n    18339  2009-01-01 00:00   res/mipmap-xxhdpi-v4/ic_launcher_settings.png\n",
+        "stdoutHead": null
+      },
+      {
+        "id": "icon-apk-entry-settings",
+        "field": "icon",
+        "app": "com.android.settings",
+        "command": "adb -s emulator-5554 exec-out unzip -p /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk res/drawable/ic_launcher_settings.xml | wc -c",
+        "exitCode": 0,
+        "stdoutBytes": 4,
+        "stderr": "",
+        "observedAt": "2026-10-04T16:23:58.105Z",
+        "ms": [
+          32,
+          30,
+          30,
+          30,
+          30
+        ],
+        "stdout": "548\n",
+        "stdoutHead": null
+      }
+    ],
+    "icon": {
+      "settingsIconResourceId": "0x7f0802e6 (icon= field in resolve-activity ApplicationInfo)",
+      "testAppIconResourceId": "0x0 (no icon)",
+      "entryTried": "res/drawable/ic_launcher_settings.xml (name found by grep, not mapped from the id)",
+      "entryBytes": 548,
+      "firstFourBytesHex": "03000800",
+      "detectedType": "binary Android XML (AXML, magic 03000800) \u2014 vector/adaptive drawable, not PNG",
+      "isPng": false,
+      "resourceIdToFileNameAdbOnly": "no: id->path needs resources.arsc parsing, which no device command prints",
+      "pngEntriesInApk": "240",
+      "pngMatches": "5401  2009-01-01 00:00   res/mipmap-mdpi-v4/ic_launcher_settings.png\n    29043  2009-01-01 00:00   res/mipmap-xxxhdpi-v4/ic_launcher_settings.png\n     9686  2009-01-01 00:00   res/mipmap-hdpi-v4/ic_launcher_settings.png\n    12176  2009-01-01 00:00   res/mipmap-xhdpi-v4/ic_launcher_settings.png\n    18339  2009-01-01 00:00   res/mipmap-xxhdpi-v4/ic_launcher_settings.png"
+    },
+    "captures": {
+      "testapp": {
+        "exitCode": 0,
+        "stdoutBytes": 3919,
+        "stderrBytes": 0,
+        "ms": 29
+      },
+      "settings": {
+        "exitCode": 0,
+        "stdoutBytes": 231540,
+        "stderrBytes": 0,
+        "ms": 32
+      },
+      "absent": {
+        "exitCode": 0,
+        "stdoutBytes": 40,
+        "stderrBytes": 0,
+        "ms": 24
+      }
+    }
+  },
+  "midBoot": {
+    "method": "emulator killed with `adb emu kill`, relaunched `emulator -avd Medium_Phone_API_36.1 -no-snapshot-load -no-audio`, `dumpsys package com.example.testapp` polled every ~0.4 s until `versionCode=` appeared; every distinct (exit, stdout head, stderr) shape kept",
+    "shapesSeenInOrder": [
+      {
+        "capture": "dumpsys-package.mid-boot-not-found",
+        "exitCode": 1,
+        "stderr": "adb: device 'emulator-5554' not found",
+        "note": "before the emulator registered"
+      },
+      {
+        "capture": "dumpsys-package.mid-boot-offline",
+        "exitCode": 1,
+        "stderr": "adb: device offline"
+      },
+      {
+        "capture": "dumpsys-package.mid-boot-no-service",
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "Can't find service: package",
+        "note": "exit 0 with empty stdout, as predicted by the dumpsys window precedent"
+      },
+      {
+        "capture": "dumpsys-package.mid-boot-partial",
+        "exitCode": 0,
+        "note": "4604 bytes, begins `Activity Resolver Table:`, contains the test apk Package block with versionCode=0 and versionName=null, and ends with a java.lang.IllegalStateException trace (ArtManagerLocal not ready). The version lines are already correct in it."
+      },
+      {
+        "capture": null,
+        "exitCode": 0,
+        "note": "seen on an earlier cold boot, not saved to a file: stdout began `\\nException occurred while dumping:\\njava.lang.IllegalStateException: Cannot acces\u2026`, 2370 bytes, stderr empty, no Package block"
+      }
+    ]
+  },
+  "verdicts": {
+    "versionName": {
+      "verdict": "supported",
+      "source": "adb shell dumpsys package <id>",
+      "parseRule": "inside the `  Package [<id>] (` block under `Packages:`, the first line matching /^\\s+versionName=(.*)$/; the text `null` means the app declares no version name",
+      "absentRule": "versionName omitted from the result when the value is `null`"
+    },
+    "versionCode": {
+      "verdict": "supported",
+      "source": "adb shell dumpsys package <id>",
+      "parseRule": "in the same Package block, /^\\s+versionCode=(\\d+) minSdk=/ , a number; 0 when the apk declares none"
+    },
+    "label": {
+      "verdict": "unsupported",
+      "reason": "for a normal app `resolve-activity` prints only `labelRes=0x7f141766 nonLocalizedLabel=null`; the text lives in resources.arsc, which no adb command prints. Only apps with a literal android:label (the test apk: nonLocalizedLabel=Test App) expose text, so a shipped field would be missing for most real apps",
+      "routesTried": [
+        "label-resolve-activity-testapp",
+        "label-resolve-activity-settings",
+        "label-resolve-activity-brief-settings",
+        "label-pm-dump-settings",
+        "label-pm-list-packages-f-settings",
+        "dumpsys package grep label (0 hits)"
+      ]
+    },
+    "icon": {
+      "verdict": "unsupported",
+      "reason": "the icon is the resource id icon=0x7f0802e6 (0x0 for the test apk); the id-to-file mapping is in resources.arsc, not printable by adb. A device-side `unzip -p` of a guessed entry returned binary AXML (548 bytes, magic 03000800), not a PNG; a PNG mipmap exists but is chosen by file-name heuristic, which is not deterministic",
+      "routesTried": [
+        "icon-apk-listing-testapp",
+        "icon-apk-listing-settings-launcher",
+        "icon-apk-entry-settings"
+      ]
+    }
+  },
+  "midBootClassification": "DEVICE_NOT_BOOTED for: exit 1 `device offline` / `not found`; exit 0 with empty stdout; exit 0 whose stdout contains `Exception occurred while dumping`. COMMAND_FAILED for any other unparseable output.",
+  "hostSideToolsUsed": "none: every value comes from adb output on the device"
+}

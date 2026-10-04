@@ -1,0 +1,5 @@
+{"sample":1,"client_start":"2026-10-04T15:56:20.965Z","client_ms":3208,"trigger_at_ms":2201,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":3125}"}
+{"sample":2,"client_start":"2026-10-04T15:56:35.520Z","client_ms":3183,"trigger_at_ms":2201,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":3103}"}
+{"sample":3,"client_start":"2026-10-04T15:56:50.077Z","client_ms":3184,"trigger_at_ms":2201,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":3122}"}
+{"sample":4,"client_start":"2026-10-04T15:57:04.557Z","client_ms":3256,"trigger_at_ms":2200,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":3169}"}
+{"sample":5,"client_start":"2026-10-04T15:57:19.122Z","client_ms":3167,"trigger_at_ms":2202,"result":"{\"ok\":true,\"changed\":true,\"waited_ms\":3101}"}

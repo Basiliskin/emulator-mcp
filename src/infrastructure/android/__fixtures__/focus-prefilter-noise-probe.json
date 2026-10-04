@@ -1,0 +1,197 @@
+{
+  "recordedOn": "2026-10-04, emulator-5554, AVD Medium_Phone_API_36.1, API 36",
+  "plannedBeforeRun": {
+    "writtenBeforeAnyRowAt": "2026-10-04T15:28:16.222Z",
+    "predictions": {
+      "focusReadCostSeconds": 0.045,
+      "uiDumpCostSeconds": 2.1,
+      "costRatioDumpOverFocus": "about 45",
+      "noisyScreens": [
+        "none on launcher",
+        "none on settings",
+        "none in shade (shade dump has no clock node, systemui nodes absent from dump window)",
+        "possible: focused text field caret not in dump",
+        "possible: spinner/progress screen shows ProgressBar node with varying text/bounds"
+      ],
+      "noiseNodesAcrossMinute": 0,
+      "nullFocusTransitions": [
+        "notification shade pulled down",
+        "lock screen"
+      ],
+      "appSwitchTransientFocusPairs": 0,
+      "focusFlapOnIdleScreen": 0,
+      "failingFocusReadErrorCode": "DEVICE_NOT_BOOTED for offline/closed/no-service captures"
+    }
+  },
+  "method": {
+    "timing": "5 samples each of `adb shell dumpsys window` and uiautomator dump (rm + dump + exec-out cat) on the Settings homepage, see focus-prefilter-noise-probe.timing.txt",
+    "focusChurn": "back-to-back `dumpsys window` reads for the whole transition, one tsv per transition: focus-prefilter-noise.focus-churn.<name>.tsv",
+    "noise": "3 uiautomator dumps per screen, first one started at :55 of a minute and finished after :57, second at :03 of the next minute, third at :07; node = (text, resource-id, class, bounds)"
+  },
+  "captures": [
+    {
+      "screen": "launcher",
+      "dumps": [
+        "focus-prefilter-noise.dump.launcher.1.xml",
+        "focus-prefilter-noise.dump.launcher.2.xml",
+        "focus-prefilter-noise.dump.launcher.3.xml"
+      ],
+      "at": [
+        "2026-10-04T15:29:57.482Z",
+        "2026-10-04T15:30:05.284Z",
+        "2026-10-04T15:30:07.429Z"
+      ],
+      "nodeCount": [
+        35,
+        35,
+        35
+      ],
+      "packages": [
+        "com.google.android.apps.nexuslauncher"
+      ],
+      "screenNote": "",
+      "variedNodesAcrossMinute": []
+    },
+    {
+      "screen": "settings",
+      "dumps": [
+        "focus-prefilter-noise.dump.settings.1.xml",
+        "focus-prefilter-noise.dump.settings.2.xml",
+        "focus-prefilter-noise.dump.settings.3.xml"
+      ],
+      "at": [
+        "2026-10-04T15:30:57.246Z",
+        "2026-10-04T15:31:05.360Z",
+        "2026-10-04T15:31:07.387Z"
+      ],
+      "nodeCount": [
+        78,
+        78,
+        78
+      ],
+      "packages": [
+        "com.android.settings"
+      ],
+      "screenNote": "",
+      "variedNodesAcrossMinute": []
+    },
+    {
+      "screen": "shade",
+      "dumps": [
+        "focus-prefilter-noise.dump.shade.1.xml",
+        "focus-prefilter-noise.dump.shade.2.xml",
+        "focus-prefilter-noise.dump.shade.3.xml"
+      ],
+      "at": [
+        "2026-10-04T15:31:57.457Z",
+        "2026-10-04T15:32:05.258Z",
+        "2026-10-04T15:32:07.393Z"
+      ],
+      "nodeCount": [
+        205,
+        205,
+        205
+      ],
+      "packages": [
+        "com.android.systemui"
+      ],
+      "screenNote": "expanded notification shade",
+      "variedNodesAcrossMinute": [
+        {
+          "before": [
+            "44 minutes ago",
+            "android:id/time",
+            "android.widget.TextView",
+            "[833,1606][897,1649]"
+          ],
+          "after": [
+            "45 minutes ago",
+            "android:id/time",
+            "android.widget.TextView",
+            "[833,1606][897,1649]"
+          ]
+        },
+        {
+          "before": [
+            "6:31",
+            "com.android.systemui:id/clock",
+            "android.widget.TextView",
+            "[42,0][121,63]"
+          ],
+          "after": [
+            "6:32",
+            "com.android.systemui:id/clock",
+            "android.widget.TextView",
+            "[42,0][121,63]"
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "textfield",
+      "dumps": [
+        "focus-prefilter-noise.dump.textfield.1.xml",
+        "focus-prefilter-noise.dump.textfield.2.xml",
+        "focus-prefilter-noise.dump.textfield.3.xml"
+      ],
+      "at": [
+        "2026-10-04T15:32:57.546Z",
+        "2026-10-04T15:33:05.261Z",
+        "2026-10-04T15:33:07.324Z"
+      ],
+      "nodeCount": [
+        28,
+        28,
+        28
+      ],
+      "packages": [
+        "com.google.android.settings.intelligence"
+      ],
+      "screenNote": "Settings search; EditText focused=true, caret not in dump",
+      "variedNodesAcrossMinute": []
+    },
+    {
+      "screen": "progress",
+      "dumps": [
+        "focus-prefilter-noise.dump.progress.1.xml",
+        "focus-prefilter-noise.dump.progress.2.xml",
+        "focus-prefilter-noise.dump.progress.3.xml"
+      ],
+      "at": [
+        "2026-10-04T15:33:57.190Z",
+        "2026-10-04T15:34:05.883Z",
+        "2026-10-04T15:34:07.932Z"
+      ],
+      "nodeCount": [
+        70,
+        70,
+        70
+      ],
+      "packages": [
+        "com.android.settings"
+      ],
+      "screenNote": "Wi-Fi settings; no ProgressBar/spinner node appeared in any of the 3 dumps",
+      "variedNodesAcrossMinute": []
+    }
+  ],
+  "focusChurn": {
+    "app-switch-launcher-to-settings": "see focus-prefilter-noise.focus-churn.app-switch-launcher-to-settings.tsv",
+    "app-switch-settings-to-launcher": "see focus-prefilter-noise.focus-churn.app-switch-settings-to-launcher.tsv",
+    "idle-launcher": "see focus-prefilter-noise.focus-churn.idle-launcher.tsv",
+    "lock": "see focus-prefilter-noise.focus-churn.lock.tsv",
+    "shade-collapse": "see focus-prefilter-noise.focus-churn.shade-collapse.tsv",
+    "shade-expand": "see focus-prefilter-noise.focus-churn.shade-expand.tsv",
+    "unlock": "see focus-prefilter-noise.focus-churn.unlock.tsv"
+  },
+  "failingFocusReads": {
+    "dumpsys-window.mid-boot-offline": "exit 1, \"adb: device offline\" -> DEVICE_NOT_BOOTED",
+    "dumpsys-window.mid-boot-closed": "exit 1, \"error: closed\" -> DEVICE_NOT_BOOTED",
+    "dumpsys-window.mid-boot-no-service": "exit 0, empty stdout, Can't find service -> DEVICE_NOT_BOOTED",
+    "dumpsys-window.mid-boot-not-found": "exit 1, \"adb: device 'emulator-5554' not found\" -> COMMAND_FAILED (via adb.commandFailed)",
+    "timeout": "not produced; COMMAND_TIMEOUT is in the ErrorCode union, adapter code path inferred not captured"
+  },
+  "verdict": {
+    "volatilePart": "ids com.android.systemui:id/clock and android:id/time (notification relative time) vary across a minute, only in the shade dump (205 nodes, package com.android.systemui); no other screen varied",
+    "focusRules": "null/null both reads = unchanged, whole pair compared; app switch had 0 transient pairs on launcher->settings, one transient null between settings->launcher; shade reads null-like (NotificationShade has no pair) and lock reads null"
+  }
+}

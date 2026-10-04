@@ -1,0 +1,11 @@
+scenario	wall_clock_s	command
+settings-window-1	0.055	adb -s emulator-5554 shell dumpsys window
+settings-uidump-1	2.211	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml (+ rm before, exec-out cat after)
+settings-window-2	0.046	adb -s emulator-5554 shell dumpsys window
+settings-uidump-2	2.078	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml (+ rm before, exec-out cat after)
+settings-window-3	0.050	adb -s emulator-5554 shell dumpsys window
+settings-uidump-3	2.072	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml (+ rm before, exec-out cat after)
+settings-window-4	0.045	adb -s emulator-5554 shell dumpsys window
+settings-uidump-4	2.041	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml (+ rm before, exec-out cat after)
+settings-window-5	0.046	adb -s emulator-5554 shell dumpsys window
+settings-uidump-5	2.063	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml (+ rm before, exec-out cat after)

@@ -428,7 +428,18 @@ or implement fallback to uninstall/install.
 
 ## `app_info`
 
-Check if app is installed.
+Check if app is installed and, for an installed app, read its version.
+
+Shipped result (Android, horizon 24):
+
+```json
+{ "app": { "id": "com.android.settings", "installed": true, "versionCode": 36, "versionName": "16" } }
+```
+
+- `versionCode` is a number. `versionName` is a string and is left out when the app declares none (the test apk).
+- A missing app is a normal answer, `{ "app": { "id": "...", "installed": false } }`, with no version keys. A shut-down or still-booting device is the error `DEVICE_NOT_BOOTED`.
+- Source: `pm path` first, then `dumpsys package <id>`, first `versionName=` / `versionCode=` line in the `Package [<id>]` block.
+- Gaps, no adb-only route (probe: `docs/smoke/horizon-24-app-info-probe.md`): `label` (display name) — a non-literal label is only a resource id, the text sits in resources.arsc; `icon` — only a resource id, the id-to-file mapping needs resources.arsc and a guessed entry was binary AXML, not PNG.
 
 ### Android
 

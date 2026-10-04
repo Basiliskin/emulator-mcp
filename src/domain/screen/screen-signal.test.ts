@@ -34,6 +34,21 @@ describe('screen signal', () => {
     expect(screenChanged(screenSignalOf(tree(element('a'))), screenSignalOf(tree(element('a'), element('b', 'b'))))).toBe(true);
   });
 
+  it.each(['com.android.systemui:id/clock', 'android:id/time'])('ignores the Volatile Part %s', (id) => {
+    expect(screenSignalOf(tree(element('a'), element('10:01', id)))).toBe(screenSignalOf(tree(element('a'), element('10:02', id))));
+    expect(screenSignalOf(tree(element('a'), element('10:01', id)))).toBe(screenSignalOf(tree(element('a'))));
+  });
+
+  it('differs when a sibling of a Volatile Part changes', () => {
+    const clock = element('10:01', 'com.android.systemui:id/clock');
+    expect(screenChanged(screenSignalOf(tree(clock, element('before'))), screenSignalOf(tree(clock, element('after'))))).toBe(true);
+  });
+
+  it('differs when a similar-looking id outside the Volatile Part list changes', () => {
+    expect(screenChanged(screenSignalOf(tree(element('10:01', 'com.example:id/clock'))), screenSignalOf(tree(element('10:02', 'com.example:id/clock'))))).toBe(true);
+    expect(screenChanged(screenSignalOf(tree(element('10:01', 'com.android.systemui:id/clock_label'))), screenSignalOf(tree(element('10:02', 'com.android.systemui:id/clock_label'))))).toBe(true);
+  });
+
   it('ignores the screen size, which is not part of the signal', () => {
     const other: UiTree = { ...tree(element('a')), screenSize: { width: 1, height: 1 } };
     expect(screenSignalOf(other)).toBe(screenSignalOf(tree(element('a'))));

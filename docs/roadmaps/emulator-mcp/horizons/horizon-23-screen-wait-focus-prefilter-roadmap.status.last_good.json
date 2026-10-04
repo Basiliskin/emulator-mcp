@@ -1,0 +1,149 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-23-screen-wait-focus-prefilter-roadmap.json",
+  "roadmapTask": "Speed up and de-noise screen_wait_for_change: add a dumpsys window focus pre-filter (changed immediately on a focus change, full dump only when focus is unchanged) and a probe-decided Volatile Part exclusion in the Screen Signal, keeping screen_info's screen_signal equal to the wait baseline.",
+  "createdAt": "2026-10-04T15:27:49.954Z",
+  "updatedAt": "2026-10-04T15:59:27.519Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "measure-focus-and-noise-probe",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T15:27:49.954Z",
+      "notes": "already dirty at start: docs/roadmaps/emulator-mcp/{decisions,discoveries,state}.md + horizon-23 roadmap json/md | Added docs/smoke/horizon-23-focus-prefilter-noise-probe.md, focus-prefilter-noise-probe.json/.timing.txt, 7 focus-churn tsv + 15 dump xml/at captures in __fixtures__, 3 discoveries lines. Probe decision: Volatile Part = ids com.android.systemui:id/clock and android:id/time (shade only); null/null unchanged; swallow COMMAND_FAILED/COMMAND_TIMEOUT mid-wait. No src .ts change. | grade: spinner screen not actually probed (Wi-Fi settings had no ProgressBar), reported honestly; the [landed] edits in discoveries.md predate this phase (PLAN compaction). compensation n/a (docs only).",
+      "completedAt": "2026-10-04T15:36:25.408Z",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "measure-focus-and-noise-probe",
+        "dimensionScores": [
+          {
+            "dimensionId": "predictions-before-observations",
+            "score": 9,
+            "pass": true,
+            "evidence": "see grader"
+          },
+          {
+            "dimensionId": "measured-timing-multi-sample",
+            "score": 9,
+            "pass": true,
+            "evidence": "see grader"
+          },
+          {
+            "dimensionId": "focus-churn-and-noise-evidence",
+            "score": 7,
+            "pass": true,
+            "evidence": "see grader"
+          },
+          {
+            "dimensionId": "decision-block",
+            "score": 8,
+            "pass": true,
+            "evidence": "see grader"
+          },
+          {
+            "dimensionId": "probe-only-additions",
+            "score": 9,
+            "pass": true,
+            "evidence": "see grader"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-focus-prefilter-to-wait",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T15:37:26.432Z",
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "notes": "already dirty at start: docs/roadmaps/emulator-mcp/{decisions,discoveries,state}.md, horizon-23 roadmap files, phase-0 probe doc + __fixtures__ | Changed: src/domain/screen/foreground-app-changed.ts(+test), src/application/wait-for-screen-change.ts(+test), src/interface/main.ts, GLOSSARY.md, decisions.md. Adds Focus Pre-filter: baseline focus read before dump; each poll reads focus, differing pair returns changed without dump; COMMAND_FAILED/COMMAND_TIMEOUT focus failures fall through to dump. | compensation: revert constructor change, main.ts line, helper. grade: 1 dimension re-scored 10->9.",
+      "completedAt": "2026-10-04T15:39:04.938Z",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "add-focus-prefilter-to-wait",
+        "dimensionScores": [
+          {
+            "dimensionId": "prefilter-behaviour-tests",
+            "score": 8,
+            "pass": true,
+            "evidence": "all 9 cases tested; abort/UI_DUMP_FAILED tests do not assert focus counts"
+          },
+          {
+            "dimensionId": "focus-failure-and-baseline-rules",
+            "score": 9,
+            "pass": true,
+            "evidence": "narrow catch; transient, DEVICE_NOT_BOOTED, baseline and order tested"
+          },
+          {
+            "dimensionId": "layer-boundary",
+            "score": 10,
+            "pass": true,
+            "evidence": "pure helper, port-only use case, shared reader, zero unused exports, lint green"
+          },
+          {
+            "dimensionId": "contract-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "one-line main.ts diff; re-scored 10->9 for unearned evidence"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-volatile-part-to-screen-signal",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T15:48:57.226Z",
+      "completedAt": "2026-10-04T15:48:57.226Z",
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "notes": "already dirty at start: earlier phases files. Changed: src/domain/screen/screen-signal.ts(+test), GLOSSARY.md, decisions.md. Adds Volatile Part rule (exact ids com.android.systemui:id/clock, android:id/time) to screenSignalOf; horizon 21 decision marked superseded. compensation: revert filter. grade: 1 dimension re-scored 10->9 for unearned evidence.",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "add-volatile-part-to-screen-signal",
+        "dimensionScores": [
+          {
+            "dimensionId": "volatile-rule-matches-probe",
+            "score": 8,
+            "pass": true,
+            "evidence": "exact ids in probe doc; synthetic test shape"
+          },
+          {
+            "dimensionId": "sensitivity-next-to-and-inside",
+            "score": 8,
+            "pass": true,
+            "evidence": "sibling and look-alike tests; no child-of-volatile test"
+          },
+          {
+            "dimensionId": "shared-signal-and-untouched-model",
+            "score": 9,
+            "pass": true,
+            "evidence": "both callers use screenSignalOf; protected files untouched; re-scored 10->9"
+          },
+          {
+            "dimensionId": "domain-purity",
+            "score": 9,
+            "pass": true,
+            "evidence": "lint clean, pure filter over named set"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "smoke-wait-prefilter-and-signal",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-04T15:53:58.000Z",
+      "baseRef": "a7685afd18fc69bdb9b0127883e1c70b4001835c",
+      "baseDirty": true,
+      "notes": "already dirty at start: horizon-23 phases 0-2 changes (src ts, probe docs, fixtures, memory files). Added docs/smoke/horizon-23-wait-prefilter-smoke.md, 7 __fixtures__/wait-prefilter-smoke.*.jsonl raw result files, 2 discoveries lines. No src change this phase. Old (before) build made from git archive of a7685af in scratch. Prediction timestamp 2026-10-04T15:55:02Z precedes results (run 15:55-16:04Z; fixtures written after).",
+      "unplannedFiles": [],
+      "gateRun": "npm run check: pass"
+    }
+  ]
+}

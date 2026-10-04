@@ -8,10 +8,12 @@ import type { UninstallApp } from '../../application/uninstall-app.js';
 import { defineTool, type ToolDefinition } from './tool-definition.js';
 
 const APP_INFO_DESCRIPTION =
-  'Reports whether an app is installed on a running Android device. `device` is the AVD name or adb serial; ' +
-  '`appId` is the Android package name (e.g. com.example.app). Returns `{ app: { id, installed } }`; an app ' +
-  'that is not installed is a normal answer with `installed: false`, not an error. The device must be booted ' +
-  'first: on a shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call device_boot, then retry.';
+  'Reports whether an app is installed on a running Android device, and which version. `device` is the AVD name or ' +
+  'adb serial; `appId` is the Android package name (e.g. com.example.app). Returns `{ app: { id, installed } }` ' +
+  'and, for an installed app, also `versionCode` (a number) and `versionName` (a string, left out when the app ' +
+  'declares none). The display name and the icon are not returned: adb alone cannot read them. An app that is ' +
+  'not installed is a normal answer with `installed: false`, not an error. The device must be booted first: on a ' +
+  'shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call device_boot, then retry.';
 
 const APP_LAUNCH_DESCRIPTION =
   "Opens an app's launcher activity on a running Android device. `device` is the AVD name or adb serial; " +

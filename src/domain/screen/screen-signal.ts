@@ -4,8 +4,12 @@ import type { UiTree } from '../ui/ui-tree.js';
 
 export type ScreenSignal = string & { readonly __screenSignal: true };
 
+const VOLATILE_PART_IDS: ReadonlySet<string> = new Set(['com.android.systemui:id/clock', 'android:id/time']);
+
 export function screenSignalOf(tree: UiTree): ScreenSignal {
-  const elements = tree.elements.map(({ bounds, text, type, id }) => ({ bounds, text, type, id }));
+  const elements = tree.elements
+    .filter(({ id }) => !VOLATILE_PART_IDS.has(id))
+    .map(({ bounds, text, type, id }) => ({ bounds, text, type, id }));
   return createHash('sha256').update(JSON.stringify(elements)).digest('hex') as ScreenSignal;
 }
 

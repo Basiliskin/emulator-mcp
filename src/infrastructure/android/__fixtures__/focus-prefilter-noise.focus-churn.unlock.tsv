@@ -1,0 +1,165 @@
+at	read_s	mCurrentFocus
+2026-10-04T15:29:32.473Z	0.031	null
+2026-10-04T15:29:32.502Z	0.029	null
+2026-10-04T15:29:32.531Z	0.029	null
+2026-10-04T15:29:32.564Z	0.032	null
+2026-10-04T15:29:32.595Z	0.032	null
+2026-10-04T15:29:32.632Z	0.036	null
+2026-10-04T15:29:32.663Z	0.031	null
+2026-10-04T15:29:32.692Z	0.029	null
+2026-10-04T15:29:32.724Z	0.032	null
+2026-10-04T15:29:32.753Z	0.03	null
+2026-10-04T15:29:32.783Z	0.03	null
+2026-10-04T15:29:32.812Z	0.029	null
+2026-10-04T15:29:32.843Z	0.031	null
+2026-10-04T15:29:32.873Z	0.03	null
+2026-10-04T15:29:32.905Z	0.031	null
+2026-10-04T15:29:32.940Z	0.035	null
+2026-10-04T15:29:32.974Z	0.034	null
+2026-10-04T15:29:33.006Z	0.032	null
+2026-10-04T15:29:33.036Z	0.03	null
+2026-10-04T15:29:33.074Z	0.038	null
+2026-10-04T15:29:33.200Z	0.126	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.309Z	0.109	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.404Z	0.095	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.448Z	0.045	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.509Z	0.061	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.563Z	0.054	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.600Z	0.037	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.644Z	0.044	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.680Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.715Z	0.035	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.751Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.792Z	0.041	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.841Z	0.048	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.880Z	0.04	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.917Z	0.037	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.958Z	0.041	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:33.994Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.030Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.065Z	0.035	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.096Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.132Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.170Z	0.038	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.239Z	0.068	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.291Z	0.052	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.346Z	0.056	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.397Z	0.051	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.460Z	0.062	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.501Z	0.042	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.551Z	0.05	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.598Z	0.047	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.658Z	0.06	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.709Z	0.051	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.749Z	0.04	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.797Z	0.047	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.857Z	0.06	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.910Z	0.052	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.953Z	0.044	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:34.994Z	0.041	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.032Z	0.038	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.073Z	0.041	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.115Z	0.042	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.151Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.183Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.216Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.248Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.279Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.310Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.340Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.374Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.409Z	0.035	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.445Z	0.035	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.480Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.515Z	0.035	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.549Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.579Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.610Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.641Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.673Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.704Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.737Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.768Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.800Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.830Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.861Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.892Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.923Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.953Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:35.985Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.017Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.048Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.076Z	0.028	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.107Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.141Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.172Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.202Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.232Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.264Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.332Z	0.068	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.383Z	0.051	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.417Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.447Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.478Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.511Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.545Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.575Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.606Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.640Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.671Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.704Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.738Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.772Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.804Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.837Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.870Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.904Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.940Z	0.036	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:36.972Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.013Z	0.04	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.047Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.076Z	0.029	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.107Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.135Z	0.028	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.169Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.203Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.236Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.267Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.298Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.329Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.360Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.391Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.423Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.452Z	0.029	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.484Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.515Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.545Z	0.029	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.575Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.610Z	0.035	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.641Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.669Z	0.029	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.700Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.733Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.767Z	0.034	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.798Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.829Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.860Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.894Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.927Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.959Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:37.991Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.023Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.055Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.085Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.118Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.148Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.180Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.237Z	0.058	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.282Z	0.045	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.315Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.345Z	0.03	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.377Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.408Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.440Z	0.033	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.472Z	0.031	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+2026-10-04T15:29:38.503Z	0.032	Window{dbdb9d5 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}

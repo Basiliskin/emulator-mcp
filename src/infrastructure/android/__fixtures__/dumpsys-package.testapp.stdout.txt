@@ -1,0 +1,89 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        65b0bde com.example.testapp/.MainActivity filter e15e1bf
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Domain verification status:
+
+Key Set Manager:
+  [com.example.testapp]
+      Signing KeySets: 70
+
+Packages:
+  Package [com.example.testapp] (febe752):
+    appId=10242
+    pkg=Package{358aa23 com.example.testapp}
+    codePath=/data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==
+    resourcePath=/data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==
+    legacyNativeLibraryDir=/data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==/lib
+    extractNativeLibs=true
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=0 minSdk=26 targetSdk=36
+    minExtensionVersions=[]
+    versionName=null
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=4
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-10-04 16:05:35
+    lastUpdateTime=2026-10-04 16:05:35
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    loadingProgress=100%
+    loadingCompletedTime=2026-10-04 16:05:35
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{aa94b20 version:4, signatures:[4f95191], past signatures:[]}
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    User 0: ceDataInode=344662 deDataInode=40965 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/com.example.testapp
+      firstInstallTime=2026-10-04 16:05:35
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-QjLj.frro
+        /data/resource-cache/com.android.systemui-accent-jItr.frro
+        /data/resource-cache/com.android.systemui-dynamic-qDoy.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+  queries via component:
+    com.google.android.as.oss:
+      com.example.testapp
+    com.google.android.settings.intelligence:
+      com.example.testapp
+  queryable via interaction:
+    User 0:
+      [com.android.keychain,com.android.DeviceAsWebcam,com.android.emulator.multidisplay,com.android.server.telecom,com.android.localtransport,com.android.dynsystem,com.android.settings,com.android.providers.settings,android,com.android.location.fused,com.android.inputdevices]:
+        com.example.testapp
+      com.google.android.inputmethod.latin:
+        com.example.testapp
+  queryable via uses-library:
+
+Dexopt state:
+  [com.example.testapp]
+    path: /data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==/base.apk
+      arm64: [status=run-from-apk] [reason=unknown] [primary-abi]
+        [location is error]

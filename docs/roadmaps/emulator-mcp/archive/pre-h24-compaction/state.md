@@ -1,0 +1,49 @@
+# State — emulator-mcp (append-only, one line per horizon-level event)
+- 2026-10-01 | horizon 1 | planned | 6 phases (Android device_list end to end over MCP stdio); quality gate passed in one pass, 3 minor items accepted as debt
+- 2026-10-01 | horizon 1 | completed | 6 phases; 0 amendments, 0 overrides; 1 grade failure healed by test fix
+- 2026-10-01 | horizon 2 | planned | 7 phases (Android device_boot + device_status, tracked emulator process, exit cleanup; device_shutdown deferred); gate: 0 blockers, 2 majors healed, 9 minor items accepted as debt
+- 2026-10-01 | horizon 2 | completed | 7 phases; 0 amendments, 0 overrides; 4 grade failures healed (1 by manual fix + real-AVD smoke re-run)
+- 2026-10-01 | horizon 3 | planned | 5 phases (Android device_shutdown end to end + adb shell quoting probe); gate: 0 blockers, 1 major healed, 4 minor items accepted as debt
+- 2026-10-01 | horizon 3 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (discoveries/blockers wording)
+- 2026-10-01 | horizon 4 | planned | 5 phases (Android app_info end to end + App Identifier + app shell-command captures; launch/terminate/install deferred); gate: 0 blockers, 0 majors, 4 minor items accepted as debt
+- 2026-10-02 | horizon 4 | completed | 5 phases; 0 amendments, 0 overrides; 0 gate or grade failures
+- 2026-10-02 | horizon 5 | planned | 5 phases (Adb; Device identity and Device lookup; app_launch in two phases; app_terminate; install captures deferred); gate: 0 blockers, 2 majors healed, 2 minor items accepted as debt
+- 2026-10-02 | horizon 5 | completed | 5 phases; 0 amendments, 0 overrides; 2 grade failures healed (device-identity, app_launch/terminate smoke evidence)
+- 2026-10-02 | horizon 6 | planned | 6 phases (Tool definitions refactoring in 4; test .apk build; adb install captures); app_install deferred to horizon 7; gate: 0 blockers healed, 1 domain-shape blocker — see horizon-06 roadmap.md
+- 2026-10-02 | horizon 6 | completed | 6 phases; 0 amendments, 0 overrides; 2 grade failures healed (server registration smoke evidence, install capture commands)
+- 2026-10-02 | horizon 7 | planned | 6 phases (Android app_install end to end: App Package File, Install App, Adb install, parser, adapter, Tool + smoke); gate: 0 blockers, 1 major healed, 5 minor items accepted as debt
+- 2026-10-02 | horizon 7 | completed | 6 phases; 0 amendments, 0 overrides; 1 grade failure healed (app-package-file error shape)
+- 2026-10-02 | horizon 8 | planned | 5 phases (captures for adb uninstall + pm clear; Android app_clear_data end to end; app_uninstall deferred to horizon 9); gate: 0 blockers, 2 majors healed, 5 minor items accepted as debt
+- 2026-10-02 | horizon 8 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (smoke-evidence-honesty)
+- 2026-10-02 | horizon 9 | planned | 5 phases (Android app_uninstall end to end: Uninstall App use case, Adb uninstall, parser, adapter, Tool + smoke saved under docs/smoke); gate: 0 blockers, 2 majors healed, 3 minor items accepted as debt
+- 2026-10-02 | horizon 9 | completed | 5 phases; 0 amendments, 0 overrides
+- 2026-10-02 | horizon 10 | planned | 5 phases (key event captures; Press Key use case; Android key adapter; ui_press_key Tool + smoke; text/URL/permission captures); gate: 0 blockers, 2 majors healed, 5 minor items accepted as debt
+- 2026-10-03 | horizon 10 | completed | 5 phases; 0 amendments, 0 overrides; 1 grade failure healed (capture-only-and-device-restored)
+- 2026-10-03 | horizon 11 | planned | 5 phases (test-app permission variant; pm grant/revoke captures; Set Permission use case; Android adapter; set_permission Tool + smoke); gate: 0 blockers, 1 major healed, 2 minor items accepted as debt
+- 2026-10-03 | horizon 11 | replanned | revise-phases, 1 phase revised — permission-captures emulator-left-as-found bar rewritten to provable evidence (user-authorized); roadmap revision 1
+- 2026-10-03 | horizon 11 | completed | 5 phases, all verified; 0 amendments, 0 overrides; set_permission is the twelfth Tool, smoke at docs/smoke/horizon-11-set-permission-smoke.md
+- 2026-10-03 | horizon 12 | planned | 5 phases (text-field test-app variant + read-back control; quoting probe + Typed Text rule; Typed Text + Type Text use case; Android adapter; ui_type Tool + smoke); gate: 0 — see horizon-12 roadmap.md
+- 2026-10-03 | horizon 12 | completed | 5 phases, all verified; 0 amendments, 2 overrides; ui_type is the thirteenth Tool, smoke at docs/smoke/horizon-12-ui-type-smoke.md
+- 2026-10-03 | horizon 13 | planned | 5 phases (screencap Captures; Command Runner bytes; Adb exec-out; Take Screenshot use case; Android screen capturer; file store + Tool + smoke held for horizon 14); gate: 0 — see horizon-13 roadmap.md
+- 2026-10-03 | horizon 13 | completed | 5 phases; screencap Captures, bytes path, Adb.execOut, TakeScreenshot, AndroidScreenCapturer; store/Tool/smoke held for horizon 14
+- 2026-10-03 | horizon 14 | planned | 5 phases (Screenshot file name rule; file store with folder-safety checks; screen_screenshot Tool definition; main.ts wiring; real-emulator smoke); gate: 0 blockers, 2 — see horizon-14 roadmap.md
+- 2026-10-03 | horizon 14 | completed | 5 phases done, 0 amendments, 0 overrides; screen_screenshot Tool delivered, smoke at docs/smoke/horizon-14-screen-screenshot-smoke.md
+- 2026-10-03 | horizon 15 | planned | 5 phases (Claude Code image probe; Take Screenshot returns bytes; image block path in Tool results; screen_screenshot inline; smoke); gate: 0 blockers, 1 major fixed, 5 minor items accepted as debt
+- 2026-10-04 | horizon 15 | completed | 5 phases done; no amendments or overrides; inline Screenshot image shipped; real Claude Code display still not observed
+- 2026-10-04 | horizon 16 | planned | 5 phases (Shrink probe + user choice; Max Width rule and Shrinker contract; PNG Shrink adapter; max_width on screen_screenshot; smoke); gate: 0 blockers, 1 major fixed, 8 minor items accepted as debt
+- 2026-10-04 | horizon 16 | completed | 5 phases done; screen_screenshot max_width verified on a real emulator (sharp 0.35.5); no amendments or overrides
+- 2026-10-04 | horizon 17 | planned | 6 phases (tap/scroll test app variant; input tap + swipe Captures; image-to-screen point rule; tap slice; swipe slice; wire both Tools + smoke); gate: 0 blockers, 1 major — see horizon-17 roadmap.md
+- 2026-10-04 | horizon 17 | completed | 6 phases done; ui_tap and ui_swipe registered 15th/16th, real-emulator smoke matched all predictions, no amendments or overrides — see horizon-17 roadmap.md
+- 2026-10-04 | horizon 18 | planned | 5 phases (uiautomator dump Captures; XML parsing + node-dropping probe; UI Tree parser; Dump UI slice; ui_dump Tool + smoke); gate: 0 blockers, 1 major fixed, 7 minor items accepted as debt
+- 2026-10-04 | horizon 18 | completed | 5 phases done; ui_dump registered 17th, real-emulator smoke held (heavy screen 93 elements, 13 KB, 2.2 s), no amendments or overrides — see horizon-18 roadmap.md
+- 2026-10-04 | horizon 19 | planned | 2 phases (Selector matching + TapElement use case; ui_tap_element Tool + smoke); lite path; gate: 0 blockers, 1 major fixed, 3 minor items accepted as debt
+- 2026-10-04 | horizon 19 | completed | 2 phases, ui_tap_element is the eighteenth Tool; smoke 8/8 on emulator-5554, no amendments or overrides
+- 2026-10-04 | horizon 20 | planned | 6 phases (URL test variant; quoting probe; URL rule; use case + adapter; register open_url; smoke); full path; gate: 0 blockers, 0 major, 4 minor (3 fixed)
+- 2026-10-04 | horizon 20 | completed | 6 phases, open_url is the 19th Tool; read-back equal on emulator — see horizon-20 roadmap.md
+- 2026-10-04 | horizon 21 | planned | 5 phases (test app variant; idle-screen signal probe; wait use case; register screen_wait_for_change; smoke); full path; gate: 0 blockers, 1 major fixed, minor items accepted as debt
+- 2026-10-04 | horizon 21 | completed | 5 phases done; screen_wait_for_change registered and smoked on emulator (false 5025 ms, true 8209 ms, idle false 27039 ms)
+- 2026-10-04 | horizon 22 | planned | 3 phases (dumpsys foreground-window Captures; GetScreenInfo use case + parser; register screen_info + smoke); lite path; gate: 0 blockers, 1 major fixed, accepted debt: — see horizon-22 roadmap.md
+- 2026-10-04 | horizon 22 | completed | 3 phases done; screen_info (21st Tool) registered and smoked on emulator (equal screen_signal on idle, differs across screens, shade gives null/null; screen off gives UI_DUMP_FAILED)
+
+- 2026-10-04 | horizon 23 | planned | 4 phases (focus/noise probe; focus pre-filter in wait; volatile-part signal rule; emulator smoke); full path; gate: 0 blockers, 3 major healed; exclusion may end as a recorded no-op
+- 2026-10-04 | horizon 23 | completed | 4 phases done; focus pre-filter cuts app-switch detection ~5.1 s to ~3.1 s on emulator, volatile-part rule (shade clock/time ids) added, screen_info signal equals wait baseline

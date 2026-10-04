@@ -1,0 +1,716 @@
+{
+  "task": "Speed up and de-noise screen_wait_for_change: add a dumpsys window focus pre-filter (changed immediately on a focus change, full dump only when focus is unchanged) and a probe-decided Volatile Part exclusion in the Screen Signal, keeping screen_info's screen_signal equal to the wait baseline.",
+  "analysis": {
+    "objective": "Make screen_wait_for_change faster and less noisy by (1) adding a dumpsys window focus pre-filter that polls the foreground window each cycle, returns changed immediately on a focus change, and runs the full uiautomator dump only while focus is unchanged, and (2) adding a Volatile Part exclusion to the Screen Signal so clocks and cursors stop causing false positives, with screen_info's screen_signal staying equal to the wait baseline.",
+    "successDefinition": "Done and correct when all hold. (a) Probe first: real-emulator Captures and a probe doc/fixture (docs/smoke/horizon-23-*-probe.md plus __fixtures__ timing and probe json, per horizon 18/20/21/22 conventions) are committed BEFORE any code, measuring: dumpsys window focus read cost (about 0.045 s expected) versus the 2.0-2.15 s uiautomator dump step, which nodes actually vary on an idle screen (status-bar clock, blinking cursor, progress bars, systemui nodes) and so what counts as Volatile Part, and focus behaviour across app switch, shade and lock. (b) The probe-chosen Volatile Part exclusion lives in the domain Screen Signal (screenSignalOf over the UiTree); WaitForScreenChange and GetScreenInfo both call that one function, so the digest is identical for the same screen. Unit tests prove two trees differing only in volatile parts give the same signal and trees differing in a non-volatile part give different signals. Existing digests are knowingly allowed to change (the signal is opaque and not persisted). (c) The wait takes its baseline at call start (focus read plus tree signal). Each poll cycle reads focus first: a different Foreground App returns {changed:true, waited_ms} immediately without a dump; an unchanged focus runs the full dump and compares signals as today. Timeout still returns {changed:false, waited_ms}. Unit tests with fakes cover focus-change-immediate, focus-same-then-tree-change, focus-same-no-change-timeout, null/null both reads (treated as unchanged and falls through to the dump), null to pair and pair to null (changed), a focus read that fails mid-wait, abort, and unchanged UI_DUMP_FAILED retry behaviour. (d) No new Tool: tool count stays 21, the schema and the result shape of screen_wait_for_change are unchanged, defaults stay (timeout 10000, max 25000, poll 2500, min 500). (e) A real-emulator smoke doc with predictions written before the run shows: idle screen with a ticking clock/cursor now returns changed:false for the full timeout, an app switch returns changed:true in far less time than a dump (about one poll interval plus a focus read), a real in-screen change is still detected, and screen_info screen_signal equals the wait baseline on the same screen. Measured before/after numbers are reported. (f) npm run check (strict tsc, eslint with import-boundary rules, vitest) passes with no emulator; the horizon 21 decision 'No Volatile Part exclusion and no UiElement change' is marked as superseded in decisions.md with the new probe evidence; state/discoveries/GLOSSARY updated (Volatile Part, Focus Pre-filter terms).",
+    "assumptions": [
+      "The horizon 21 decision 'No Volatile Part exclusion and no UiElement change' (decisions.md, 2026-10-04, based on 0 com.android.systemui nodes and one stable digest over 15 idle reads) is explicitly reopened by the user's approval; the reopening is recorded as a superseding decision, not a silent override. All other recorded decisions stay binding (poll defaults, timeouts, baseline at call start, timeout as normal result, UI_DUMP_FAILED retry during polling, abort via signal.throwIfAborted, no new ErrorCode).",
+      "Reuse the existing ForegroundAppReader port, dumpsys-window parser and Android adapter from horizon 22 unchanged; WaitForScreenChange gains a ForegroundAppReader dependency in its constructor and main.ts wiring changes. Foreground App is the mCurrentFocus pkg/activity pair; no pair (NotificationShade, lock, screen off line null) is null.",
+      "Focus equality compares the whole {package, activity} pair, or null; null on both reads counts as unchanged and falls through to the full dump (the shade and the lock screen both read null/null, so focus alone cannot see changes there).",
+      "Baseline is taken at call start as a focus read plus a tree signal; the first read therefore costs one extra focus read (about 0.045 s on top of a 2 s dump), which is acceptable and measured in the probe. The focus read goes before the baseline dump so a focus change between the two is not missed or at worst yields a spurious changed:true, which the probe/tests state.",
+      "A focus read that fails mid-wait is treated like a failed dump during polling: a transient failure falls through to the full dump path rather than failing the wait; other errors propagate unchanged. Failure on the baseline read propagates, as today.",
+      "'Focus changed' result is the same {changed:true, waited_ms} shape as a tree-path change, with no extra field, because the tool contract is unchanged; this is flagged as a risk rather than expanded.",
+      "Volatile Part exclusion granularity (by element, package, bounds region or node type) is decided by the probe, with this default if the probe supports it: drop com.android.systemui-package nodes and class/type-based volatile nodes (progress bars, cursor) at the Screen Signal level inside screenSignalOf, without changing UiElement or the ui_dump output, so ui_dump and selectors are untouched.",
+      "Pixels remain out of the signal (horizon 21 decision stands); the shrunk-screenshot idea and a shorter default poll interval are rejected by the user and are not revisited.",
+      "New pure rules go in src/domain/screen/, the use case in src/application/, wiring in main.ts, following the existing DDD layers and import-boundary lint."
+    ],
+    "risks": [
+      "Reopened decision: horizon 21 found zero systemui nodes and a stable idle digest; the dump does not include the status bar clock on the screens probed, so the Volatile Part may turn out to be a different thing (cursor in a focused text field, in-app clocks, progress/spinner nodes). The probe may find the exclusion has little to exclude; the plan must allow 'probe finds only X, ship only X' rather than assuming systemui.",
+      "Over-exclusion hides real changes: dropping by package, bounds region or node type can make the wait miss a genuine change (a progress bar reaching 100 percent, a live clock the agent wants to see). Needs tests for a real change inside and next to the excluded area, and a documented list of what is ignored.",
+      "The pre-filter misses changes inside the same window (same focus, new content), which is why the dump still runs when focus is unchanged; a focus read that returns null on both sides (shade, lock) gives no early exit, so the speed-up does not apply there.",
+      "Spurious changed:true from focus flapping: transient focus changes during animations, IME popping up, permission dialogs or window transitions can report a different pair without the 'screen' meaning changed in the agent's sense; the probe must measure focus churn on an idle screen and during app launch.",
+      "Race and consistency: focus read and tree read are two separate adb calls; a change between them can make them disagree. Baseline focus and baseline signal may belong to different screens.",
+      "Signal change breaks screen_info equality if only one caller is updated; mitigated by a single screenSignalOf and a test asserting screen_info and wait baseline agree. Digests recorded in older smoke docs or fixtures will no longer match.",
+      "Adding a ForegroundAppReader to WaitForScreenChange changes its constructor, main.ts and existing tests; focus read failures (DEVICE_NOT_BOOTED mid-boot, exit 0 plus empty stdout quirk from horizon 22) must not turn a recoverable wait into a failure.",
+      "The dumpsys read (about 0.045 s) is far cheaper than a dump, but with the default 2500 ms poll the saving is mostly latency to detect a focus change (up to one poll interval) not total wait cost; the benefit must be measured honestly in the smoke, not assumed.",
+      "Screen off makes ui_dump fail with UI_DUMP_FAILED while focus reads null; the pre-filter must not mask that.",
+      "Probe must run on a real emulator (emulator-5554) before any code; cross-version behaviour of dumpsys window formatting is unproven (one API 36.1 image).",
+      "Conflict check with decisions.md: no other recorded decision conflicts; the idle-probe Capture conventions must be followed."
+    ],
+    "outOfScope": [
+      "A shorter default poll interval or lower minimum than 500 ms \u2014 the user rejected it because reads dominate the cost.",
+      "The shrunk-screenshot / pixel-based signal idea \u2014 the user did not choose it for this horizon and horizon 21 rejected pixels.",
+      "A new Tool or any Tool registration/count change (stays 21).",
+      "Changes to the screen_wait_for_change input schema, defaults, limits or output shape (for example a 'reason: focus' field).",
+      "Changing UiElement, the ui_dump output or the UI Tree parser \u2014 the exclusion lives in the Screen Signal computation only.",
+      "Reopening any other recorded decision (timeout defaults, abort handling, UI_DUMP_FAILED retry rule, baseline at call start).",
+      "iOS support for the wait or the pre-filter.",
+      "Making screen_info return null/null instead of UI_DUMP_FAILED when the screen is off.",
+      "Speeding up the uiautomator dump itself (replacing it, caching, parallelising adb calls).",
+      "Using next-horizon-brief.md \u2014 it is stale (written for horizon 21)."
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "The work refines the Screen Signal and change-detection rules of the existing mobile-test-automation domain (Foreground App, UI Tree, Volatile Part), which the vision classes as business and which has recognisable domain rules, so the DDD path stays the safer classification.",
+    "ubiquitousLanguage": [
+      {
+        "term": "Screen Signal",
+        "meaning": "The sha256 digest of the UI Tree computed by screenSignalOf; used as the wait Baseline and returned by screen_info as screen_signal, so both must always agree for the same screen."
+      },
+      {
+        "term": "Volatile Part",
+        "meaning": "A portion of the UI Tree that changes on its own on an idle screen (clock, blinking cursor, progress indicator, systemui node) and is left out of the Screen Signal; exactly what counts is decided by the probe."
+      },
+      {
+        "term": "Baseline",
+        "meaning": "The Screen Signal and Foreground App read at the start of a screen_wait_for_change call, against which every later read is compared."
+      },
+      {
+        "term": "Foreground App",
+        "meaning": "The mCurrentFocus package and activity pair of dumpsys window, or null when there is no pair (NotificationShade, lock, screen off); read through the ForegroundAppReader port."
+      },
+      {
+        "term": "Focus Pre-filter",
+        "meaning": "The cheap Foreground App read run each poll cycle before the full dump; a changed Foreground App returns changed at once, an unchanged one lets the full UI Tree read run."
+      },
+      {
+        "term": "Capture",
+        "meaning": "A committed raw adb output fixture (stdout, stderr, exit code, timing) recorded from a real emulator before code depends on it."
+      },
+      {
+        "term": "Probe",
+        "meaning": "A measured real-emulator experiment, recorded as a probe doc plus fixtures, whose results decide the Volatile Part and the pre-filter rules before implementation."
+      },
+      {
+        "term": "UI Tree",
+        "meaning": "The parsed uiautomator dump of the screen (UiTree with UiElement bounds, text, type, id) that the Screen Signal is computed from."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "WaitForScreenChange",
+      "finding": "constructor(catalogs, reader: UiTreeReader, sleep, now). Loop: throwIfAborted, remaining check, sleep min(poll, remaining), abort check, readDuringWait which swallows only UI_DUMP_FAILED and rethrows the rest. Baseline is screenSignalOf(await reader.read) at call start.",
+      "filePath": "src/application/wait-for-screen-change.ts",
+      "implication": "Add a ForegroundAppReader dependency; read focus before the dump inside the loop; copy readDuringWait for focus failure handling."
+    },
+    {
+      "area": "WaitForScreenChange tests",
+      "finding": "Only test constructing it; fake clock advanced by sleep, a log array asserting exact read order (['read','sleep 2500','read']), UI_DUMP_FAILED retry cases, abort cases.",
+      "filePath": "src/application/wait-for-screen-change.test.ts",
+      "implication": "Update read-order assertions to include focus reads; add a scripted focus fake."
+    },
+    {
+      "area": "Screen Signal",
+      "finding": "screenSignalOf hashes JSON of elements mapped to {bounds,text,type,id}, sha256, branded. Single choke point shared by wait and screen_info. Tests build trees with element(text,id)/tree(...).",
+      "filePath": "src/domain/screen/screen-signal.ts",
+      "implication": "Volatile Part exclusion is a filter inside screenSignalOf; equality with screen_info holds automatically."
+    },
+    {
+      "area": "UiElement shape",
+      "finding": "UiElement has only bounds, text, type (class), id (resource-id); the parser drops the package attribute.",
+      "filePath": "src/domain/ui/ui-tree.ts",
+      "implication": "Package-based exclusion needs a UiElement/parser change (user chose: probe decides, ship what it finds; adding package is NOT approved)."
+    },
+    {
+      "area": "Fixtures: systemui",
+      "finding": "No committed uiautomator dump fixture contains com.android.systemui; matches are only in dumpsys fixtures.",
+      "filePath": "src/infrastructure/android/__fixtures__",
+      "implication": "No repo evidence of a Volatile Part in the dump; realistic outcome is 'ship only what the probe shows', possibly nothing."
+    },
+    {
+      "area": "Decision to supersede",
+      "finding": "decisions.md line 231: '2026-10-04 | horizon 21 | No Volatile Part exclusion and no UiElement change \u2014 because 0 com.android.systemui nodes in any dump and the idle tree digest never changed across minute boundaries'. Other h21/h22 decisions (timeouts, UI_DUMP_FAILED retry, baseline at start, abort, Foreground App null/null) stay binding.",
+      "filePath": "docs/roadmaps/emulator-mcp/decisions.md",
+      "implication": "Add a horizon 23 line superseding it citing the new probe; mark line 231 superseded."
+    },
+    {
+      "area": "GLOSSARY",
+      "finding": "Screen Signal, Foreground App, Wait For Screen Change exist; no Volatile Part or Focus Pre-filter entry. Format: **Term**: def, _Avoid_.",
+      "filePath": "GLOSSARY.md",
+      "implication": "Edit Screen Signal/Wait definitions; add Volatile Part and Focus Pre-filter."
+    },
+    {
+      "area": "Foreground App reader",
+      "finding": "ForegroundAppReader.read(device) -> ForegroundApp|null. Android adapter runs `adb shell dumpsys window`; throws DEVICE_NOT_BOOTED on offline/closed/no-service; other non-zero exits go through adb.commandFailed. No dedicated focus-failure code.",
+      "filePath": "src/infrastructure/android/android-foreground-app-reader.ts",
+      "implication": "Adapter and parser reused unchanged; which focus-read errors to swallow mid-wait is a design call recorded in the probe/decision."
+    },
+    {
+      "area": "Wiring",
+      "finding": "main.ts shares uiTreeReader and foregroundAppReader instances; line ~132 builds WaitForScreenChange([catalog], uiTreeReader, sleep, now).",
+      "filePath": "src/interface/main.ts",
+      "implication": "One-line wiring change."
+    },
+    {
+      "area": "Digest-asserting tests",
+      "finding": "No test asserts a literal digest; get-screen-info.test.ts compares to screenSignalOf(tree). Stale digests only in old smoke docs/fixtures.",
+      "filePath": "src/application/get-screen-info.test.ts",
+      "implication": "Changing the digest breaks no committed test; tool count stays 21."
+    },
+    {
+      "area": "Probe conventions",
+      "finding": "<topic>-probe.json with recordedOn, plannedBeforeRun{writtenBeforeAnyRowAt,predictions}; .timing.txt TSV scenario<TAB>wall_clock_s<TAB>command; probe doc docs/smoke/horizon-NN-*-probe.md; smoke doc with predictions first, raw results, limits.",
+      "filePath": "src/infrastructure/android/__fixtures__/screen-signal-idle-probe.json",
+      "implication": "Follow the same naming for horizon 23."
+    },
+    {
+      "area": "Noise evidence",
+      "finding": "Horizon 21: pixel digest flipped across the minute (status-bar clock) but the ui-tree digest stayed one value over 15 idle reads; smoke covered only the app's own screen, not a home screen or app with a clock.",
+      "filePath": "docs/smoke/horizon-21-screen-wait-for-change-smoke.md",
+      "implication": "The clock false-positive is unproven for the dump; the probe must hunt for real noise (launcher widget, focused EditText, progress nodes, shade); the 'ticking clock now returns false' criterion may have to be reframed."
+    },
+    {
+      "area": "Test apk variants",
+      "finding": "No variant has a clock or progress node; text-field variant has a focused EditText (uiautomator likely hides the caret). A new variant would be scope growth.",
+      "filePath": "tools/test-apk/README.md",
+      "implication": "Probe on system screens (Settings, launcher, shade, lock) first; name any new variant explicitly as scope growth."
+    },
+    {
+      "area": "Focus parser fixtures",
+      "finding": "dumpsys-window fixtures for normal-app, settings, dialog, lock-screen, no-focus, mid-boot-*; focus read ~0.045 s already timed in foreground-app-probe.timing.txt.",
+      "filePath": "src/infrastructure/android/__fixtures__/foreground-app-probe.json",
+      "implication": "Probe adds focus-vs-dump comparison and focus churn on app switch, shade, lock; shade/lock read null/null so no early exit there."
+    },
+    {
+      "area": "guard g1/g2: layer imports",
+      "finding": "domain may not import application/infrastructure/interface/child_process/fs; application may not import infrastructure/interface.",
+      "filePath": "eslint.config.js",
+      "implication": "Focus equality helper and Volatile Part rule are pure domain code; use case imports the port only."
+    },
+    {
+      "area": "guard g4/g5: console and check gate",
+      "finding": "no-console except console.error; npm run check must pass with no emulator; nothing runs it automatically.",
+      "filePath": "package.json",
+      "implication": "Probe scripts stay outside src; unit tests use fakes."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Files under src/domain may not import from src/application, src/infrastructure or src/interface, nor child_process or fs modules (no-restricted-imports).",
+      "paths": [
+        "src/domain/**/*.ts"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g2",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Files under src/application may not import from src/infrastructure or src/interface, nor child_process or fs modules (no-restricted-imports).",
+      "paths": [
+        "src/application/**/*.ts"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g3",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Files under src/infrastructure may not import from src/interface (no-restricted-imports).",
+      "paths": [
+        "src/infrastructure/**/*.ts"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g4",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "console.* is an error everywhere except console.error, because stdout carries the MCP protocol (no-console); type-aware typescript-eslint recommended rules also apply.",
+      "paths": [],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g5",
+      "mechanism": "written-rule",
+      "source": "package.json (scripts.check) + docs/roadmaps/emulator-mcp/decisions.md",
+      "trigger": "run by hand / by VERIFY as the automated gate; no git hook or CI runs it",
+      "effect": "requires",
+      "enforces": "npm run check (strict tsc --noEmit, eslint, vitest run) must pass with no emulator running.",
+      "paths": [],
+      "command": "npm run check"
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "measure-focus-and-noise-probe",
+      "order": 0,
+      "name": "Measure focus read cost and screen noise",
+      "goal": "Record, on a real emulator and before any code, how much cheaper a foreground-window read is than a full screen dump, how the foreground window changes on app switch, notification shade and lock, and which parts of the screen dump really change on their own on an idle screen.",
+      "rationale": "The plan assumes a foreground-window read (about 0.045 s) is much cheaper than a screen dump (about 2 s) and that clocks and cursors pollute the dump. Earlier work found no clock in the dump of the test app, so both claims need measured evidence before code depends on them. This follows the probe-first convention of horizons 18, 20, 21 and 22.",
+      "filesAffected": [
+        "docs/smoke/horizon-23-focus-prefilter-noise-probe.md",
+        "src/infrastructure/android/__fixtures__/focus-prefilter-noise-probe.json",
+        "src/infrastructure/android/__fixtures__/focus-prefilter-noise-probe.timing.txt",
+        "src/infrastructure/android/__fixtures__/ (raw dumpsys window and uiautomator dump captures)",
+        "docs/roadmaps/emulator-mcp/state.md",
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "changes": [
+        "Write the predictions first in the probe json under plannedBeforeRun (writtenBeforeAnyRowAt plus predictions: focus read cost, dump cost, which screens show noise, which transitions give a null focus), before running any measurement.",
+        "Time the foreground-window read (adb shell dumpsys window) against the full UI dump on the same screen, several repetitions each, and record them in the .timing.txt file as scenario<TAB>wall_clock_s<TAB>command.",
+        "Capture a failing focus read (device offline / no service, reusing the horizon 22 mid-boot Captures where they apply, plus a timeout case if one can be produced) and record which error code each surfaces as, so the pre-filter's swallow list is evidence-based.",
+        "Capture the foreground-window output repeatedly across an app switch, pulling down the notification shade, and locking and unlocking the screen, to measure focus churn (transient different pairs, null/null readings, flapping during animations).",
+        "Hunt for noise: take several UI dumps spaced across a minute boundary on the launcher home screen, Settings, the open notification shade, a focused text field and a screen with a progress bar or spinner. Diff the dumps node by node and record exactly which nodes (class, resource-id, text) vary on an idle screen. Use existing system screens; adding a new test-app variant is scope growth and must be named explicitly if wanted.",
+        "Write the probe doc with raw results and a clear decision: either 'Volatile Part = these concrete nodes/classes' or 'no real noise found in the dump, exclusion is a no-op', plus what focus equality rules the data supports (null/null treated as unchanged, transient focus handling).",
+        "Append the measured findings to discoveries.md and move state.md to horizon 23, probe done."
+      ],
+      "boundedContext": "Screen Observation",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "Running emulator emulator-5554 (API 36.1 image, already used in horizons 18-22)",
+        "Existing probe conventions in src/infrastructure/android/__fixtures__/screen-signal-idle-probe.json and foreground-app-probe.timing.txt",
+        "Existing Android adapters for the foreground-window read and the UI dump (src/infrastructure/android/)"
+      ],
+      "expectedResult": "A committed probe doc (docs/smoke/horizon-23-focus-prefilter-noise-probe.md) with its fixtures and timing file, stating measured read costs, focus churn findings and the noise findings that decide the Volatile Part.",
+      "dependsOn": [],
+      "guardNotes": [
+        "g4: probe is run with shell scripts or by hand and kept outside src, so no console.* is added.",
+        "g5: only docs and fixture files are added; npm run check is re-run to confirm nothing else changed."
+      ],
+      "rubric": [
+        {
+          "id": "predictions-before-observations",
+          "label": "Predictions committed before any Capture",
+          "ruleStatement": "The probe json holds a plannedBeforeRun block whose timestamp precedes every Capture, so predictions cannot be fitted to results. 10 = every prediction is specific and falsifiable and the order is provable from file data; 8 = complete and ordered; below minScore = predictions absent, vague, or timestamped after a Capture.",
+          "passCriteria": [
+            "`jq '.plannedBeforeRun.writtenBeforeAnyRowAt' src/infrastructure/android/__fixtures__/focus-prefilter-noise-probe.json` prints an ISO timestamp.",
+            "`jq '.plannedBeforeRun.predictions | keys' src/infrastructure/android/__fixtures__/focus-prefilter-noise-probe.json` lists at least focus read cost, dump cost, noisy screens and null-focus transitions.",
+            "Every Capture timestamp in the json (check with jq over the captures array) is later than plannedBeforeRun.writtenBeforeAnyRowAt.",
+            "Each prediction has a numeric or enumerated value (for example seconds, a screen name), not prose such as 'cheap'."
+          ],
+          "failureExamples": [
+            "plannedBeforeRun is present but its timestamp is later than the first Capture, because it was filled in after the runs.",
+            "Predictions say 'the focus read is faster' with no number, so they cannot be wrong.",
+            "A careful developer adds predictions for cost but forgets the null-focus transitions and the screens expected to be noisy."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "measured-timing-multi-sample",
+          "label": "Focus read vs dump timing measured with repetitions",
+          "ruleStatement": "The timing file holds several wall-clock samples for BOTH the foreground-window read and the full UI dump on the same screen, in the stated format. 10 = at least 5 samples each, same screen, plus the min, median and max reported in the doc; 8 = at least 3 samples each; below minScore = a single sample or only one command timed.",
+          "passCriteria": [
+            "`awk -F'\\t' 'NF==3' src/infrastructure/android/__fixtures__/focus-prefilter-noise-probe.timing.txt | wc -l` is at least 6.",
+            "`grep -c 'dumpsys window' src/infrastructure/android/__fixtures__/focus-prefilter-noise-probe.timing.txt` is at least 3 and `grep -c 'uiautomator dump' ...timing.txt` is at least 3.",
+            "Every line has a numeric second column (`awk -F'\\t' '$2+0>0' ... | wc -l` equals the line count).",
+            "docs/smoke/horizon-23-focus-prefilter-noise-probe.md states the measured focus read cost and dump cost, and says whether each prediction hit or missed."
+          ],
+          "failureExamples": [
+            "One timing line per command, so the cost ratio is an anecdote.",
+            "The two commands are timed on different screens, so the comparison is not like for like.",
+            "The doc quotes the plan's 0.045 s and 2 s instead of the measured numbers."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "focus-churn-and-noise-evidence",
+          "label": "Raw focus churn and node-level noise evidence",
+          "ruleStatement": "Raw captures exist for focus across app switch, notification shade and lock/unlock, and for repeated UI dumps spaced across a minute boundary on the named screens, with a node-by-node diff. 10 = each of the 5 screens (launcher home, Settings, shade, focused text field, progress/spinner screen) has at least 2 spaced dumps and a recorded diff; 8 = all screens covered with a diff; below minScore = missing screens or no diff.",
+          "passCriteria": [
+            "`ls src/infrastructure/android/__fixtures__/` shows raw dumpsys window captures for app switch, shade and lock transitions, and several uiautomator dump captures per screen.",
+            "The probe json lists for each noise screen the dump captures and the nodes (class, resource-id, text) that differed, or an explicit empty list.",
+            "At least one pair of dumps for a screen is separated by a wall-clock minute boundary (check the capture timestamps in the json).",
+            "The doc records which transitions produced a null/null focus and any transient different pairs."
+          ],
+          "failureExamples": [
+            "Only the launcher is dumped, because it is the easy screen, and the spinner and text field are skipped.",
+            "Dumps are taken 2 seconds apart and never cross a minute, so a clock tick cannot show up.",
+            "Diffs are summarised as 'no changes' with no raw captures to check."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "decision-block",
+          "label": "Decision block names the Volatile Part or says no noise",
+          "ruleStatement": "The probe doc ends with a decision the next phases can act on, backed by the diff data. 10 = the decision names concrete nodes (class, id, or text pattern) traceable to the diffs, and states the focus equality rules (null/null, transient focus) the data supports; 8 = clear decision with evidence; below minScore = no decision, or a decision that the data does not support.",
+          "passCriteria": [
+            "`grep -nE 'Volatile Part|no real noise found' docs/smoke/horizon-23-focus-prefilter-noise-probe.md` returns a decision line.",
+            "If nodes are named, each named class or id appears in a captured dump (`grep -l '<named id>' src/infrastructure/android/__fixtures__/*` is non-empty).",
+            "The doc has a line on null/null handling and one on transient focus handling, each citing a capture file name."
+          ],
+          "failureExamples": [
+            "The decision says 'systemui nodes are volatile' although no captured dump contains a systemui node.",
+            "The doc says 'no noise found' while the json diff lists varying nodes.",
+            "A decision on volatile nodes is made but null/null is left unaddressed, which the next phase needs."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "probe-only-additions",
+          "label": "Probe changes only docs and fixtures",
+          "ruleStatement": "The probe phase must not change source code. 10 = diff limited to docs/smoke and the __fixtures__ folder and `npm run check` is unchanged green; below minScore = any src/*.ts change.",
+          "passCriteria": [
+            "`git diff --name-only <phase-base>..HEAD -- src | grep -v __fixtures__` prints nothing.",
+            "`npm run check` passes with no emulator.",
+            "No new file under src outside __fixtures__ exists (`git status --short src`)."
+          ],
+          "failureExamples": [
+            "A helper script is left under src/ to run the probe.",
+            "A fixture file is renamed and an existing test that reads it by old name now fails."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely failure is timestamp order or single-sample timing, so rerun the missing timings and rewrite plannedBeforeRun with a timestamp earlier than every capture only if it was truly written first, otherwise record honestly that it was not."
+    },
+    {
+      "id": "add-focus-prefilter-to-wait",
+      "order": 1,
+      "name": "Add focus pre-filter to screen_wait_for_change",
+      "goal": "Make screen_wait_for_change read the foreground app (the package/activity pair of the focused window) at the start of every poll cycle. A different pair returns {changed:true, waited_ms} immediately without running the slow full dump. An unchanged pair runs the full dump and compares screen signals as it does today.",
+      "rationale": "A full dump costs about 2 s per poll, while the foreground-window read costs a few hundredths of a second. When the user opens another app the wait can answer one poll interval later instead of after a dump. This is one small feature across a pure comparison rule, the use case and its wiring, so it is a single slice.",
+      "filesAffected": [
+        "src/domain/screen/ (small pure helper that compares two foreground apps, null-safe)",
+        "src/application/wait-for-screen-change.ts",
+        "src/application/wait-for-screen-change.test.ts",
+        "src/interface/main.ts",
+        "GLOSSARY.md",
+        "docs/roadmaps/emulator-mcp/decisions.md",
+        "docs/roadmaps/emulator-mcp/state.md"
+      ],
+      "changes": [
+        "Add a pure foreground-app equality helper in the domain screen folder: compares the whole {package, activity} pair, and null equals null.",
+        "Give WaitForScreenChange a ForegroundAppReader dependency in its constructor. At call start read focus first, then take the dump signal, and keep both as the baseline.",
+        "In each poll cycle, after the sleep and abort check, read focus. If the pair differs from the baseline (including null to pair and pair to null), return {changed:true, waited_ms} without dumping. If it is the same (including null/null), run the existing full dump and signal comparison. Keep the timeout result, defaults (timeout 10000, max 25000, poll 2500, min 500), schema and result shape unchanged.",
+        "Handle a failed focus read mid-wait like the failed-dump retry: a focus read that fails with COMMAND_FAILED or COMMAND_TIMEOUT falls through to the full dump; DEVICE_NOT_BOOTED and every other error propagate unchanged; a failure on the baseline read propagates. The probe's captured failing focus read confirms or corrects this code list before the code is written.",
+        "Update the existing wait tests for the new read order (focus read before dump) and add fake-based tests for: focus change returns immediately, focus same then tree change, focus same until timeout, null/null falls through to the dump, null to pair and pair to null count as changed, focus read failure mid-wait, abort, and UI_DUMP_FAILED retry.",
+        "Pass the shared foregroundAppReader instance into WaitForScreenChange in src/interface/main.ts; tool count stays 21.",
+        "Add the Focus Pre-filter entry to GLOSSARY.md and update the Wait For Screen Change entry; append a horizon 23 line to decisions.md about focus equality and focus-read failure handling; update state.md."
+      ],
+      "boundedContext": "Screen Observation",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Probe doc and fixtures from measure-focus-and-noise-probe (focus churn and null/null findings)",
+        "Existing ForegroundAppReader port and Android adapter from horizon 22, reused unchanged",
+        "Existing UiTreeReader and screenSignalOf used by the wait loop"
+      ],
+      "expectedResult": "WaitForScreenChange with the focus pre-filter and its passing unit tests (src/application/wait-for-screen-change.test.ts) with npm run check green.",
+      "dependsOn": [
+        "measure-focus-and-noise-probe"
+      ],
+      "guardNotes": [
+        "g1: the foreground-app comparison helper is pure domain code with no imports from application, infrastructure or interface, no fs or child_process.",
+        "g2: the use case imports only the ForegroundAppReader port, never the Android adapter; the adapter is wired only in src/interface/main.ts.",
+        "g4: no console.* added.",
+        "g5: npm run check (strict tsc, eslint, vitest) runs with fakes and no emulator."
+      ],
+      "compensation": "Revert the WaitForScreenChange constructor change, the main.ts wiring line and the helper; the schema and result shape never changed, so no caller is affected.",
+      "rubric": [
+        {
+          "id": "prefilter-behaviour-tests",
+          "label": "Every listed pre-filter case has a passing fake-based test",
+          "ruleStatement": "The wait test file contains a separate test for each required case and all pass. 10 = each case asserts both the result and the number of dump and focus calls; 8 = each case present with the result asserted; below minScore = any case missing.",
+          "passCriteria": [
+            "`npx vitest run src/application/wait-for-screen-change.test.ts` passes.",
+            "`grep -nE 'it\\(|test\\(' src/application/wait-for-screen-change.test.ts` shows tests for: focus change returns immediately, focus same then tree change, focus same until timeout, null/null falls through to the dump, null to pair counts as changed, pair to null counts as changed, focus read failure mid-wait, abort, UI_DUMP_FAILED retry.",
+            "The focus-change-immediate test asserts the fake UiTreeReader was called exactly once (the baseline) after the change was detected.",
+            "The null/null test asserts the dump reader was called in the poll cycle."
+          ],
+          "failureExamples": [
+            "Null to pair and pair to null are covered by one test that only checks one direction.",
+            "The immediate-return test passes because the tree also changed, so it does not prove the dump was skipped.",
+            "The UI_DUMP_FAILED retry test was left from the old suite and still passes only because the fake focus reader never changes."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "focus-failure-and-baseline-rules",
+          "label": "Focus read failure and baseline ordering follow the probe-backed rule",
+          "ruleStatement": "A transient focus failure mid-wait falls through to the full dump, other errors propagate, a baseline focus failure propagates, and the baseline reads focus before the dump. 10 = all four paths tested and the code branch is narrow (only the transient error code is caught); 8 = all paths behave right; below minScore = any failure swallowed or propagated wrongly.",
+          "passCriteria": [
+            "A test makes the fake focus reader throw COMMAND_FAILED (and a second case COMMAND_TIMEOUT) mid-wait and expects the dump to run and a result to return.",
+            "A test makes the fake focus reader throw a non-transient error and expects the promise to reject with that same error.",
+            "A test makes the baseline focus read throw and expects rejection.",
+            "A test with call-order recording shows focus read before the baseline dump (`grep -n 'order' src/application/wait-for-screen-change.test.ts`).",
+            "Timeout, defaults (10000, 25000, 2500, 500) and result shape are unchanged (`git diff src/application/wait-for-screen-change.ts` shows no change to those constants).",
+            "A test makes the fake focus reader throw DEVICE_NOT_BOOTED mid-wait and expects rejection with that code."
+          ],
+          "failureExamples": [
+            "A catch-all swallows every focus error, hiding DEVICE_NOT_BOOTED.",
+            "The baseline focus read is placed after the baseline dump, so a change between the two is missed.",
+            "Screen off makes the dump throw UI_DUMP_FAILED while focus is null, and the retry now loops forever instead of reaching the timeout."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "layer-boundary",
+          "label": "Layer boundaries and wiring respected",
+          "ruleStatement": "The equality helper is pure domain code, the use case depends only on the ForegroundAppReader port, and the adapter is wired only in main.ts. 10 = also no new exports beyond what is used; 8 = boundaries clean; below minScore = any inward import from an outer layer.",
+          "passCriteria": [
+            "`npm run lint` passes (no-restricted-imports for domain and application).",
+            "`grep -nE \"from '.*(infrastructure|interface)\" src/application/wait-for-screen-change.ts src/domain/screen/*.ts` prints nothing.",
+            "`grep -nE \"child_process|from 'fs|node:fs\" src/domain/screen/` prints nothing.",
+            "`grep -n 'WaitForScreenChange' src/interface/main.ts` shows the shared foregroundAppReader passed in.",
+            "`grep -rn 'console\\.' src/application src/domain` shows only console.error uses, if any."
+          ],
+          "failureExamples": [
+            "The use case imports the Android adapter class to read focus directly.",
+            "The equality helper lives in the application file and compares fields inline, with a second copy elsewhere.",
+            "A second ForegroundAppReader instance is created in main.ts instead of reusing the shared one."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "contract-unchanged",
+          "label": "Tool contract unchanged",
+          "ruleStatement": "The tool count, input schema and output shape of screen_wait_for_change are unchanged. 10 = a test or grep confirms tool count 21 and no new output field; below minScore = any schema or shape change.",
+          "passCriteria": [
+            "`git diff -- src/interface/` shows no change to the zod schema for screen_wait_for_change, only the constructor wiring.",
+            "`grep -rn 'reason' src/application/wait-for-screen-change.ts` prints nothing for a focus reason field.",
+            "The existing tool-count assertion (`grep -rn '21' src/interface/*.test.ts`) still passes under `npm run check`.",
+            "`npm run check` passes with no emulator."
+          ],
+          "failureExamples": [
+            "A 'reason: focus' field is added to the result to help debugging.",
+            "The wait minimum or default poll interval is tweaked while editing the tests."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "The usual miss is a pre-filter test that passes because the tree also changed, so make each fake dump reader return an identical tree and assert its call count."
+    },
+    {
+      "id": "add-volatile-part-to-screen-signal",
+      "order": 2,
+      "name": "Exclude volatile parts from the screen signal",
+      "goal": "Make screenSignalOf leave out exactly the self-changing parts of the UI tree that the probe found (and nothing more), so idle noise no longer changes the screen signal, while screen_info's screen_signal and the wait baseline stay equal because both call the same function.",
+      "rationale": "A screen signal that changes on its own makes screen_wait_for_change report changes that did not happen. Horizon 21 decided not to exclude anything because it saw no noise; the probe now provides the evidence to either ship a precise exclusion or record that none is needed.",
+      "filesAffected": [
+        "src/domain/screen/screen-signal.ts",
+        "src/domain/screen/screen-signal.test.ts",
+        "src/application/get-screen-info.test.ts",
+        "GLOSSARY.md",
+        "docs/roadmaps/emulator-mcp/decisions.md",
+        "docs/roadmaps/emulator-mcp/state.md",
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "changes": [
+        "Following the probe decision, add a Volatile Part rule inside the domain screen signal that filters only the node classes or ids the probe showed varying on an idle screen. Do not add a package field to UiElement and do not change the UI tree parser or ui_dump output; the rule uses only existing fields (bounds, text, type, id).",
+        "If the probe found no real noise in the dump, add no exclusion code: record the decision in decisions.md (superseding the horizon 21 line, no-op with evidence) and add only the sensitivity and shared-signal tests below as regression guards; the rule, its glossary entry and its volatile-shape test are then not added.",
+        "Add unit tests: two trees differing only in a volatile part give the same signal; trees differing in a non-volatile part, including one next to and one inside a similar-looking region, give different signals; screen_info's signal equals screenSignalOf of the same tree (the wait baseline uses the same call).",
+        "Add the Volatile Part entry to GLOSSARY.md and update the Screen Signal entry with what is ignored.",
+        "In decisions.md add a horizon 23 line stating what the exclusion covers (or that it is a no-op) with the probe evidence, and mark the horizon 21 line 'No Volatile Part exclusion and no UiElement change' as superseded by it, keeping the 'no UiElement change' part explicitly still in force. Update state.md and discoveries.md."
+      ],
+      "boundedContext": "Screen Observation",
+      "layer": "domain",
+      "blastRadius": "small",
+      "inputs": [
+        "Probe doc noise findings and decision from measure-focus-and-noise-probe",
+        "Existing screenSignalOf and its test helpers (src/domain/screen/screen-signal.ts)",
+        "Horizon 21 decision line in docs/roadmaps/emulator-mcp/decisions.md"
+      ],
+      "expectedResult": "Either screenSignalOf with the probe-chosen Volatile Part rule and passing unit tests (src/domain/screen/screen-signal.test.ts), or, when the probe found no noise, a recorded no-op decision plus passing sensitivity tests; in both cases the horizon 21 decision is marked superseded in decisions.md.",
+      "dependsOn": [
+        "measure-focus-and-noise-probe"
+      ],
+      "guardNotes": [
+        "g1: the rule is pure domain code, no application, infrastructure, interface, fs or child_process imports.",
+        "g5: npm run check passes with no emulator; no committed test asserts a literal digest, so the changed digest breaks nothing."
+      ],
+      "compensation": "Revert the filter in screenSignalOf; the signal is opaque and not persisted, so no stored data needs migration.",
+      "rubric": [
+        {
+          "id": "volatile-rule-matches-probe",
+          "label": "Exclusion covers exactly what the probe decided",
+          "ruleStatement": "The Volatile Part rule in screenSignalOf filters only the nodes named in the probe decision, or is an empty list when the probe said no real noise found. 10 = each excluded class or id maps to a named node in the probe doc and the test fixture uses a real captured shape; 8 = rule matches the decision; below minScore = broader or different exclusion than the probe decided.",
+          "passCriteria": [
+            "Every class, id or type literal in src/domain/screen/screen-signal.ts appears in docs/smoke/horizon-23-focus-prefilter-noise-probe.md (check with grep for each literal), or the exclusion list is empty and the doc says 'no real noise found'.",
+            "When the exclusion list is non-empty, a test in src/domain/screen/screen-signal.test.ts uses the excluded shape and asserts two trees differing only in it give the same signal.",
+            "`npx vitest run src/domain/screen/screen-signal.test.ts` passes."
+          ],
+          "failureExamples": [
+            "The rule drops all com.android.systemui nodes by default although the probe saw none.",
+            "The rule excludes every node of type ProgressBar, including a bar the agent needs to see reach 100 percent.",
+            "An empty list is shipped but no sensitivity test proves a real change still alters the signal."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "sensitivity-next-to-and-inside",
+          "label": "Real changes next to and inside the excluded region still change the signal",
+          "ruleStatement": "Tests prove the exclusion does not hide real changes. 10 = tests cover a change in a sibling, a change in a similar-looking non-volatile node and a change in a child of a volatile node, with the intended result stated; 8 = sibling and look-alike cases covered; below minScore = only the stable-case test exists.",
+          "passCriteria": [
+            "screen-signal.test.ts has a test where a non-volatile text differs and the signals are different.",
+            "screen-signal.test.ts has a test with a look-alike node (same type or similar id but not on the probe list) that changes and the signals differ.",
+            "The test names make the cases readable (`grep -nE 'it\\(' src/domain/screen/screen-signal.test.ts`).",
+            "`npm run check` passes with no emulator."
+          ],
+          "failureExamples": [
+            "The only inequality test changes the whole tree, so any filter would pass it.",
+            "The look-alike test uses an id with a prefix of the volatile id and the matcher uses includes, which wrongly hides it."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "shared-signal-and-untouched-model",
+          "label": "screen_info and wait share screenSignalOf and the UI model is untouched",
+          "ruleStatement": "Both callers go through the one screenSignalOf function and UiElement, the parser and ui_dump are not modified. 10 = a test asserts equality and git diff on the protected files is empty; below minScore = a second hashing path or any change to those files.",
+          "passCriteria": [
+            "`grep -rn 'screenSignalOf' src --include=*.ts | grep -v test` shows calls from both the get-screen-info use case and the wait-for-screen-change use case, and no other sha256 digest of a tree (`grep -rn \"createHash\" src` shows a single location).",
+            "src/application/get-screen-info.test.ts has a test asserting screen_info's screen_signal equals screenSignalOf of the same tree.",
+            "`git diff <phase-base>..HEAD -- src/domain/screen/ui/ui-tree.ts` and the UI tree parser file and the ui_dump use case/tool files print nothing (find them with `grep -rln 'UiElement' src`).",
+            "`git diff <phase-base>..HEAD --stat -- src/infrastructure` is empty."
+          ],
+          "failureExamples": [
+            "The volatile filter is applied in the wait use case only, so the screen_info signal disagrees with the baseline.",
+            "A package field is added to UiElement and the parser to make the rule easier, changing ui_dump output."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "domain-purity",
+          "label": "Rule is pure domain code",
+          "ruleStatement": "The rule has no outer-layer imports and no I/O. 10 = the rule is a small pure function with a named constant list; 8 = purity holds; below minScore = any lint boundary failure.",
+          "passCriteria": [
+            "`npm run lint` passes.",
+            "`grep -nE \"from '.*(application|infrastructure|interface)|child_process|fs\" src/domain/screen/screen-signal.ts` prints nothing.",
+            "`grep -n 'console\\.' src/domain/screen/screen-signal.ts` prints nothing.",
+            "`npm run check` passes with no emulator and no test asserts a literal digest."
+          ],
+          "failureExamples": [
+            "The rule reads a config file to load the volatile list.",
+            "A test hardcodes a sha256 string and breaks when the filter changes the digest."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "The common miss is a filter that is wider than the probe evidence or lacks a sensitivity test, so cut the matcher down to the exact probe-listed nodes and add a sibling-change test."
+    },
+    {
+      "id": "smoke-wait-prefilter-and-signal",
+      "order": 3,
+      "name": "Test wait pre-filter and signal on emulator",
+      "goal": "Show on a real emulator, with predictions written before the run, that the focus pre-filter and the volatile-part rule behave as designed, and report measured before and after numbers.",
+      "rationale": "Unit tests use fakes and cannot prove real timings or real dump noise. A written-first smoke confirms the speed-up honestly and that nothing real was hidden, as in horizons 18-22.",
+      "filesAffected": [
+        "docs/smoke/horizon-23-wait-prefilter-smoke.md",
+        "src/infrastructure/android/__fixtures__/ (smoke timing and raw result files)",
+        "docs/roadmaps/emulator-mcp/state.md",
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "changes": [
+        "Write the predictions section of the smoke doc before running anything: idle screen returns changed:false for the full timeout; an app switch returns changed:true in about one poll interval plus a focus read, far less than a dump; a real in-screen change is still detected; screen_info screen_signal equals the wait baseline on the same screen.",
+        "Run the built server against emulator-5554: an idle wait, an app switch wait, a wait with a real in-screen change (tap that changes the test app screen), and a screen_info call on the same screen; record raw results and waited_ms for each.",
+        "Record before and after numbers for app-switch detection (pre-filter versus the old dump-only wait) and state honestly where the speed-up does not apply (shade and lock read null/null, same-focus changes still cost a dump).",
+        "Record limits and any prediction that missed; update state.md and discoveries.md and mark the horizon done."
+      ],
+      "boundedContext": "Screen Observation",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "WaitForScreenChange with the focus pre-filter from add-focus-prefilter-to-wait",
+        "screenSignalOf with the Volatile Part rule from add-volatile-part-to-screen-signal",
+        "Running emulator emulator-5554 with the test apk installed"
+      ],
+      "expectedResult": "A committed smoke doc (docs/smoke/horizon-23-wait-prefilter-smoke.md) with predictions written first, raw results and before/after timings.",
+      "dependsOn": [
+        "add-focus-prefilter-to-wait",
+        "add-volatile-part-to-screen-signal"
+      ],
+      "guardNotes": [
+        "g5: the smoke needs an emulator but npm run check stays emulator-free; only docs and fixtures are added.",
+        "g4: smoke commands are run by hand or shell, no console.* added to src."
+      ],
+      "rubric": [
+        {
+          "id": "predictions-before-results",
+          "label": "Predictions recorded before the run",
+          "ruleStatement": "The smoke doc has a predictions section that precedes all results and covers the four designed behaviours. 10 = predictions carry numbers and a timestamp earlier than the first raw result file; 8 = all four predicted in order; below minScore = predictions missing, after the results, or generic.",
+          "passCriteria": [
+            "`grep -n -iE 'predictions|results' docs/smoke/horizon-23-wait-prefilter-smoke.md` shows the predictions heading on a lower line number than the results heading.",
+            "The predictions section mentions idle returns changed:false for the full timeout, app switch returns changed:true in about one poll interval plus a focus read, a real in-screen change is detected, and screen_info signal equals the wait baseline.",
+            "A timestamp for the predictions is earlier than the earliest raw result file timestamp (`ls -l --time-style=full-iso` or the stamp inside the files)."
+          ],
+          "failureExamples": [
+            "Predictions are written in past tense after the numbers are known.",
+            "The app-switch prediction says 'much faster' with no number.",
+            "The prediction for the real in-screen change is left out, since it seemed obvious."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "raw-waited-ms-evidence",
+          "label": "Raw results with waited_ms for every scenario",
+          "ruleStatement": "Raw outputs exist for an idle wait, an app switch wait, an in-screen change wait and a screen_info call, each with its waited_ms or signal. 10 = several runs per wait scenario with waited_ms listed raw; 8 = one raw result per scenario; below minScore = a scenario has only a summary.",
+          "passCriteria": [
+            "`ls src/infrastructure/android/__fixtures__/` shows smoke result files for idle, app switch, in-screen change and screen_info.",
+            "`grep -rhoE 'waited_ms\\W+[0-9]+' src/infrastructure/android/__fixtures__/*smoke*` returns at least one value for each of the three wait scenarios.",
+            "The idle result file contains `changed\":false` and a waited_ms at or near the timeout used.",
+            "The app switch result file contains `changed\":true`.",
+            "The screen_info result file's screen_signal equals the baseline signal recorded for the same screen (`grep` both values and compare)."
+          ],
+          "failureExamples": [
+            "Results are quoted in the doc but no raw file backs them.",
+            "The in-screen change run taps something that also switches the app, so it proves nothing about same-focus detection.",
+            "The signal equality check compares two different screens."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "honest-before-after",
+          "label": "Honest before and after comparison with limits",
+          "ruleStatement": "The doc compares the app-switch detection time with the pre-filter against the old dump-only wait, using measured numbers and states where the speed-up does not apply. 10 = both sides measured on the same emulator and screen with several samples and the saving explained as latency; 8 = both sides measured; below minScore = the before side is quoted from the plan or the gain is overstated.",
+          "passCriteria": [
+            "The doc has a table or list with a 'before' waited_ms and an 'after' waited_ms for app switch, and both values appear in raw files (grep them in __fixtures__).",
+            "The doc names the cases without gain: shade and lock read null/null, and same-focus changes still cost a dump (`grep -niE 'null/null|same.focus' docs/smoke/horizon-23-wait-prefilter-smoke.md`).",
+            "Every prediction that missed is listed with its measured value, or the doc states that none missed.",
+            "If the measured gain is small, the doc says so rather than rounding it up."
+          ],
+          "failureExamples": [
+            "The before number is the plan's '2 s dump' rather than a measured old-style wait.",
+            "The doc claims a 40x speed-up from comparing a focus read with a dump instead of comparing wait durations.",
+            "Limits are listed generically without the shade and lock cases."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "smoke-leaves-code-unchanged",
+          "label": "Smoke adds only docs and fixtures and keeps the gate green",
+          "ruleStatement": "The phase changes no source and the emulator-free gate stays green. 10 = diff limited to docs/smoke and __fixtures__; below minScore = any src change outside fixtures.",
+          "passCriteria": [
+            "`git diff --name-only <phase-base>..HEAD -- src | grep -v __fixtures__` prints nothing.",
+            "`npm run check` passes with no emulator.",
+            "`grep -rn 'console\\.log' src` prints nothing new."
+          ],
+          "failureExamples": [
+            "A bug found during the smoke is fixed in src inside the smoke commit instead of being reported.",
+            "The smoke run leaves a debug script under src/."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "The likeliest failure is a before number copied from the plan, so rerun the old dump-only wait for the app-switch scenario on the same emulator and store its raw waited_ms beside the new one."
+    }
+  ],
+  "successCriteria": [
+    "Done and correct when all hold. (a) Probe first: real-emulator Captures and a probe doc/fixture (docs/smoke/horizon-23-*-probe.md plus __fixtures__ timing and probe json, per horizon 18/20/21/22 conventions) are committed BEFORE any code, measuring: dumpsys window focus read cost (about 0.045 s expected) versus the 2.0-2.15 s uiautomator dump step, which nodes actually vary on an idle screen (status-bar clock, blinking cursor, progress bars, systemui nodes) and so what counts as Volatile Part, and focus behaviour across app switch, shade and lock. (b) The probe-chosen Volatile Part exclusion lives in the domain Screen Signal (screenSignalOf over the UiTree); WaitForScreenChange and GetScreenInfo both call that one function, so the digest is identical for the same screen. When the probe found volatile parts, unit tests prove two trees differing only in them give the same signal; in all cases tests prove trees differing in a non-volatile part give different signals. Existing digests are knowingly allowed to change (the signal is opaque and not persisted). (c) The wait takes its baseline at call start (focus read plus tree signal). Each poll cycle reads focus first: a different Foreground App returns {changed:true, waited_ms} immediately without a dump; an unchanged focus runs the full dump and compares signals as today. Timeout still returns {changed:false, waited_ms}. Unit tests with fakes cover focus-change-immediate, focus-same-then-tree-change, focus-same-no-change-timeout, null/null both reads (treated as unchanged and falls through to the dump), null to pair and pair to null (changed), a focus read that fails mid-wait, abort, and unchanged UI_DUMP_FAILED retry behaviour. (d) No new Tool: tool count stays 21, the schema and the result shape of screen_wait_for_change are unchanged, defaults stay (timeout 10000, max 25000, poll 2500, min 500). (e) A real-emulator smoke doc with predictions written before the run shows: an idle screen returns changed:false for the full timeout (including any self-changing node the probe found; if the probe found none, the signal is shown stable and still sensitive and the no-op decision is recorded), an app switch returns changed:true in far less time than a dump (about one poll interval plus a focus read), a real in-screen change is still detected, and screen_info screen_signal equals the wait baseline on the same screen. Measured before/after numbers are reported. (f) npm run check (strict tsc, eslint with import-boundary rules, vitest) passes with no emulator; the horizon 21 decision 'No Volatile Part exclusion and no UiElement change' is marked as superseded in decisions.md with the new probe evidence; state/discoveries/GLOSSARY updated (Volatile Part, Focus Pre-filter terms).",
+    "Measure focus read cost and screen noise: A committed probe doc (docs/smoke/horizon-23-focus-prefilter-noise-probe.md) with its fixtures and timing file, stating measured read costs, focus churn findings and the noise findings that decide the Volatile Part.",
+    "Add focus pre-filter to screen_wait_for_change: WaitForScreenChange with the focus pre-filter and its passing unit tests (src/application/wait-for-screen-change.test.ts) with npm run check green.",
+    "Exclude volatile parts from the screen signal: Either screenSignalOf with the probe-chosen Volatile Part rule and passing unit tests (src/domain/screen/screen-signal.test.ts), or, when the probe found no noise, a recorded no-op decision plus passing sensitivity tests; in both cases the horizon 21 decision is marked superseded in decisions.md.",
+    "Test wait pre-filter and signal on emulator: A committed smoke doc (docs/smoke/horizon-23-wait-prefilter-smoke.md) with predictions written first, raw results and before/after timings."
+  ],
+  "deferred": [
+    "A shorter default poll interval or lower minimum than 500 ms \u2014 the user rejected it because reads dominate the cost.",
+    "The shrunk-screenshot / pixel-based signal idea \u2014 the user did not choose it for this horizon and horizon 21 rejected pixels.",
+    "A new Tool or any Tool registration/count change (stays 21).",
+    "Changes to the screen_wait_for_change input schema, defaults, limits or output shape (for example a 'reason: focus' field).",
+    "Changing UiElement, the ui_dump output or the UI Tree parser \u2014 the exclusion lives in the Screen Signal computation only.",
+    "Reopening any other recorded decision (timeout defaults, abort handling, UI_DUMP_FAILED retry rule, baseline at call start).",
+    "iOS support for the wait or the pre-filter.",
+    "Making screen_info return null/null instead of UI_DUMP_FAILED when the screen is off.",
+    "Speeding up the uiautomator dump itself (replacing it, caching, parallelising adb calls).",
+    "Using next-horizon-brief.md \u2014 it is stale (written for horizon 21).",
+    "Shorter default poll interval or lower minimum than 500 ms \u2014 rejected by the user because reads dominate cost",
+    "Shrunk-screenshot or pixel-based signal \u2014 not chosen for this horizon",
+    "Adding a package field to UiElement or changing the UI tree parser or ui_dump output \u2014 not approved",
+    "A new test-apk variant with a clock or progress bar \u2014 scope growth, only if the probe finds no noise on system screens and the user asks",
+    "A reason field on the screen_wait_for_change result \u2014 the tool contract stays unchanged",
+    "Separate phase for memory files, glossary and ledger updates \u2014 bookkeeping is a step inside phases"
+  ],
+  "revision": 0
+}

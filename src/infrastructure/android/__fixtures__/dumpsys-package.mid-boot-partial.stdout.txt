@@ -1,0 +1,96 @@
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        18b892d com.example.testapp/.MainActivity filter 2034e62
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Domain verification status:
+
+Key Set Manager:
+  [com.example.testapp]
+      Signing KeySets: 70
+
+Packages:
+  Package [com.example.testapp] (c89fc4d):
+    appId=10242
+    pkg=Package{22e1302 com.example.testapp}
+    codePath=/data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==
+    resourcePath=/data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==
+    legacyNativeLibraryDir=/data/app/~~wpxkW08MIEhmUEOZEIG2Ig==/com.example.testapp-76E9Ph8AdzXDJzcp4Bjv6w==/lib
+    extractNativeLibs=true
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=0 minSdk=26 targetSdk=36
+    minExtensionVersions=[]
+    versionName=null
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=4
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-10-04 16:05:35
+    lastUpdateTime=2026-10-04 16:05:35
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    loadingProgress=100%
+    loadingCompletedTime=2026-10-04 16:05:35
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{cf4e413 version:4, signatures:[4f95191], past signatures:[]}
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP KILL_AFTER_RESTORE ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    User 0: ceDataInode=344662 deDataInode=40965 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/com.example.testapp
+      firstInstallTime=2026-10-04 16:05:35
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-QjLj.frro
+        /data/resource-cache/com.android.systemui-accent-jItr.frro
+        /data/resource-cache/com.android.systemui-dynamic-qDoy.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+  queries via component:
+  queryable via interaction:
+    User 0:
+  queryable via uses-library:
+
+Dexopt state:
+
+Exception occurred while dumping:
+java.lang.RuntimeException: com.android.server.LocalManagerRegistry$ManagerNotFoundException: Local manager com.android.server.art.ArtManagerLocal does not exist or is not ready
+	at com.android.server.pm.DexOptHelper.getArtManagerLocal(DexOptHelper.java:319)
+	at com.android.server.pm.DexOptHelper.dumpDexoptState(DexOptHelper.java:176)
+	at com.android.server.pm.ComputerEngine.dump(ComputerEngine.java:3122)
+	at com.android.server.pm.DumpHelper.doDump(DumpHelper.java:527)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.dump(PackageManagerService.java:6759)
+	at android.os.Binder.doDump(Binder.java:1104)
+	at android.os.Binder.dump(Binder.java:1094)
+	at android.os.Binder.onTransact(Binder.java:940)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4666)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6705)
+	at android.os.Binder.execTransactInternal(Binder.java:1478)
+	at android.os.Binder.execTransact(Binder.java:1418)
+Caused by: com.android.server.LocalManagerRegistry$ManagerNotFoundException: Local manager com.android.server.art.ArtManagerLocal does not exist or is not ready
+	at com.android.server.LocalManagerRegistry.getManagerOrThrow(LocalManagerRegistry.java:66)
+	at com.android.server.pm.DexOptHelper.getArtManagerLocal(DexOptHelper.java:317)
+	... 11 more

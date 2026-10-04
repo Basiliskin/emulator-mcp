@@ -129,7 +129,7 @@ async function main(): Promise<void> {
     ...dumpTools({ dumpUi: new DumpUi([catalog], uiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
-    ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, sleep, now) }),
+    ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),
   ]);
   await server.connect(new StdioServerTransport());
