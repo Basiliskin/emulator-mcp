@@ -164,6 +164,14 @@ _Avoid_: node, view, widget
 The rectangle a UI Element occupies on the real device screen, as left, top, right and bottom in the same real screen pixels as the Screen Size and the Screen Point.
 _Avoid_: frame, rect, position
 
+**Selector**:
+The agent's description of the UI Element to tap: a text, an id, or both, each of which must equal the UI Element's value exactly.
+_Avoid_: query, locator, filter
+
+**Match**:
+A UI Element for which every field given in the Selector equals its value; a tap happens only when there is exactly one Match.
+_Avoid_: hit, result, candidate
+
 **Trimmed Dump**:
 The UI Tree as `ui_dump` returns it: the Screen Size plus a flat list of UI Elements, each keeping only its Bounds, text, type and id.
 _Avoid_: XML dump, full dump, hierarchy

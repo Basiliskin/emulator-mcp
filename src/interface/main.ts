@@ -14,6 +14,7 @@ import { PressKey } from '../application/press-key.js';
 import { SetPermission } from '../application/set-permission.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
 import { SwipeScreen } from '../application/swipe-screen.js';
+import { TapElement } from '../application/tap-element.js';
 import { TapScreen } from '../application/tap-screen.js';
 import { TakeScreenshot } from '../application/take-screenshot.js';
 import { TerminateApp } from '../application/terminate-app.js';
@@ -44,6 +45,7 @@ import { installExitCleanup } from './exit-cleanup.js';
 import { appTools } from './mcp/app-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
 import { dumpTools } from './mcp/dump-tools.js';
+import { elementTools } from './mcp/element-tools.js';
 import { gestureTools } from './mcp/gesture-tools.js';
 import { permissionTools } from './mcp/permission-tools.js';
 import { screenTools } from './mcp/screen-tools.js';
@@ -115,6 +117,7 @@ async function main(): Promise<void> {
     ...screenTools({ takeScreenshot: new TakeScreenshot([catalog], screenCapturer, screenshotStore, screenshotShrinker) }),
     ...gestureTools({ tap: new TapScreen([catalog], screenTapper), swipe: new SwipeScreen([catalog], screenSwiper) }),
     ...dumpTools({ dumpUi: new DumpUi([catalog], uiTreeReader) }),
+    ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

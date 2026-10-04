@@ -1,0 +1,111 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-19-android-ui-tap-by-selector-roadmap.json",
+  "roadmapTask": "Add ui_tap by selector: tap an element found in the ui_dump tree by text and/or id",
+  "createdAt": "2026-10-04T10:16:04Z",
+  "updatedAt": "2026-10-04T10:23:22.567Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "tap-element-core",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T10:16:04Z",
+      "baseRef": "abfe33f00e644b0119d4d9bae30a40c128a74f89",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{decisions,discoveries,next-horizon-brief,state}.md, horizon-18 status last_good moved to archive/, horizon-19 roadmap files untracked. refs/baselines/horizon-19 created at abfe33f. Changed: GLOSSARY.md (Selector, Match), src/domain/shared/errors.ts (+ELEMENT_NOT_FOUND, ELEMENT_NOT_UNIQUE; previous last member loses its semicolon), new src/domain/ui/{selector,tap-target}.ts + tests, new src/application/tap-element.ts + test. Adds Selector value object, resolveTapTarget (floor centre, refusals) and TapElement use case. Graded by fresh subagent, pass. compensation: git update-ref -d refs/baselines/horizon-19 + discard changes.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T10:18:43Z",
+      "gateRun": "npm run check (tsc, eslint, vitest): pass; baseline-unchanged diff, rubric greps: clean",
+      "gradeResult": {
+        "phaseId": "tap-element-core",
+        "dimensionScores": [
+          {
+            "dimensionId": "selector-exact-equality",
+            "score": 9,
+            "pass": true,
+            "evidence": "empty/500/501/AND/exact-equality pinned; 1-char id boundary untested"
+          },
+          {
+            "dimensionId": "tap-target-geometry",
+            "score": 8,
+            "pass": true,
+            "evidence": "floor centre, inverted/zero bounds correct; exact width/height edge not pinned"
+          },
+          {
+            "dimensionId": "ambiguity-refusal-content",
+            "score": 9,
+            "pass": true,
+            "evidence": "count 10, 5 listed, hints, 80-char cuts; errors.ts semicolon line changes"
+          },
+          {
+            "dimensionId": "rule-in-domain-not-use-case",
+            "score": 10,
+            "pass": true,
+            "evidence": "six-step body, all greps empty"
+          },
+          {
+            "dimensionId": "refusals-proven-tapless",
+            "score": 10,
+            "pass": true,
+            "evidence": "shared log, order-of-checks and exact tap args pinned"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "wire-ui-tap-element",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T10:20:08.203Z",
+      "baseRef": "abfe33f00e644b0119d4d9bae30a40c128a74f89",
+      "baseDirty": true,
+      "notes": "Changed: new src/interface/mcp/element-tools.ts (ui_tap_element Tool, schema device + optional text/id, passes through to TapElement.execute); src/interface/main.ts (+2 imports, +1 spread after dumpTools); src/interface/mcp/tool-definitions.test.ts (eighteen Tools, required args, key phrases, hand-off + propagation tests); new docs/smoke/horizon-19-ui-tap-element-smoke.md (predictions first, 8/8 matched on emulator-5554 API 36). Dirty at start: see baseDirty list from phase 1 plus memory files. compensation: press Back/HOME on emulator; tap-target app uninstalled. Graded by fresh subagent, pass. Compensation known: Back/HOME on emulator.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T10:23:22.566Z",
+      "gateRun": "npm run check (tsc, eslint, vitest): pass; rubric greps and baseline-unchanged diff: clean; real-emulator smoke 8/8 predictions held",
+      "gradeResult": {
+        "phaseId": "wire-ui-tap-element",
+        "dimensionScores": [
+          {
+            "dimensionId": "tool-file-holds-no-rule",
+            "score": 10,
+            "pass": true,
+            "evidence": "greps empty, pure pass-through, result unchanged"
+          },
+          {
+            "dimensionId": "description-stands-alone",
+            "score": 9,
+            "pass": true,
+            "evidence": "all facts present; key-phrase row does not pin exact-equality or full-id claims"
+          },
+          {
+            "dimensionId": "wired-once-with-shared-adapters",
+            "score": 10,
+            "pass": true,
+            "evidence": "main.ts diff exactly 2 imports + 1 spread, shared constants reused"
+          },
+          {
+            "dimensionId": "argument-handoff-tests-not-vacuous",
+            "score": 8,
+            "pass": true,
+            "evidence": "exact args per case; call count only aggregate"
+          },
+          {
+            "dimensionId": "smoke-taps-land",
+            "score": 9,
+            "pass": true,
+            "evidence": "predictions first, counter 0->1; match/mismatch stated once for all rows"
+          },
+          {
+            "dimensionId": "smoke-refusals-tap-nothing",
+            "score": 10,
+            "pass": true,
+            "evidence": "byte-identical dumps before/after, full raw NOT_UNIQUE answer"
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

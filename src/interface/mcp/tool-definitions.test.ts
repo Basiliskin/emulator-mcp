@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { DeviceDto } from '../../application/device-dto.js';
+import { DomainError } from '../../domain/shared/errors.js';
+import { SELECTOR_RULE } from '../../domain/ui/selector.js';
 import { appTools } from './app-tools.js';
 import { deviceTools } from './device-tools.js';
 import { dumpTools } from './dump-tools.js';
+import { elementTools } from './element-tools.js';
 import { gestureTools } from './gesture-tools.js';
 import { permissionTools } from './permission-tools.js';
 import { screenTools } from './screen-tools.js';
@@ -35,6 +38,11 @@ function realDefinitions() {
   const tap = { execute: vi.fn(() => Promise.resolve({ imagePoint: { x: 1, y: 2 }, screenPoint: { x: 3, y: 4 } })) };
   const swipe = { execute: vi.fn(() => Promise.resolve({ from: { x: 1, y: 2 }, to: { x: 3, y: 4 }, durationMs: 300 })) };
   const dumpUi = { execute: vi.fn(() => Promise.resolve({ screenSize: { width: 1, height: 2 }, elements: [] })) };
+  const tapElement = {
+    execute: vi.fn(() =>
+      Promise.resolve({ element: { bounds: { left: 0, top: 1, right: 2, bottom: 3 }, text: 'Tap me', type: 'android.widget.Button', id: '' }, screenPoint: { x: 1, y: 2 } }),
+    ),
+  };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -44,8 +52,9 @@ function realDefinitions() {
     ...screenTools({ takeScreenshot }),
     ...gestureTools({ tap, swipe }),
     ...dumpTools({ dumpUi }),
+    ...elementTools({ tapElement }),
   ];
-  return { definitions, bootDevice, getAppInfo, installApp, pressKey, setPermission, typeText };
+  return { definitions, bootDevice, getAppInfo, installApp, pressKey, setPermission, tapElement, typeText };
 }
 
 function byName(definitions: ToolDefinition[], name: string): ToolDefinition {
@@ -60,7 +69,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the seventeen Tools in the order agents see them', () => {
+  it('lists the eighteen Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -79,6 +88,7 @@ describe('Tool definitions', () => {
       'ui_tap',
       'ui_swipe',
       'ui_dump',
+      'ui_tap_element',
     ]);
   });
 
@@ -97,6 +107,7 @@ describe('Tool definitions', () => {
     expect(requiredArguments(byName(definitions, 'ui_type'))).toEqual(['device', 'text']);
     expect(requiredArguments(byName(definitions, 'screen_screenshot'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_dump'))).toEqual(['device']);
+    expect(requiredArguments(byName(definitions, 'ui_tap_element'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_tap'))).toEqual(['device', 'x', 'y', 'image_width', 'image_height', 'screen_width', 'screen_height']);
     expect(requiredArguments(byName(definitions, 'ui_swipe'))).toEqual([
       'device', 'start_x', 'start_y', 'end_x', 'end_y', 'image_width', 'image_height', 'screen_width', 'screen_height',
@@ -120,6 +131,7 @@ describe('Tool definitions', () => {
     ['ui_tap', ['screen_screenshot', 'shownSize', 'screenSize', 'image_width', 'screen_width', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
     ['ui_swipe', ['screen_screenshot', 'shownSize', 'screenSize', 'start_x', 'end_y', 'duration_ms', '300', '5000', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
     ['ui_dump', ['screenSize', 'elements', 'bounds', 'real screen pixels', 'ui_tap', 'image_width', 'UI_DUMP_FAILED', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT']],
+    ['ui_tap_element', ['ui_dump', 'ui_tap for a tap by coordinates', 'ELEMENT_NOT_FOUND', 'ELEMENT_NOT_UNIQUE', 'nothing is tapped', 'neither scrolls nor waits', SELECTOR_RULE, 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
@@ -201,6 +213,29 @@ describe('Tool definitions', () => {
     );
     expect(tap.execute).toHaveBeenCalledWith({ device: 'Pixel_9', x: 11, y: 12, imageWidth: 13, imageHeight: 14, screenWidth: 15, screenHeight: 16 });
     expect(result).toEqual({ imagePoint: { x: 1, y: 2 }, screenPoint: { x: 3, y: 4 } });
+  });
+
+  it('hands ui_tap_element only the Selector fields it was given', async () => {
+    const { definitions, tapElement } = realDefinitions();
+    const definition = byName(definitions, 'ui_tap_element');
+    const answer = await tapElement.execute();
+
+    const textOnly = await definition.run({ device: 'Pixel_9', text: 'Tap me' }, { signal: undefined });
+    expect(tapElement.execute).toHaveBeenLastCalledWith({ device: 'Pixel_9', text: 'Tap me', id: undefined });
+    expect(textOnly).toEqual(answer);
+
+    await definition.run({ device: 'Pixel_9', id: 'android:id/title' }, { signal: undefined });
+    expect(tapElement.execute).toHaveBeenLastCalledWith({ device: 'Pixel_9', text: undefined, id: 'android:id/title' });
+
+    await definition.run({ device: 'Pixel_9', text: 'Notifications', id: 'android:id/title' }, { signal: undefined });
+    expect(tapElement.execute).toHaveBeenLastCalledWith({ device: 'Pixel_9', text: 'Notifications', id: 'android:id/title' });
+    expect(tapElement.execute).toHaveBeenCalledTimes(4);
+  });
+
+  it('lets a DomainError from ui_tap_element propagate unchanged', async () => {
+    const refusal = new DomainError('ELEMENT_NOT_UNIQUE', '10 UI Elements match', 'Give both text and id');
+    const tapElement = { execute: vi.fn(() => Promise.reject(refusal)) };
+    await expect(byName(elementTools({ tapElement }), 'ui_tap_element').run({ device: 'Pixel_9', id: 'android:id/title' }, { signal: undefined })).rejects.toBe(refusal);
   });
 
   it('hands ui_swipe each argument under its own field, with and without duration_ms', async () => {
