@@ -6,7 +6,7 @@ import { deviceTools } from './device-tools.js';
 import { permissionTools } from './permission-tools.js';
 import { screenTools } from './screen-tools.js';
 import { textTools } from './text-tools.js';
-import type { ToolDefinition } from './tool-definition.js';
+import { ToolOutputWithPng, type ToolDefinition } from './tool-definition.js';
 import { uiTools } from './ui-tools.js';
 
 const device: DeviceDto = { id: 'Pixel_9', platform: 'android', name: 'Pixel_9', state: 'booted', type: 'emulator' };
@@ -29,7 +29,7 @@ function realDefinitions() {
     ),
   };
   const typeText = { execute: vi.fn((input: { device: string; text: string }) => Promise.resolve({ text: input.text })) };
-  const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } })) };
+  const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 }, png: new Uint8Array([1, 2, 3]) })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -101,7 +101,7 @@ describe('Tool definitions', () => {
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
-    ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots']],
+    ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
@@ -150,10 +150,13 @@ describe('Tool definitions', () => {
   });
 
   it('hands screen_screenshot its device', async () => {
-    const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } })) };
+    const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 }, png: new Uint8Array([1, 2, 3]) })) };
     const definition = byName(screenTools({ takeScreenshot }), 'screen_screenshot');
     const result = await definition.run({ device: 'Pixel_9' }, { signal: undefined });
     expect(takeScreenshot.execute).toHaveBeenCalledWith({ device: 'Pixel_9' });
-    expect(result).toEqual({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } });
+    expect(result).toBeInstanceOf(ToolOutputWithPng);
+    const output = result as ToolOutputWithPng;
+    expect(output.data).toEqual({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } });
+    expect(output.png).toEqual(new Uint8Array([1, 2, 3]));
   });
 });

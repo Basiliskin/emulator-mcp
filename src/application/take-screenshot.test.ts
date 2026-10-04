@@ -52,7 +52,8 @@ describe('TakeScreenshot', () => {
     const store = fakeStore();
     const result = await takeScreenshot('booted', capturer, store).execute({ device: NAME });
 
-    expect(result).toEqual({ screenshot: { path: SAVED.path, sizeBytes: SAVED.sizeBytes } });
+    expect(result.screenshot).toEqual({ path: SAVED.path, sizeBytes: SAVED.sizeBytes });
+    expect(result.png).toBe(PNG);
     expect(capturer.calls).toEqual([SERIAL]);
     expect(store.calls).toHaveLength(1);
     expect(store.calls[0]?.address).toBe(SERIAL);

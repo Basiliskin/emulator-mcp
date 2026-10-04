@@ -28,3 +28,5 @@
 - 2026-10-03 | horizon 13 | completed | 5 phases; screencap Captures, bytes path, Adb.execOut, TakeScreenshot, AndroidScreenCapturer; store/Tool/smoke held for horizon 14
 - 2026-10-03 | horizon 14 | planned | 5 phases (Screenshot file name rule; file store with folder-safety checks; screen_screenshot Tool definition; main.ts wiring; real-emulator smoke); gate: 0 blockers, 2 — see horizon-14 roadmap.md
 - 2026-10-03 | horizon 14 | completed | 5 phases done, 0 amendments, 0 overrides; screen_screenshot Tool delivered, smoke at docs/smoke/horizon-14-screen-screenshot-smoke.md
+- 2026-10-03 | horizon 15 | planned | 5 phases (Claude Code image probe; Take Screenshot returns bytes; image block path in Tool results; screen_screenshot inline; smoke); gate: 0 blockers, 1 major fixed, 5 minor items accepted as debt
+- 2026-10-04 | horizon 15 | completed | 5 phases done; no amendments or overrides; inline Screenshot image shipped; real Claude Code display still not observed

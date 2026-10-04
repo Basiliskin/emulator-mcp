@@ -3,8 +3,9 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { DomainError } from '../../domain/shared/errors.js';
+import { screenTools } from './screen-tools.js';
 import { createServer } from './server.js';
-import { defineTool, type ToolDefinition, type ToolRunContext } from './tool-definition.js';
+import { defineTool, ToolOutputWithPng, type ToolDefinition, type ToolRunContext } from './tool-definition.js';
 
 let client: Client | undefined;
 
@@ -19,6 +20,12 @@ async function connect(...definitions: ToolDefinition[]): Promise<Client> {
 function textOf(result: Awaited<ReturnType<Client['callTool']>>): string {
   const [first] = result.content as { type: string; text: string }[];
   return first?.text ?? '';
+}
+
+type Block = { type: string; text?: string; data?: string; mimeType?: string };
+
+function blocksOf(result: Awaited<ReturnType<Client['callTool']>>): Block[] {
+  return result.content as Block[];
 }
 
 function echo(run: (input: { device: string }, context: ToolRunContext) => Promise<object>) {
@@ -114,5 +121,81 @@ describe('createServer', () => {
     controller.abort();
     await expect(pending).rejects.toBeDefined();
     await vi.waitFor(() => expect(seen?.aborted).toBe(true));
+  });
+
+  describe('a Tool returning a ToolOutputWithPng', () => {
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 255, 1, 2, 3]);
+
+    async function call(png: Uint8Array) {
+      const connected = await connect(echo(() => Promise.resolve(new ToolOutputWithPng({ value: 1 }, png))));
+      return connected.callTool({ name: 'echo_tool', arguments: { device: 'Pixel_9' } });
+    }
+
+    it('returns the JSON text block first and an image/png block second', async () => {
+      const result = await call(bytes);
+      expect(result.isError).toBeFalsy();
+      expect(blocksOf(result).map((block) => block.type)).toEqual(['text', 'image']);
+      expect(blocksOf(result)[1]).toMatchObject({ type: 'image', mimeType: 'image/png' });
+    });
+
+    it('encodes the image data as base64 that decodes to the original bytes', async () => {
+      const result = await call(bytes);
+      expect(new Uint8Array(Buffer.from(blocksOf(result)[1]?.data ?? '', 'base64'))).toEqual(bytes);
+    });
+
+    it('encodes only the viewed bytes when the PNG is a sub-array of a larger buffer', async () => {
+      const result = await call(new Uint8Array([9, 9, ...bytes, 9]).subarray(2, 2 + bytes.length));
+      expect(new Uint8Array(Buffer.from(blocksOf(result)[1]?.data ?? '', 'base64'))).toEqual(bytes);
+    });
+
+    it('keeps the image out of the JSON Tool Result', async () => {
+      const result = await call(bytes);
+      expect(JSON.parse(textOf(result))).toEqual({ ok: true, value: 1 });
+      expect(textOf(result)).not.toContain('png');
+      expect(textOf(result)).not.toContain(blocksOf(result)[1]?.data ?? '');
+    });
+  });
+
+  it('returns a single error block and no image when a Tool throws', async () => {
+    const connected = await connect(echo(() => Promise.reject(new Error('boom'))));
+    const result = await connected.callTool({ name: 'echo_tool', arguments: { device: 'Pixel_9' } });
+    expect(result.isError).toBe(true);
+    expect(blocksOf(result)).toHaveLength(1);
+  });
+
+  it('returns a single text block for a Tool that returns a plain object', async () => {
+    const connected = await connect(echo(() => Promise.resolve({ device: 'Pixel_9' })));
+    const result = await connected.callTool({ name: 'echo_tool', arguments: { device: 'Pixel_9' } });
+    expect(result.isError).toBeFalsy();
+    expect(blocksOf(result)).toHaveLength(1);
+    expect(blocksOf(result)[0]).toMatchObject({ type: 'text' });
+  });
+
+  describe('the screen_screenshot Tool', () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 255, 7]);
+    const saved = { path: '/artifacts/shot.png', sizeBytes: png.byteLength };
+
+    async function callScreenshot(execute: () => Promise<{ screenshot: typeof saved; png: Uint8Array }>) {
+      const connected = await connect(...screenTools({ takeScreenshot: { execute } }));
+      return connected.callTool({ name: 'screen_screenshot', arguments: { device: 'Pixel_9' } });
+    }
+
+    it('returns the unchanged JSON text block and then the Screenshot as an image/png block', async () => {
+      const result = await callScreenshot(() => Promise.resolve({ screenshot: saved, png }));
+      expect(result.isError).toBeFalsy();
+      expect(blocksOf(result).map((block) => block.type)).toEqual(['text', 'image']);
+      expect(JSON.parse(textOf(result))).toEqual({ ok: true, screenshot: saved });
+      expect(blocksOf(result)[1]?.mimeType).toBe('image/png');
+      expect(new Uint8Array(Buffer.from(blocksOf(result)[1]?.data ?? '', 'base64'))).toEqual(png);
+    });
+
+    it('returns one error block and no image when the device is not booted', async () => {
+      const result = await callScreenshot(() =>
+        Promise.reject(new DomainError('DEVICE_NOT_BOOTED', 'Device Pixel_9 is not booted.', 'Call device_boot first.')),
+      );
+      expect(result.isError).toBe(true);
+      expect(blocksOf(result)).toHaveLength(1);
+      expect(JSON.parse(textOf(result))).toMatchObject({ ok: false, error: { code: 'DEVICE_NOT_BOOTED' } });
+    });
   });
 });

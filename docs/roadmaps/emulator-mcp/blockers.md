@@ -93,10 +93,10 @@
 - 2026-10-03 | horizon 12 | Can clipboard paste (helper app or keyboard + KEYCODE_PASTE) lift ui_type's limits (' [ ] { } ^, newline, non-ASCII, 40 chars)? Deferred by the user — see docs/architecture-backlog.md
 - 2026-10-03 | horizon 13 | Did horizon 13 give Adb.execOut a timeoutMs parameter (screencap timing over 30 s)? If yes, main.ts must also pass a capturer config literal.
 - 2026-10-03 | horizon 13 | How many bytes is a real screencap PNG on the API 36.1 emulator, and does capture plus file write stay well inside the 60 s MCP client limit?
-- 2026-10-03 | horizon 13 | Was a mid-boot screencap shape observed in horizon 13, or is it recorded 'unproven'? The smoke prediction for a booting Device depends on it. — resolved, see src/infrastructure/android/__fixtures__/screencap.mid-boot.summary.json
+- 2026-10-03 | horizon 13 | Was a mid-boot screencap shape observed in horizon 13, or is it recorded 'unproven'? The smoke prediction for a booting Device depends on it. — resolved, see — see horizon-13 roadmap.md
 - 2026-10-03 | horizon 13 | On macOS os.tmpdir() sits behind a symlink (/var to /private/var): does the path returned to the agent and the confinement check still agree with what the smoke sees on disk? — resolved: horizon 14 smoke S3/S4
-- 2026-10-03 | horizon 13 | If the emulator-mcp temp folder already exists with wider permissions or another owner, does mkdir with mode 0o700 change anything, or are Screenshots readable by others? — resolved by decision 2026-10-03 (store checks owner and mode of both folders and refuses)
-- 2026-10-03 | horizon 13 | Can the MCP client that calls the Tool actually read a file under the system temp folder, or is a path there useless to a sandboxed agent?
+- 2026-10-03 | horizon 13 | If the emulator-mcp temp folder already exists with wider permissions or another owner, does mkdir with mode 0o700 change anything, or are Screenshots readable by others? — resolved — see horizon-13 roadmap.md
+- 2026-10-03 | horizon 13 | Can MCP client read a temp-folder file? — resolved h15, inline now: docs/smoke/horizon-15-client-image-probe.md, docs/smoke/horizon-15-screen-screenshot-inline-image-smoke.md; display unobserved, others unproven
 - 2026-10-03 | horizon 13 | When a write fails midway (disk full, permission lost), is a partial .png left behind under the Artifacts Directory, and must the store remove it?
 - 2026-10-03 | horizon 13 | Does any existing test or lint rule break when src/infrastructure gains its first node:fs/promises, node:path writer and main.ts its first node:os import?
 - 2026-10-03 | horizon 13 | Older questions still open, untouched: open_url quoting; ui_type clipboard paste; adb uninstall refusal text; real .apk install timing; monkey exit 137; input tap and logcat output.

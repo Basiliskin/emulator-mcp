@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { runTool } from '../../application/tool-result.js';
-import type { ToolDefinition } from './tool-definition.js';
+import { ToolOutputWithPng, type ToolDefinition } from './tool-definition.js';
 import { toMcpContent } from './tool-result-mapper.js';
 
 export function createServer(definitions: readonly ToolDefinition[]): McpServer {
@@ -10,7 +10,16 @@ export function createServer(definitions: readonly ToolDefinition[]): McpServer 
     server.registerTool(
       definition.name,
       { description: definition.description, inputSchema: definition.inputShape },
-      async (args, extra) => toMcpContent(await runTool(() => definition.run(args, { signal: extra.signal }))),
+      async (args, extra) => {
+        let png: Uint8Array | undefined;
+        const result = await runTool(async () => {
+          const output = await definition.run(args, { signal: extra.signal });
+          if (!(output instanceof ToolOutputWithPng)) return output;
+          png = output.png;
+          return output.data;
+        });
+        return toMcpContent(result, png);
+      },
     );
   }
   return server;

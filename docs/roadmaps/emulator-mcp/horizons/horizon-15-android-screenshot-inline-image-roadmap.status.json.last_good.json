@@ -1,0 +1,162 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-15-android-screenshot-inline-image-roadmap.json",
+  "roadmapTask": "Horizon 15 of emulator-mcp: make the existing Android `screen_screenshot` Tool return the captured Screenshot inline as an MCP image content block (full-size PNG, base64, image/png) next to the unchanged JSON Tool Result, while still saving the PNG file. Inline image only; downscaling is deferred to horizon 16.",
+  "createdAt": "2026-10-04T06:00:39.616Z",
+  "updatedAt": "2026-10-04T06:30:22.261Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "client-image-probe",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "a76e80d9422eb1228198c88d4bcfab2dfb29cbef",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T06:00:39.616Z",
+      "notes": "Files: docs/smoke/horizon-15-client-image-probe.md (new). Probe record written: attempt 1 invalid (PNG had no text); attempt 2 shot3.png 1,393,257 B, model read clock/date/labels correctly, outcome shown to the model, verdict CONTINUE. Baseline refs/baselines/horizon-15 at a76e80d. Pre-dirty: blockers/decisions/discoveries/state.md, horizon-15 roadmap files. | VERIFY: gates green, graded 9/9/9/9/10 by general-purpose grader, no demotions, no failures. Grading payload: notes + 1 file (whole new record).",
+      "gateRun": "npm run check (typecheck+lint+vitest): pass; baseline/IHDR/sha/base64/git-diff/mcp-list checks: pass",
+      "completedAt": "2026-10-04T06:08:20Z",
+      "gradeResult": {
+        "phaseId": "client-image-probe",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "prediction-and-stop-rule-precede-call",
+            "score": 9,
+            "pass": true,
+            "evidence": "prediction + stop rule precede observation, matched table; attempt-1 prediction figures loose"
+          },
+          {
+            "dimensionId": "real-size-payload-measured",
+            "score": 9,
+            "pass": true,
+            "evidence": "path/size/sha/IHDR/base64/serialised size consistent; no reproducing commands"
+          },
+          {
+            "dimensionId": "outcome-backed-by-verbatim-evidence",
+            "score": 9,
+            "pass": true,
+            "evidence": "single outcome, verbatim model answer checked against PNG, limits stated; no-warning unconfirmed"
+          },
+          {
+            "dimensionId": "verdict-obeys-stop-rule",
+            "score": 9,
+            "pass": true,
+            "evidence": "last line CONTINUE maps from shown to the model; src diff empty"
+          },
+          {
+            "dimensionId": "probe-leaves-no-repo-footprint",
+            "score": 10,
+            "pass": true,
+            "evidence": "record states script lived outside repo; baseline ref, clean tree, no probe server"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "take-screenshot-returns-png-bytes",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T06:09:58.057Z",
+      "baseRef": "a76e80d9422eb1228198c88d4bcfab2dfb29cbef",
+      "baseDirty": true,
+      "notes": "Pre-dirty: blockers/decisions/discoveries/state.md, horizon-15 roadmap+ledger files, docs/smoke/horizon-15-client-image-probe.md. | Files: src/application/take-screenshot.ts, take-screenshot.test.ts, src/interface/mcp/screen-tools.ts, src/interface/mcp/tool-definitions.test.ts. TakeScreenshot.execute now also returns the captured png (same object); screen_screenshot run strips it so the Tool JSON is unchanged. npm run check passed; no @modelcontextprotocol under application/domain. | VERIFY: gates green, graded 9/9/10/10 by general-purpose grader, no demotions, no failures. Grading payload: notes + 4 files, ~25 diff lines. Grader did not inspect store-failure test body or store-side toBe line itself (both verified by orchestrator read of the test file).",
+      "completedAt": "2026-10-04T06:15:36Z",
+      "gateRun": "npm run check (typecheck+lint+vitest): pass; grep @modelcontextprotocol|base64|mimeType under src/application src/domain: empty; git diff baseline src/domain src/infrastructure: empty",
+      "gradeResult": {
+        "phaseId": "take-screenshot-returns-png-bytes",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "returned-bytes-are-the-captured-object",
+            "score": 9,
+            "pass": true,
+            "evidence": "returns in-scope png with explicit return type; toBe on result and store arg"
+          },
+          {
+            "dimensionId": "no-bytes-without-a-saved-file",
+            "score": 9,
+            "pass": true,
+            "evidence": "capture->await save->return, no try/catch; store-error test untouched"
+          },
+          {
+            "dimensionId": "application-layer-stays-plain-bytes",
+            "score": 10,
+            "pass": true,
+            "evidence": "no new import; no transport wording in application diff; greps empty"
+          },
+          {
+            "dimensionId": "tool-json-still-path-and-size-only",
+            "score": 10,
+            "pass": true,
+            "evidence": "run returns literal {screenshot}; only 4 files; description unchanged; strict toEqual kept"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "mcp-result-image-block-channel",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T06:19:22Z",
+      "baseRef": "a76e80d9422eb1228198c88d4bcfab2dfb29cbef",
+      "baseDirty": true,
+      "notes": "Pre-dirty: blockers/decisions/discoveries/state.md, src/application/take-screenshot(.test).ts, src/interface/mcp/screen-tools.ts, tool-definitions.test.ts, horizon-15 roadmap+ledger files, docs/smoke/horizon-15-client-image-probe.md. | Files: src/interface/mcp/tool-definition.ts, tool-result-mapper.ts, server.ts, server.test.ts, tool-result-mapper.test.ts (new, unplanned: direct mapper test for failure+bytes). Adds ToolOutputWithPng; server.ts splits png off inside runTool; mapper appends image block only when ok && png. npm run check passed; no @modelcontextprotocol under application/domain. | VERIFY: gates green, graded 9/8/10/8/10 by general-purpose grader, no demotions, no failures. Grading payload: notes + 5 files, 166 diff lines (planned 4 files + unplanned tool-result-mapper.test.ts). Grader noted (not failing): no test for a Tool returning a field named png/data, no plain-vs-png text equality test.",
+      "unplannedFiles": [
+        "src/interface/mcp/tool-result-mapper.test.ts"
+      ],
+      "completedAt": "2026-10-04T06:25:41Z",
+      "gateRun": "npm run check (typecheck+lint+vitest): pass; npm run build: pass; grep ToolOutputWithPng in domain/application/infrastructure: none; base64 only in tool-result-mapper.ts + server.test.ts; package.json diff: empty; server.test.ts removed lines: only widened import",
+      "gradeResult": {
+        "phaseId": "mcp-result-image-block-channel",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "image-block-bytes-round-trip-exactly",
+            "score": 9,
+            "pass": true,
+            "evidence": "two blocks text then image, round-trip incl. sub-array offset and bytes giving slash; no exact-keys assertion, decode cannot catch base64url"
+          },
+          {
+            "dimensionId": "json-text-block-carries-no-image-data",
+            "score": 8,
+            "pass": true,
+            "evidence": "toEqual {ok:true,value:1}; raw text lacks png and base64; no char-for-char comparison with plain Tool"
+          },
+          {
+            "dimensionId": "image-only-on-success",
+            "score": 10,
+            "pass": true,
+            "evidence": "mapper guard ok&&png; direct toMcpContent test with failure+bytes asserts one text block, proving guard in mapper itself"
+          },
+          {
+            "dimensionId": "other-thirteen-tools-untouched",
+            "score": 8,
+            "pass": true,
+            "evidence": "instanceof detection, run type unchanged, plain-object test; no test for Tool returning field named png/data"
+          },
+          {
+            "dimensionId": "image-concern-contained-in-mcp-interface",
+            "score": 10,
+            "pass": true,
+            "evidence": "two readonly fields, no behaviour, no mimeType/base64 field, so cannot become a general attachment mechanism; base64 only in mapper"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "screen-screenshot-inline-image",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-04T06:29:44.941Z",
+      "baseRef": "a76e80d9422eb1228198c88d4bcfab2dfb29cbef",
+      "baseDirty": true,
+      "notes": "Pre-dirty: blockers/decisions/discoveries/state.md, src/application/take-screenshot(.test).ts, src/interface/mcp/{screen-tools,tool-definition,tool-result-mapper,server}.ts, server.test.ts, tool-definitions.test.ts, tool-result-mapper.test.ts, horizon-15 roadmap+ledger files, docs/smoke/horizon-15-client-image-probe.md. | Files: src/interface/mcp/screen-tools.ts, src/interface/mcp/tool-definitions.test.ts, src/interface/mcp/server.test.ts, GLOSSARY.md, docs/roadmaps/emulator-mcp/decisions.md. screen_screenshot now returns ToolOutputWithPng; description says inline/image/png and sensitive content; 2 new server tests (two blocks, failure one block); glossary + horizon-15 amendment decision written. npm run check green; no diff in main.ts/infrastructure/domain/package.json; no @modelcontextprotocol under application/domain.",
+      "unplannedFiles": []
+    },
+    {
+      "phaseId": "horizon-15-emulator-smoke-record",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

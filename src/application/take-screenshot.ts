@@ -10,10 +10,10 @@ export class TakeScreenshot {
     private readonly store: ScreenshotStore,
   ) {}
 
-  async execute(input: { readonly device: string }): Promise<{ screenshot: { path: string; sizeBytes: number } }> {
+  async execute(input: { readonly device: string }): Promise<{ screenshot: { path: string; sizeBytes: number }; png: Uint8Array }> {
     const device = await lookUpBootedDevice(this.catalogs, input.device);
     const png = await this.capturer.capture(device);
     const { path, sizeBytes } = await this.store.save(device, png);
-    return { screenshot: { path, sizeBytes } };
+    return { screenshot: { path, sizeBytes }, png };
   }
 }

@@ -4,6 +4,13 @@ export interface ToolRunContext {
   readonly signal: AbortSignal | undefined;
 }
 
+export class ToolOutputWithPng {
+  constructor(
+    readonly data: object,
+    readonly png: Uint8Array,
+  ) {}
+}
+
 export interface ToolDefinition {
   readonly name: string;
   readonly description: string;

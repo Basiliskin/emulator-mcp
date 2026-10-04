@@ -33,7 +33,7 @@ One operation this server offers to an agent, such as listing Devices or reporti
 _Avoid_: Command, endpoint, action
 
 **Tool Result**:
-The answer a Tool gives an agent: either the data asked for, or an error with a code, a message and an optional hint.
+The answer a Tool gives an agent: either the data asked for, or an error with a code, a message and an optional hint. It is the first text content block of the call result and never contains image data.
 _Avoid_: Envelope (as the term), response
 
 **Emulator Process**:
@@ -81,8 +81,8 @@ Sending one Typed Text to a Booted Device.
 _Avoid_: send text, text input
 
 **Screenshot**:
-A PNG image of what a Booted Device's screen shows at one moment, saved as a file the agent is given the path of.
-_Avoid_: screen grab, snapshot, image
+A PNG image of what a Booted Device's screen shows at one moment, saved as a file and also returned to the agent as an Inline Image.
+_Avoid_: screen grab, snapshot
 
 **Screenshot file name**:
 The server-chosen single-segment name `<device address>-<YYYYMMDD>-<HHMMSS>.png` in UTC, with unsafe characters in the address replaced by `_`.
@@ -97,8 +97,12 @@ The port that saves a Screenshot's bytes as a new file in the Artifacts Director
 _Avoid_: screenshot saver, image writer
 
 **Take Screenshot**:
-Capturing one Screenshot from a Booted Device and storing it in the Artifacts Directory.
+Capturing one Screenshot from a Booted Device, storing it in the Artifacts Directory and handing back its path, size and bytes.
 _Avoid_: capture screen, grab screen
+
+**Inline Image**:
+The MCP image content block (image/png, base64) that carries the full-size Screenshot in the same tool call result as the Tool Result, so the agent sees the screen without reading a file.
+_Avoid_: attachment, thumbnail
 
 **Runtime Permission**:
 An Android permission an app declares in its manifest and that the device allows to be granted or revoked while the app is installed.

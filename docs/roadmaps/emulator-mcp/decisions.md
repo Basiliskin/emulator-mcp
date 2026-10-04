@@ -168,3 +168,7 @@
 - 2026-10-03 | horizon 14 | Both folders are created with mode 0o700 — because Screenshots can show sensitive screen content
 - 2026-10-03 | horizon 14 | Each folder must be a real directory, owned by the current user, no group/other access, else COMMAND_FAILED and nothing written; permissions are never repaired — because the temp folder is shared
 - 2026-10-03 | horizon 14 | screen_screenshot lives in src/interface/mcp/screen-tools.ts, spread last in main.ts; the Artifacts Directory literal (tmpdir()/emulator-mcp) is built in main.ts — because main.ts is the one place that wires
+- 2026-10-03 | horizon 15 | Horizon 15 makes screen_screenshot return the full-size PNG inline and nothing else; downscaling (max_width) is horizon 16 — because the user chose inline-only and the project has no image library
+- 2026-10-03 | horizon 15 | The Inline Image is a separate second content block after the unchanged JSON text block; the JSON never carries image data and failures carry no image — because the horizon-13 result shape stays binding
+- 2026-10-03 | horizon 15 | Horizon 15 opens with a real-size image probe against Claude Code before any source edit; rejected/truncated/downscaled stops with REPLAN_REQUIRED, not observable stops to ask the — see horizon-15 roadmap.md
+- 2026-10-04 | horizon 15 | Amends the horizon-13 screen_screenshot decision: input still { device } only, JSON unchanged, plus a second image/png block on success only, full size, no size limit; tool-definition, tool-result-mapper, server.ts edited for it
