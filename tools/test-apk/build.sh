@@ -9,7 +9,8 @@ case "$variant" in
   --with-text-field) package="com.example.testapp.textfield"; out_name="test-app-text-field.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-text-field" ;;
   --with-tap-target) package="com.example.testapp.taptarget"; out_name="test-app-tap-target.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-tap-target" ;;
   --with-url-view) package="com.example.testapp.urlview"; out_name="test-app-url-view.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-url-view"; add_url_view=1 ;;
-  *) echo "usage: build.sh [--no-launcher|--with-permission|--with-text-field|--with-tap-target|--with-url-view]" >&2; exit 2 ;;
+  --with-delayed-change) package="com.example.testapp.delayedchange"; out_name="test-app-delayed-change.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-delayed-change" ;;
+  *) echo "usage: build.sh [--no-launcher|--with-permission|--with-text-field|--with-tap-target|--with-url-view|--with-delayed-change]" >&2; exit 2 ;;
 esac
 java_src_dir="${java_src_dir:-src}"
 add_url_view="${add_url_view:-0}"

@@ -20,6 +20,7 @@ bash tools/test-apk/build.sh --with-permission  # build/test-app-permission.apk,
 bash tools/test-apk/build.sh --with-text-field  # build/test-app-text-field.apk, package com.example.testapp.textfield
 bash tools/test-apk/build.sh --with-tap-target  # build/test-app-tap-target.apk, package com.example.testapp.taptarget
 bash tools/test-apk/build.sh --with-url-view    # build/test-app-url-view.apk, package com.example.testapp.urlview
+bash tools/test-apk/build.sh --with-delayed-change  # build/test-app-delayed-change.apk, package com.example.testapp.delayedchange
 ```
 
 `--with-permission` has the launcher and declares one Runtime Permission, `android.permission.CAMERA`.
@@ -45,8 +46,13 @@ categories) and `singleTop` launch mode. Its activity (`src-url-view/`) draws `g
 with no data it shows `NO_URL_RECEIVED`. Read the text with the same `uiautomator dump` and `exec-out cat`
 commands (XML escapes `&` as `&amp;`).
 
+`--with-delayed-change` has the launcher and one `TextView` (`src-delayed-change/`) that shows `before change`
+and, 5000 ms after the activity is created, replaces it with `after change` on the main thread. The screen is
+static until then, so a wait that times out and a wait that detects the change can both be shown. Read the
+text with the same `uiautomator dump` and `exec-out cat` commands.
+
 The other variants differ only in the `MAIN`/`LAUNCHER` intent filter, the declared permission, the intent
-filters above and the package id; all six can be installed at once.
+filters above and the package id; all seven can be installed at once.
 
 The script exits non-zero with a message when a tool is missing and runs `apksigner verify` on the result. A throwaway keystore is created at `build/test.keystore`;
 `build/` is git-ignored, so nothing is committed.

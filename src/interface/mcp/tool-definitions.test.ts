@@ -15,6 +15,7 @@ import { textTools } from './text-tools.js';
 import { ToolOutputWithPng, type ToolDefinition } from './tool-definition.js';
 import { uiTools } from './ui-tools.js';
 import { urlTools } from './url-tools.js';
+import { waitTools } from './wait-tools.js';
 
 const device: DeviceDto = { id: 'Pixel_9', platform: 'android', name: 'Pixel_9', state: 'booted', type: 'emulator' };
 
@@ -46,6 +47,7 @@ function realDefinitions() {
     ),
   };
   const openUrl = { execute: vi.fn((input: { device: string; url: string }) => Promise.resolve({ url: input.url })) };
+  const waitForScreenChange = { execute: vi.fn(() => Promise.resolve({ changed: false, waited_ms: 10_000 })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -57,8 +59,9 @@ function realDefinitions() {
     ...dumpTools({ dumpUi }),
     ...elementTools({ tapElement }),
     ...urlTools({ openUrl }),
+    ...waitTools({ waitForScreenChange }),
   ];
-  return { definitions, bootDevice, getAppInfo, installApp, openUrl, pressKey, setPermission, tapElement, typeText };
+  return { definitions, bootDevice, getAppInfo, installApp, openUrl, pressKey, setPermission, tapElement, typeText, waitForScreenChange };
 }
 
 function byName(definitions: ToolDefinition[], name: string): ToolDefinition {
@@ -73,7 +76,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the nineteen Tools in the order agents see them', () => {
+  it('lists the twenty Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -94,6 +97,7 @@ describe('Tool definitions', () => {
       'ui_dump',
       'ui_tap_element',
       'open_url',
+      'screen_wait_for_change',
     ]);
   });
 
@@ -114,6 +118,7 @@ describe('Tool definitions', () => {
     expect(requiredArguments(byName(definitions, 'ui_dump'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_tap_element'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'open_url'))).toEqual(['device', 'url']);
+    expect(requiredArguments(byName(definitions, 'screen_wait_for_change'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_tap'))).toEqual(['device', 'x', 'y', 'image_width', 'image_height', 'screen_width', 'screen_height']);
     expect(requiredArguments(byName(definitions, 'ui_swipe'))).toEqual([
       'device', 'start_x', 'start_y', 'end_x', 'end_y', 'image_width', 'image_height', 'screen_width', 'screen_height',
@@ -139,6 +144,7 @@ describe('Tool definitions', () => {
     ['ui_dump', ['screenSize', 'elements', 'bounds', 'real screen pixels', 'ui_tap', 'image_width', 'UI_DUMP_FAILED', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT']],
     ['ui_tap_element', ['ui_dump', 'ui_tap for a tap by coordinates', 'ELEMENT_NOT_FOUND', 'ELEMENT_NOT_UNIQUE', 'nothing is tapped', 'neither scrolls nor waits', SELECTOR_RULE, 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['open_url', [URL_RULE, 'accepted the intent', 'not that a page loaded', 'URL_NOT_HANDLED', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'screen_screenshot']],
+    ['screen_wait_for_change', ['changed', 'false', 'not an error', 'overshoot', 'open_url', 'timeout_ms', 'poll_interval_ms', 'cancelled', 'Android only', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;

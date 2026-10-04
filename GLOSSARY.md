@@ -64,6 +64,14 @@ _Avoid_: apk path, package, binary
 A committed fixture holding the exact command line, stdout, stderr and exit code of a command run on the real emulator.
 _Avoid_: recording, sample, snapshot
 
+**Screen Signal**:
+The sha256 of a Device's UI Tree elements (bounds, text, type, id), compared between two reads to decide whether the screen changed.
+_Avoid_: screen hash, fingerprint, snapshot
+
+**Wait For Screen Change**:
+Reading a Baseline Screen Signal when the call starts, then polling until it differs or the timeout passes; a timeout is a normal result with changed false.
+_Avoid_: ui wait, screen watch
+
 **Key**:
 A validated hardware or navigation key an agent may press on a Device, one of eight fixed names.
 _Avoid_: key code, keyevent, button

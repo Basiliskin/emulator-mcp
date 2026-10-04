@@ -1,0 +1,66 @@
+scenario	wall_clock_s	command
+ui-launcher-control-1	2.209	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-control-1	0.668	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-control-2	2.129	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-control-2	0.678	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-control-3	2.108	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-control-3	0.693	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-1	2.299	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-1	1.509	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-2	2.296	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-2	1.266	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-3	2.125	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-3	0.691	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-4	2.163	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-4	0.743	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-5	2.134	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-5	0.670	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-6	2.138	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-6	0.661	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-7	2.133	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-7	0.657	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-8	2.140	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-8	0.671	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-9	2.142	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-9	0.662	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-10	2.140	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-10	0.663	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-11	2.137	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-11	0.663	adb -s emulator-5554 exec-out screencap -p
+ui-launcher-spaced-12	2.197	ui dump (rm + uiautomator dump + exec-out cat)
+png-launcher-spaced-12	0.736	adb -s emulator-5554 exec-out screencap -p
+ui-settings-control-1	2.060	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-control-1	0.174	adb -s emulator-5554 exec-out screencap -p
+ui-settings-control-2	2.016	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-control-2	0.176	adb -s emulator-5554 exec-out screencap -p
+ui-settings-control-3	2.017	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-control-3	0.214	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-1	2.059	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-1	0.274	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-2	2.059	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-2	0.242	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-3	2.129	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-3	0.163	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-4	2.112	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-4	0.163	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-5	2.068	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-5	0.172	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-6	2.076	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-6	0.164	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-7	2.040	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-7	0.170	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-8	2.050	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-8	0.164	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-9	2.094	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-9	0.175	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-10	2.034	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-10	0.164	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-11	2.037	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-11	0.162	adb -s emulator-5554 exec-out screencap -p
+ui-settings-spaced-12	2.048	ui dump (rm + uiautomator dump + exec-out cat)
+png-settings-spaced-12	0.168	adb -s emulator-5554 exec-out screencap -p
+ui-delayed-before	2.086	ui dump (rm + uiautomator dump + exec-out cat)
+png-delayed-before	0.168	adb -s emulator-5554 exec-out screencap -p
+ui-delayed-after	2.018	ui dump (rm + uiautomator dump + exec-out cat)
+png-delayed-after	0.146	adb -s emulator-5554 exec-out screencap -p
+Limits: warm emulator, launcher/settings idle plus Delayed-Change App. ui medians: see rows. Rule: slowest ui read 2.299 s x3 = 6.9 s; slowest pixel read 1.509 s. Default poll_interval_ms 2500 >= median ui read 2.112 s; max timeout_ms 25000 + slowest read 2.3 s = 27.3 s < 60 s client limit (a hung adb step is bounded by the 30 s Adb default per step).

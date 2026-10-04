@@ -21,6 +21,7 @@ import { TakeScreenshot } from '../application/take-screenshot.js';
 import { TerminateApp } from '../application/terminate-app.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
+import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
 import { AndroidAppInspector } from '../infrastructure/android/android-app-inspector.js';
@@ -55,6 +56,7 @@ import { createServer } from './mcp/server.js';
 import { textTools } from './mcp/text-tools.js';
 import { uiTools } from './mcp/ui-tools.js';
 import { urlTools } from './mcp/url-tools.js';
+import { waitTools } from './mcp/wait-tools.js';
 
 async function main(): Promise<void> {
   const registry = new EmulatorProcessRegistry();
@@ -123,6 +125,7 @@ async function main(): Promise<void> {
     ...dumpTools({ dumpUi: new DumpUi([catalog], uiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
+    ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, sleep, now) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

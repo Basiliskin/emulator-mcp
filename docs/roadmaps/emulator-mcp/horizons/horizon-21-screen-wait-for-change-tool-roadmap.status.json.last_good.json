@@ -1,0 +1,147 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-21-screen-wait-for-change-tool-roadmap.json",
+  "roadmapTask": "add screen_wait_for_change",
+  "createdAt": "2026-10-04T12:22:45Z",
+  "updatedAt": "2026-10-04T12:40:47Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "add-delayed-change-test-app",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T12:22:45Z",
+      "baseRef": "a711706001e56a8d0b4f0d72a8056f105b0496a4",
+      "baseDirty": true,
+      "unplannedFiles": [],
+      "notes": "Dirty at start: docs/agent-skills.md, docs/roadmaps/emulator-mcp/{decisions,discoveries,state}.md, horizon-21 roadmap files (untracked). Files: tools/test-apk/build.sh, README.md, src-delayed-change/MainActivity.java. Adds --with-delayed-change variant: TextView \"before change\" -> \"after change\" after 5000 ms via main-looper Handler; observed on emulator via uiautomator dump. .apk gitignored; test package uninstalled afterwards. compensation: none.",
+      "completedAt": "2026-10-04T12:23:26Z",
+      "gateRun": "npm run check: pass; build.sh --with-delayed-change exit 0, aapt2 badging package ok, usage lists flag, emulator uiautomator dump before/after verified",
+      "gradeResult": {
+        "phaseId": "add-delayed-change-test-app",
+        "dimensionScores": [
+          {
+            "dimensionId": "variant-builds-apk",
+            "score": 9,
+            "pass": true,
+            "evidence": "package, out_name, java_src_dir, usage and gitignore all verified"
+          },
+          {
+            "dimensionId": "screen-changes-by-itself",
+            "score": 9,
+            "pass": true,
+            "evidence": "named 5000 ms constant, main-looper postDelayed on TextView"
+          },
+          {
+            "dimensionId": "readme-documents-variant",
+            "score": 9,
+            "pass": true,
+            "evidence": "labels and delay match Java constants"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "measure-idle-screen-signal-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T12:35:11.600Z",
+      "baseRef": "a711706001e56a8d0b4f0d72a8056f105b0496a4",
+      "baseDirty": true,
+      "unplannedFiles": [
+        "tools/test-apk/src-delayed-change/MainActivity.java (reverted to phase-1 state, no net change)"
+      ],
+      "notes": "Dirty at start: docs/agent-skills.md, decisions/discoveries/state.md, tools/test-apk/*, horizon-21 files. Files: __fixtures__/screen-signal-idle-probe.json + .timing.txt, docs/smoke/horizon-21-screen-signal-idle-probe.md, decisions.md (5 horizon-21 lines). Probe: tree digest stable (1 unique/15 reads/screen), pixels flip (5-6), tree detects Delayed-Change delay; pixels equal across delay because the app text is blank in screencap (limit recorded). Chosen signal = ui tree.",
+      "completedAt": "2026-10-04T12:36:08.567Z",
+      "gateRun": "npm run check: pass; fixture jq/parse, plannedBeforeRun before first read, timing rows checked",
+      "gradeResult": {
+        "phaseId": "measure-idle-screen-signal-probe",
+        "dimensionScores": [
+          {
+            "dimensionId": "fixture-valid-and-complete",
+            "score": 8,
+            "pass": true,
+            "evidence": "all signals, both screens, 15 reads each, minute boundaries spanned; top-level keys match earlier probe only loosely"
+          },
+          {
+            "dimensionId": "chosen-signal-is-sensitive",
+            "score": 9,
+            "pass": true,
+            "evidence": "tree digest differs across delay, 1 unique idle digest per screen; pixels rejected"
+          },
+          {
+            "dimensionId": "timing-file-supports-defaults",
+            "score": 9,
+            "pass": true,
+            "evidence": "defaults consistent with TSV; 25 s + 2.3 s < 60 s; poll 2.5 s >= median ui read"
+          },
+          {
+            "dimensionId": "method-repeatable-and-repo-clean",
+            "score": 8,
+            "pass": true,
+            "evidence": "commands and digest bytes named; no scratch script in repo"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-wait-for-screen-change-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T12:37:06Z",
+      "baseRef": "a711706001e56a8d0b4f0d72a8056f105b0496a4",
+      "baseDirty": true,
+      "notes": "Dirty at start: docs/agent-skills.md, decisions/discoveries/state.md, tools/test-apk/*, horizon-21 roadmap+ledger, probe fixtures, docs/smoke probe note, src-delayed-change. Files: src/domain/screen/screen-signal.ts(+test), src/application/wait-for-screen-change.ts(+test), GLOSSARY.md, decisions.md (+3 horizon-21 lines). Adds sha256 Screen Signal of ui tree, parseWaitLimits (timeout 500-25000, default 10000; poll 500..timeout, default 2500), polling use case with injected sleep/now, UI_DUMP_FAILED retried during polling. Design choice: timeout_ms min 500 (recorded). Graded by subagent: all pass (9,9,9,8). No compensation.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T12:39:13Z",
+      "gateRun": "npm run check (tsc strict, eslint, vitest): pass; mutation check on screenChanged fails domain tests as expected",
+      "gradeResult": {
+        "phaseId": "add-wait-for-screen-change-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "follows-probe-signal",
+            "score": 9,
+            "pass": true,
+            "evidence": "signal, constants match decisions; digest in one module"
+          },
+          {
+            "dimensionId": "loop-semantics-correct",
+            "score": 9,
+            "pass": true,
+            "evidence": "fake clock tests cover timeout, change, deadline, abort, sequential reads"
+          },
+          {
+            "dimensionId": "errors-and-validation",
+            "score": 9,
+            "pass": true,
+            "evidence": "device errors by identity, INVALID_ARGUMENT with rule constants, boundaries"
+          },
+          {
+            "dimensionId": "layers-pure-and-tests-strict",
+            "score": 8,
+            "pass": true,
+            "evidence": "pure domain, only domain imports plus device-lookup helper, value assertions"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "register-screen-wait-for-change-tool",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-04T12:40:08Z",
+      "baseRef": "a711706001e56a8d0b4f0d72a8056f105b0496a4",
+      "baseDirty": true,
+      "notes": "Files: src/interface/mcp/wait-tools.ts(+test), main.ts, tool-definitions.test.ts. Registers screen_wait_for_change (device; optional timeout_ms, poll_interval_ms) mapping to use-case timeoutMs/pollIntervalMs and forwarding context.signal; wired after open_url tools. Tests assert camelCase use-case input (use case from phase 3 is camelCase). No compensation.",
+      "unplannedFiles": [],
+      "gateRun": "npm run check: pass (1168 tests)"
+    },
+    {
+      "phaseId": "smoke-screen-wait-for-change-on-emulator",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

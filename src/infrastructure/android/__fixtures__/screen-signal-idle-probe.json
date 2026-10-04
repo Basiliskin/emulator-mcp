@@ -1,0 +1,967 @@
+{
+  "recordedOn": "2026-10-04, emulator-5554, AVD Medium_Phone_API_36.1, API 36",
+  "plannedBeforeRun": {
+    "writtenBeforeAnyRowAt": "2026-10-04T12:29:52.245Z",
+    "predictions": [
+      "ui-tree digest is identical across all idle reads on launcher and settings, including across a minute boundary (dump showed no systemui nodes in earlier Captures)",
+      "whole-PNG digest flips at least once across a minute boundary because the status-bar clock is in screencap",
+      "pixel digest may also flip on launcher from animation/cursor-free reasons only if a widget clock exists; settings pixels otherwise stable within a minute",
+      "Delayed-Change App: ui-tree digest and pixel digest both differ before vs after the 5 s delay",
+      "one ui-tree read about 2.1 s, one pixel read about 0.7 s, both about 2.8 s"
+    ]
+  },
+  "method": {
+    "uiTreeDigest": "sha256 of JSON.stringify([{bounds,text,type,id}...]) parsed with saxes exactly like ui-tree-xml-parser (UiElement fields)",
+    "rawXmlDigest": "sha256 of the raw uiautomator XML text",
+    "pixelDigest": "sha256 of the raw bytes of `adb exec-out screencap -p`",
+    "bothDigest": "sha256 of treeSha + pngSha",
+    "readsPerScreen": "15 (3 back-to-back control rounds, then 12 spaced rounds, 6 s sleep between rounds)",
+    "uiCommands": [
+      "adb -s emulator-5554 shell rm -f /sdcard/emulator-mcp-ui-dump.xml",
+      "adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml",
+      "adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml"
+    ],
+    "pixelCommand": "adb -s emulator-5554 exec-out screencap -p"
+  },
+  "screens": {
+    "launcher": {
+      "control": [
+        {
+          "at": "2026-10-04T12:29:56.344Z",
+          "wallClockHHMM": "15:29",
+          "ui": {
+            "ms": 2209,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 668,
+            "pngSha": "c722256039eb5d85ca100db94487561de2cbbdc5795adbaa41a52e51bff7a229",
+            "bytes": 1393417
+          },
+          "bothSha": "275a77ab0e57b85f84f08e04ed83a82de812ced55b8bedd0f690d676d6047744"
+        },
+        {
+          "at": "2026-10-04T12:29:59.226Z",
+          "wallClockHHMM": "15:29",
+          "ui": {
+            "ms": 2129,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 678,
+            "pngSha": "f4097a64ee68f82a441403e40824c5b9b9bcd669735a298a9ee25d73052728fa",
+            "bytes": 1393015
+          },
+          "bothSha": "5629fafab16836a5c5a4c7aa73b3f721f55fd2c2cc5eae45b371877d044973a2"
+        },
+        {
+          "at": "2026-10-04T12:30:02.034Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2108,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 693,
+            "pngSha": "f4097a64ee68f82a441403e40824c5b9b9bcd669735a298a9ee25d73052728fa",
+            "bytes": 1393015
+          },
+          "bothSha": "5629fafab16836a5c5a4c7aa73b3f721f55fd2c2cc5eae45b371877d044973a2"
+        }
+      ],
+      "spaced": [
+        {
+          "at": "2026-10-04T12:30:04.837Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2299,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 1509,
+            "pngSha": "f4097a64ee68f82a441403e40824c5b9b9bcd669735a298a9ee25d73052728fa",
+            "bytes": 1393015
+          },
+          "bothSha": "5629fafab16836a5c5a4c7aa73b3f721f55fd2c2cc5eae45b371877d044973a2"
+        },
+        {
+          "at": "2026-10-04T12:30:14.647Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2296,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 1266,
+            "pngSha": "f4097a64ee68f82a441403e40824c5b9b9bcd669735a298a9ee25d73052728fa",
+            "bytes": 1393015
+          },
+          "bothSha": "5629fafab16836a5c5a4c7aa73b3f721f55fd2c2cc5eae45b371877d044973a2"
+        },
+        {
+          "at": "2026-10-04T12:30:24.215Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2125,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 691,
+            "pngSha": "f4097a64ee68f82a441403e40824c5b9b9bcd669735a298a9ee25d73052728fa",
+            "bytes": 1393015
+          },
+          "bothSha": "5629fafab16836a5c5a4c7aa73b3f721f55fd2c2cc5eae45b371877d044973a2"
+        },
+        {
+          "at": "2026-10-04T12:30:33.034Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2163,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 743,
+            "pngSha": "3586ac2d080a1c13dddaa8eed8c2e6c3cd88749f0b3ef7e86d243d1a5fd9a6c0",
+            "bytes": 1393091
+          },
+          "bothSha": "21579ee3d329f97dc8e897ee707a8786782e8dc0af9e5bcc5ffd3ef66d15a447"
+        },
+        {
+          "at": "2026-10-04T12:30:41.946Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2134,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 670,
+            "pngSha": "3586ac2d080a1c13dddaa8eed8c2e6c3cd88749f0b3ef7e86d243d1a5fd9a6c0",
+            "bytes": 1393091
+          },
+          "bothSha": "21579ee3d329f97dc8e897ee707a8786782e8dc0af9e5bcc5ffd3ef66d15a447"
+        },
+        {
+          "at": "2026-10-04T12:30:50.755Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2138,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 661,
+            "pngSha": "3586ac2d080a1c13dddaa8eed8c2e6c3cd88749f0b3ef7e86d243d1a5fd9a6c0",
+            "bytes": 1393091
+          },
+          "bothSha": "21579ee3d329f97dc8e897ee707a8786782e8dc0af9e5bcc5ffd3ef66d15a447"
+        },
+        {
+          "at": "2026-10-04T12:30:59.556Z",
+          "wallClockHHMM": "15:30",
+          "ui": {
+            "ms": 2133,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 657,
+            "pngSha": "943356a0c87785d4425e1c66b0c9a3a9885bf0a1c852a4c4d88a598d6afa93e6",
+            "bytes": 1392556
+          },
+          "bothSha": "359561eb6626bb23bfc0dce1f6240125b4bfcead953bdae0d27927cde2e0ff5f"
+        },
+        {
+          "at": "2026-10-04T12:31:08.349Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2140,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 671,
+            "pngSha": "943356a0c87785d4425e1c66b0c9a3a9885bf0a1c852a4c4d88a598d6afa93e6",
+            "bytes": 1392556
+          },
+          "bothSha": "359561eb6626bb23bfc0dce1f6240125b4bfcead953bdae0d27927cde2e0ff5f"
+        },
+        {
+          "at": "2026-10-04T12:31:17.166Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2142,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 662,
+            "pngSha": "943356a0c87785d4425e1c66b0c9a3a9885bf0a1c852a4c4d88a598d6afa93e6",
+            "bytes": 1392556
+          },
+          "bothSha": "359561eb6626bb23bfc0dce1f6240125b4bfcead953bdae0d27927cde2e0ff5f"
+        },
+        {
+          "at": "2026-10-04T12:31:25.977Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2140,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 663,
+            "pngSha": "59fa8a8ce3c3244b656ac5b6579a700912f414a95d433d5b53fc2977f54bbb49",
+            "bytes": 1392567
+          },
+          "bothSha": "e259f7a6b9f9ec9de47fb3a68404c7e4a69c0bc282e1268239dbd41e10312cb8"
+        },
+        {
+          "at": "2026-10-04T12:31:34.784Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2137,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 663,
+            "pngSha": "59fa8a8ce3c3244b656ac5b6579a700912f414a95d433d5b53fc2977f54bbb49",
+            "bytes": 1392567
+          },
+          "bothSha": "e259f7a6b9f9ec9de47fb3a68404c7e4a69c0bc282e1268239dbd41e10312cb8"
+        },
+        {
+          "at": "2026-10-04T12:31:43.589Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2197,
+            "rawXmlSha": "31c40e724b0c5dd93933621be3f63b055775f1b056db98736f4cfe62a8053caf",
+            "treeSha": "7dc2f08a5683f93dad9efa01fcd8d607180a330abce95c7aba745a1efb6f4ce9",
+            "nodes": 35,
+            "packages": {
+              "com.google.android.apps.nexuslauncher": 35
+            },
+            "texts": [
+              "Sun, Oct 4",
+              "Play Store",
+              "Gmail",
+              "Photos",
+              "YouTube",
+              "Phone"
+            ]
+          },
+          "pixels": {
+            "ms": 736,
+            "pngSha": "59fa8a8ce3c3244b656ac5b6579a700912f414a95d433d5b53fc2977f54bbb49",
+            "bytes": 1392567
+          },
+          "bothSha": "e259f7a6b9f9ec9de47fb3a68404c7e4a69c0bc282e1268239dbd41e10312cb8"
+        }
+      ],
+      "summary": {
+        "reads": 15,
+        "firstClock": "15:29",
+        "lastClock": "15:31",
+        "uniqueTreeDigests": 1,
+        "uniqueRawXmlDigests": 1,
+        "uniquePixelDigests": 5,
+        "uniqueBothDigests": 5,
+        "controlUniquePixel": 2,
+        "controlUniqueTree": 1,
+        "packagesSeen": [
+          "com.google.android.apps.nexuslauncher"
+        ],
+        "systemuiNodes": 0
+      }
+    },
+    "settings": {
+      "control": [
+        {
+          "at": "2026-10-04T12:31:56.600Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2060,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 174,
+            "pngSha": "37dd6519d3440f482d60c939c5adc2e6a27d9e3ffd203b16ff2050a23e770120",
+            "bytes": 214289
+          },
+          "bothSha": "baaf9e40d4f51f964a609fa7fb7a52993224a8c4444bd356f23b8b7896a00970"
+        },
+        {
+          "at": "2026-10-04T12:31:58.836Z",
+          "wallClockHHMM": "15:31",
+          "ui": {
+            "ms": 2016,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 176,
+            "pngSha": "695d029f6237fb97511860c9d52b87961c30b318a9418629018e568098be828f",
+            "bytes": 214815
+          },
+          "bothSha": "3089994065463c93873cbd5ddb18b2643d63a6d2c58d019ec0ca4eaba63fc0ca"
+        },
+        {
+          "at": "2026-10-04T12:32:01.028Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2017,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 214,
+            "pngSha": "695d029f6237fb97511860c9d52b87961c30b318a9418629018e568098be828f",
+            "bytes": 214815
+          },
+          "bothSha": "3089994065463c93873cbd5ddb18b2643d63a6d2c58d019ec0ca4eaba63fc0ca"
+        }
+      ],
+      "spaced": [
+        {
+          "at": "2026-10-04T12:32:03.259Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2059,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 274,
+            "pngSha": "695d029f6237fb97511860c9d52b87961c30b318a9418629018e568098be828f",
+            "bytes": 214815
+          },
+          "bothSha": "3089994065463c93873cbd5ddb18b2643d63a6d2c58d019ec0ca4eaba63fc0ca"
+        },
+        {
+          "at": "2026-10-04T12:32:11.593Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2059,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 242,
+            "pngSha": "a90809e0f8971c64fb823711497d0ddd5ea5be979e11cc50d76de37a2a54015f",
+            "bytes": 214807
+          },
+          "bothSha": "c6e6b191da6b38f1177aff0010d85d4c5389264739d9225755a33531d74a08df"
+        },
+        {
+          "at": "2026-10-04T12:32:19.902Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2129,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 163,
+            "pngSha": "a90809e0f8971c64fb823711497d0ddd5ea5be979e11cc50d76de37a2a54015f",
+            "bytes": 214807
+          },
+          "bothSha": "c6e6b191da6b38f1177aff0010d85d4c5389264739d9225755a33531d74a08df"
+        },
+        {
+          "at": "2026-10-04T12:32:28.199Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2112,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 163,
+            "pngSha": "a90809e0f8971c64fb823711497d0ddd5ea5be979e11cc50d76de37a2a54015f",
+            "bytes": 214807
+          },
+          "bothSha": "c6e6b191da6b38f1177aff0010d85d4c5389264739d9225755a33531d74a08df"
+        },
+        {
+          "at": "2026-10-04T12:32:36.479Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2068,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 172,
+            "pngSha": "a90809e0f8971c64fb823711497d0ddd5ea5be979e11cc50d76de37a2a54015f",
+            "bytes": 214807
+          },
+          "bothSha": "c6e6b191da6b38f1177aff0010d85d4c5389264739d9225755a33531d74a08df"
+        },
+        {
+          "at": "2026-10-04T12:32:44.725Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2076,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 164,
+            "pngSha": "5f99ee641b1f1b4f6f34897a35d11f7101c7226071f8b79c5c13681baa945549",
+            "bytes": 214808
+          },
+          "bothSha": "f0a808d2027cd3465d6d0eccd77e0929894a91e2962fee407795aa80082cc77c"
+        },
+        {
+          "at": "2026-10-04T12:32:52.967Z",
+          "wallClockHHMM": "15:32",
+          "ui": {
+            "ms": 2040,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 170,
+            "pngSha": "5f99ee641b1f1b4f6f34897a35d11f7101c7226071f8b79c5c13681baa945549",
+            "bytes": 214808
+          },
+          "bothSha": "f0a808d2027cd3465d6d0eccd77e0929894a91e2962fee407795aa80082cc77c"
+        },
+        {
+          "at": "2026-10-04T12:33:01.179Z",
+          "wallClockHHMM": "15:33",
+          "ui": {
+            "ms": 2050,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 164,
+            "pngSha": "bacb0304b80e01cae6cf6756148155bded3c95abdf85052699e15cb66042ab98",
+            "bytes": 214218
+          },
+          "bothSha": "a484a18ac4d8e1c556763ff56bd96c67376e228839f0f7321e112c4c7d67be00"
+        },
+        {
+          "at": "2026-10-04T12:33:09.395Z",
+          "wallClockHHMM": "15:33",
+          "ui": {
+            "ms": 2094,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 175,
+            "pngSha": "bacb0304b80e01cae6cf6756148155bded3c95abdf85052699e15cb66042ab98",
+            "bytes": 214218
+          },
+          "bothSha": "a484a18ac4d8e1c556763ff56bd96c67376e228839f0f7321e112c4c7d67be00"
+        },
+        {
+          "at": "2026-10-04T12:33:17.670Z",
+          "wallClockHHMM": "15:33",
+          "ui": {
+            "ms": 2034,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 164,
+            "pngSha": "bacb0304b80e01cae6cf6756148155bded3c95abdf85052699e15cb66042ab98",
+            "bytes": 214218
+          },
+          "bothSha": "a484a18ac4d8e1c556763ff56bd96c67376e228839f0f7321e112c4c7d67be00"
+        },
+        {
+          "at": "2026-10-04T12:33:25.870Z",
+          "wallClockHHMM": "15:33",
+          "ui": {
+            "ms": 2037,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 162,
+            "pngSha": "bacb0304b80e01cae6cf6756148155bded3c95abdf85052699e15cb66042ab98",
+            "bytes": 214218
+          },
+          "bothSha": "a484a18ac4d8e1c556763ff56bd96c67376e228839f0f7321e112c4c7d67be00"
+        },
+        {
+          "at": "2026-10-04T12:33:34.073Z",
+          "wallClockHHMM": "15:33",
+          "ui": {
+            "ms": 2048,
+            "rawXmlSha": "66245234fdc88f85e8c0125677471442785694c5720d251ed915b925f7fe5950",
+            "treeSha": "02e4c422155ca3af8a87425ba5af4c08276753be10ad5a830592bfd2ad727eb5",
+            "nodes": 78,
+            "packages": {
+              "com.android.settings": 78
+            },
+            "texts": [
+              "Search Settings",
+              "Google",
+              "Services & preferences",
+              "Network & internet",
+              "Mobile, Wi‑Fi, hotspot",
+              "Connected devices"
+            ]
+          },
+          "pixels": {
+            "ms": 168,
+            "pngSha": "fca1dece5643f474d568837737b24bc7074d8862856832d20303344059503e8b",
+            "bytes": 214230
+          },
+          "bothSha": "e508be2449453eba19ad2a7cb7ad877bda918d15ce1bcae49e30d39a117a1272"
+        }
+      ],
+      "summary": {
+        "reads": 15,
+        "firstClock": "15:31",
+        "lastClock": "15:33",
+        "uniqueTreeDigests": 1,
+        "uniqueRawXmlDigests": 1,
+        "uniquePixelDigests": 6,
+        "uniqueBothDigests": 6,
+        "controlUniquePixel": 2,
+        "controlUniqueTree": 1,
+        "packagesSeen": [
+          "com.android.settings"
+        ],
+        "systemuiNodes": 0
+      }
+    }
+  },
+  "delayedChange": {
+    "app": "com.example.testapp.delayedchange (5000 ms delay)",
+    "beforeMsAfterLaunch": 2999,
+    "afterMsAfterLaunch": 8664,
+    "before": {
+      "at": "2026-10-04T12:33:44.694Z",
+      "wallClockHHMM": "15:33",
+      "ui": {
+        "ms": 2086,
+        "rawXmlSha": "3cb8b70aae2854aefccf651d199612eeedf8907d84992e1338ae40bc29926259",
+        "treeSha": "0ce7a950b56f9ece40fb045f5f78963dac14273dcaa0c15716f184a44f2c036a",
+        "nodes": 7,
+        "packages": {
+          "com.example.testapp.delayedchange": 7
+        },
+        "texts": [
+          "before change",
+          "Test App"
+        ]
+      },
+      "pixels": {
+        "ms": 168,
+        "pngSha": "6f2e2b7dbe089f4f1b43f0fa786fce844706570e43810b79e1c4f43f740ec3ff",
+        "bytes": 29175
+      },
+      "bothSha": "80fac37ef0083be4f44715596c3d8110f82973a7eeb5cffe6da1d641252a806e"
+    },
+    "after": {
+      "at": "2026-10-04T12:33:50.449Z",
+      "wallClockHHMM": "15:33",
+      "ui": {
+        "ms": 2018,
+        "rawXmlSha": "6286f5346106b7c203c70694529ca390467e440e03674e6126f35f60d31b9aae",
+        "treeSha": "3a942bb6e804a4cacf4974f0d2814f786ee9a873c1b100da06b42424cf6c48c0",
+        "nodes": 7,
+        "packages": {
+          "com.example.testapp.delayedchange": 7
+        },
+        "texts": [
+          "after change",
+          "Test App"
+        ]
+      },
+      "pixels": {
+        "ms": 146,
+        "pngSha": "6f2e2b7dbe089f4f1b43f0fa786fce844706570e43810b79e1c4f43f740ec3ff",
+        "bytes": 29175
+      },
+      "bothSha": "89d4437177080d6aa3604dec762849d526f5233e5f63ce948dd870b03f8ecf3f"
+    },
+    "treeDiffers": true,
+    "pixelsDiffer": false,
+    "bothDiffer": true,
+    "beforeTexts": [
+      "before change",
+      "Test App"
+    ],
+    "afterTexts": [
+      "after change",
+      "Test App"
+    ]
+  },
+  "verdict": {
+    "chosenSignal": "ui-tree digest (sha256 of [{bounds,text,type,id}])",
+    "rejected": {
+      "pixels": "flipped on idle: 5 unique digests on launcher, 6 on settings across 15 reads each, and 2 unique within the 3 back-to-back control reads; also showed no difference across the Delayed-Change App delay in this run (see limits)",
+      "both": "inherits the pixel flips"
+    },
+    "volatilePartExclusion": "none needed: 0 com.android.systemui nodes, 1 unique tree digest over 15 reads per screen spanning 15:29-15:33",
+    "uiElementChange": "not needed",
+    "limits": [
+      "The Delayed-Change App body text did not show in screencap in this run (blank body in both before and after captures), so pixelsDiffer=false is about that app, not proof pixels are blind in general; the pixel signal is rejected for idle flipping alone.",
+      "The APK installed for this run was built with an extra setTextColor(BLACK) that made no difference to the screencap; the source was reverted afterwards, the ui tree texts before/after are unaffected.",
+      "Warm emulator only; loaded emulator unmeasured."
+    ],
+    "defaults": {
+      "timeout_ms": {
+        "default": 10000,
+        "max": 25000
+      },
+      "poll_interval_ms": {
+        "default": 2500,
+        "min": 500
+      },
+      "readFailure": "UI_DUMP_FAILED on the Baseline read propagates; during polling it is retried until the deadline"
+    }
+  }
+}
