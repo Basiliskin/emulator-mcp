@@ -68,6 +68,18 @@ _Avoid_: recording, sample, snapshot
 The sha256 of a Device's UI Tree elements (bounds, text, type, id), compared between two reads to decide whether the screen changed.
 _Avoid_: screen hash, fingerprint, snapshot
 
+**Foreground App**:
+The package and activity of the window that has focus on a Device, read from the focused window in dumpsys; both are null together.
+_Avoid_: current app, top activity
+
+**No Usable Foreground Window**:
+A state (lock screen, notification shade, screen off, mid-transition) in which no app window has focus; screen_info still succeeds with a null package and activity.
+_Avoid_: no-focus error
+
+**Screen Info**:
+The result of screen_info for one Device: the Foreground App's package and activity plus the Screen Signal, returned as the field screen_signal.
+_Avoid_: fingerprint, screen state
+
 **Wait For Screen Change**:
 Reading a Baseline Screen Signal when the call starts, then polling until it differs or the timeout passes; a timeout is a normal result with changed false.
 _Avoid_: ui wait, screen watch

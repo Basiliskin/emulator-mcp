@@ -235,3 +235,5 @@
 - 2026-10-04 | horizon 21 | screen_wait_for_change takes its Baseline when the call starts and a timeout returns {changed:false, waited_ms} as a normal result; COMMAND_TIMEOUT stays one adb command overrunning — because a timeout is an expected outcome, not a fault
 - 2026-10-04 | horizon 21 | An aborted wait rejects with the AbortSignal's own reason via signal.throwIfAborted() and adds no ErrorCode — because cancellation is the MCP request's concern and the SDK does not answer a cancelled request
 - 2026-10-04 | horizon 21 | timeout_ms minimum is 500, equal to the minimum poll_interval_ms — because a shorter timeout could never hold one poll interval
+- 2026-10-04 | horizon 22 | Foreground App is the mCurrentFocus pkg/activity pair of dumpsys window; no pair (null, NotificationShade, no line) gives null/null ok:true — because mFocusedApp stays stale when locked
+- 2026-10-04 | horizon 22 | dumpsys mid-boot is DEVICE_NOT_BOOTED on stderr 'adb: device offline'/'error: closed' or exit 0 + empty stdout + "Can't find service" — because dumpsys exits 0 there and Adb.shell's exit-20 rule never fires

@@ -1,0 +1,14 @@
+scenario	wall_clock_s	command
+settings-scrolled-window-1	0.048	adb -s emulator-5554 shell dumpsys window
+settings-scrolled-activity-1	0.043	adb -s emulator-5554 shell dumpsys activity activities
+settings-scrolled-window-2	0.052	adb -s emulator-5554 shell dumpsys window
+settings-scrolled-activity-2	0.041	adb -s emulator-5554 shell dumpsys activity activities
+settings-scrolled-window-3	0.048	adb -s emulator-5554 shell dumpsys window
+settings-scrolled-activity-3	0.041	adb -s emulator-5554 shell dumpsys activity activities
+settings-scrolled-window-4	0.045	adb -s emulator-5554 shell dumpsys window
+settings-scrolled-activity-4	0.038	adb -s emulator-5554 shell dumpsys activity activities
+settings-scrolled-window-5	0.044	adb -s emulator-5554 shell dumpsys window
+settings-scrolled-activity-5	0.040	adb -s emulator-5554 shell dumpsys activity activities
+settings-scrolled-window-6	0.045	adb -s emulator-5554 shell dumpsys window
+settings-scrolled-activity-6	0.038	adb -s emulator-5554 shell dumpsys activity activities
+# screen: Settings homepage after a scroll swipe; dumpsys window printed 56814 bytes there, the largest output seen, so it counts as heavy. 6 repeats per command.

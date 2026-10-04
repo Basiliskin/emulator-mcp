@@ -1,0 +1,74 @@
+{
+  "recordedOn": "2026-10-04, emulator-5554, AVD Medium_Phone_API_36.1, API 36",
+  "plannedBeforeRun": {
+    "writtenBeforeAnyCaptureAt": "2026-10-04T13:05:30.000Z",
+    "note": "Before this timestamp only a grep of the idle launcher was looked at (mCurrentFocus/mFocusedApp/mFocusedWindow lines present; topResumedActivity under activity activities). No scenario Capture existed.",
+    "predictions": {
+      "normal-app": "dumpsys window has mCurrentFocus=Window{<hex> u0 com.example.testapp/com.example.testapp.MainActivity}",
+      "dialog": "notification shade expanded: mCurrentFocus is a NotificationShade window (com.android.systemui), not the app",
+      "lock-screen": "screen off + locked: mCurrentFocus=null or a keyguard/StatusBar window; mFocusedApp may still name the last app",
+      "no-focus": "mCurrentFocus=null is producible briefly (e.g. just after screen off); may not be reproducible on demand",
+      "mid-boot": "exit 20 with stderr \"cmd: Can't find service: window\", empty stdout, as for other services; or exit 1 adb: device offline",
+      "timing": "dumpsys window about 0.3-0.8 s; dumpsys window is large on a heavy screen"
+    }
+  },
+  "observed": {
+    "normal-app": {
+      "capture": "dumpsys-window.normal-app",
+      "line": "mCurrentFocus=Window{22be2db u0 com.example.testapp/com.example.testapp.MainActivity}",
+      "match": true,
+      "extra": "dumpsys-activity.normal-app agrees (topResumedActivity ... com.example.testapp/.MainActivity, short activity form)"
+    },
+    "settings-heavy": {
+      "capture": "dumpsys-window.settings",
+      "line": "mCurrentFocus=Window{c2f561f u0 com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}",
+      "match": true,
+      "extra": "56814 bytes of window output; timing in foreground-app-probe.timing.txt"
+    },
+    "dialog": {
+      "capture": "dumpsys-window.dialog",
+      "line": "mCurrentFocus=Window{2be6515 u0 NotificationShade}",
+      "match": "partial",
+      "extra": "Window name has no package/activity; NotificationShade, not com.android.systemui/... as predicted. mFocusedApp still names the test app, so mFocusedApp is NOT a usable foreground signal. No real alert dialog was captured: the expanded notification shade stands in as the focused-system-window case."
+    },
+    "lock-screen": {
+      "capture": "dumpsys-window.lock-screen",
+      "line": "mCurrentFocus=Window{2be6515 u0 NotificationShade}",
+      "match": "mismatch",
+      "extra": "Real secure lock (PIN set then cleared) shows the same NotificationShade window as the shade, not mCurrentFocus=null or a keyguard window. mFocusedApp and dumpsys activity ResumedActivity still name the last app. Without a credential, waking the screen shows the app (no keyguard), so the secure lock was needed."
+    },
+    "no-focus": {
+      "capture": "dumpsys-window.no-focus",
+      "line": "mCurrentFocus=null",
+      "match": true,
+      "extra": "screen off for 3 s; mFocusedApp still names the test app and dumpsys-activity.no-focus ResumedActivity still names it, so the activity-manager source would report a stale app. 0.3 s after screen off the app was still focused (not kept)."
+    },
+    "mid-boot": {
+      "captures": [
+        "dumpsys-window.mid-boot-closed",
+        "dumpsys-window.mid-boot-not-found",
+        "dumpsys-window.mid-boot-offline",
+        "dumpsys-window.mid-boot-no-service",
+        "dumpsys-window.mid-boot-partial",
+        "dumpsys-window.mid-boot (copy of offline)"
+      ],
+      "shapes": [
+        "exit 1, stderr 'error: closed', empty stdout (device connecting)",
+        "exit 1, stderr \"adb: device 'emulator-5554' not found\", empty stdout (Adb.shell already maps to DEVICE_NOT_BOOTED)",
+        "exit 1, stderr 'adb: device offline', empty stdout (Adb.shell does NOT map)",
+        "exit 0, stderr \"Can't find service: window\", empty stdout (dumpsys prints it itself, so the exit-20 rule of Adb.shell does not fire)",
+        "exit 0, stdout 12329 bytes partial dump with mCurrentFocus=null and mFocusedApp=null (window service up, boot not completed)"
+      ],
+      "match": "mismatch",
+      "extra": "Predicted exit 20 / 'cmd: Can't find service'; real dumpsys exits 0 with that text on stderr and nothing on stdout."
+    }
+  },
+  "decision": {
+    "source": "adb shell dumpsys window; the line matching ^\\s*mCurrentFocus=Window\\{\\S+ u\\d+ (\\S+)/(\\S+)\\}\\s*$ (first match). Group 1 is package, group 2 is the fully qualified activity. [dumpsys-window.normal-app, dumpsys-window.settings]",
+    "rejectedSources": "mFocusedApp and dumpsys activity (topResumedActivity/ResumedActivity) keep naming the last app with the screen off and on the lock screen [dumpsys-window.no-focus, dumpsys-window.lock-screen, dumpsys-activity.no-focus, dumpsys-activity.lock-screen]; they would hide the No Usable Foreground Window state.",
+    "nullRule": "package=null and activity=null together, ok:true, when there is no mCurrentFocus line, or its value is null, or its window name has no <package>/<activity> pair (NotificationShade). Covers no-focus [dumpsys-window.no-focus], lock screen and shade [dumpsys-window.lock-screen, dumpsys-window.dialog], the partial mid-boot dump [dumpsys-window.mid-boot-partial] and any unseen shape (unknown-shape-returns-null).",
+    "midBootClassification": "error, DEVICE_NOT_BOOTED, when the adb run fails with stderr 'adb: device offline' or 'error: closed' (exit 1), or exits 0 with empty stdout and stderr containing \"Can't find service\" [dumpsys-window.mid-boot-offline, -closed, -no-service]. 'adb: device ... not found' is already mapped by Adb.shell. A partial dump (stdout present) is parsed, giving nulls.",
+    "conflictWithPlan": "none: every real shape is consistent with ok:true and null package/activity together. Lock screen is NotificationShade, a no-pair name, so the rule is 'no package/activity pair', not 'no match'; that is the null rule above.",
+    "limits": "Single focused window only; split-screen, PiP and multi-display not probed. A real alert dialog was not captured (shade stands in). Lock-screen capture used a temporary PIN, cleared afterward."
+  }
+}

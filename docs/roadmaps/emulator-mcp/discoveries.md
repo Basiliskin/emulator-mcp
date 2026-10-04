@@ -329,3 +329,6 @@
 - 2026-10-04 | horizon 21 | Probe and smoke-doc conventions | Probe fixtures live in src/infrastructure/android/__fixtures__/ as `<tool>-<topic>-probe.json`, `*.timing.txt` TSV and raw Captures. The probe JSON — see horizon-21 roadmap.md
 - 2026-10-04 | horizon 21 | Idle volatility evidence | Committed Captures show no systemui nodes: success-settings.stdout.txt has 78 nodes, all package="com.android.settings", zero com.android.systemui hits. — see horizon-21 roadmap.md
 - 2026-10-04 | horizon 21 | Memory files and glossary | GLOSSARY.md (repo root) has Capture (~line 63) but no Screen Signal term. decisions.md and discoveries.md are modified but uncommitted (compaction); — see horizon-21 roadmap.md
+- 2026-10-04 | horizon 22 | dumpsys window | Secure lock focus is `Window{.. u0 NotificationShade}` (no pkg/activity), as for the shade; screen off is mCurrentFocus=null [dumpsys-window.lock-screen] → null rule is "no pair"
+- 2026-10-04 | horizon 22 | dumpsys mid-boot | Exits 0, stderr "Can't find service: window", empty stdout; later a partial dump [dumpsys-window.mid-boot-no-service] → adapter maps it to DEVICE_NOT_BOOTED itself
+- 2026-10-04 | horizon 22 | screen_info screen off | With the screen off `ui_dump` fails, so `screen_info` returns UI_DUMP_FAILED, not null/null; the null case is the notification shade [horizon-22 smoke]

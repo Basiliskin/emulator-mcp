@@ -1,0 +1,140 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-22-screen-info-tool-roadmap.json",
+  "roadmapTask": "Add the Android-only screen_info MCP Tool (foreground app package and activity from dumpsys, plus screen_signal), the 21st Tool.",
+  "createdAt": "2026-10-04T13:05:30.000Z",
+  "updatedAt": "2026-10-04T13:16:09.299443+00:00",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "probe-foreground-window-captures",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "37092fb063cc2659258ad580b5a6bd345654c3f4",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T13:05:30.000Z",
+      "notes": "already dirty at start: state.md, horizon-22 roadmap files. Changed: 47 fixture files under src/infrastructure/android/__fixtures__ (dumpsys-window.{normal-app,settings,dialog,lock-screen,no-focus,mid-boot,mid-boot-closed,mid-boot-not-found,mid-boot-offline,mid-boot-no-service,mid-boot-partial}, dumpsys-activity.{normal-app,dialog,lock-screen,no-focus}, foreground-app-probe.json/.timing.txt), decisions.md (+2), discoveries.md (+2). Probed on emulator: focus source is mCurrentFocus of dumpsys window; lock screen is NotificationShade; mid-boot dumpsys exits 0 with Can't find service. Graded by subagent; no 10s. Prediction timing mismatch (0.3-0.8 s predicted, ~0.045 s observed) not in probe JSON.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-04T13:09:31.574612+00:00",
+      "gradeResult": {
+        "phaseId": "probe-foreground-window-captures",
+        "dimensionScores": [
+          {
+            "dimensionId": "scenario-capture-coverage",
+            "score": 8,
+            "pass": true,
+            "evidence": "all five scenarios have triples; dialog is the notification shade, lock screen same NotificationShade shape (disclosed)"
+          },
+          {
+            "dimensionId": "predictions-before-observations",
+            "score": 8,
+            "pass": true,
+            "evidence": "plan timestamp precedes first Capture by ~9 s; per-scenario predicted/observed/match present"
+          },
+          {
+            "dimensionId": "decision-recorded-in-fixture",
+            "score": 9,
+            "pass": true,
+            "evidence": "source, regex, null rule, mid-boot classification, each cited to Captures"
+          },
+          {
+            "dimensionId": "timing-evidence",
+            "score": 7,
+            "pass": true,
+            "evidence": "12 samples, named heavy screen; timing prediction (0.3-0.8 s) vs observed ~0.04 s mismatch not recorded in probe JSON"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-screen-info-slice",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "37092fb063cc2659258ad580b5a6bd345654c3f4",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T13:10:56.600278Z",
+      "notes": "already dirty at start: memory files, horizon-22 roadmap files, probe fixtures | Changed: src/domain/screen/foreground-app-reader.ts, src/infrastructure/android/{dumpsys-focus-parser,android-foreground-app-reader}.ts(+tests), src/application/get-screen-info.ts(+test), GLOSSARY.md. Adds ForegroundApp port, parser of mCurrentFocus, adapter with local offline/no-service mapping, GetScreenInfo use case. No unplanned files.",
+      "gateRun": "npm run check: pass",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T13:12:34.891525+00:00",
+      "gradeResult": {
+        "phaseId": "add-screen-info-slice",
+        "dimensionScores": [
+          {
+            "dimensionId": "parser-null-never-guess",
+            "score": 8,
+            "pass": true,
+            "evidence": "graded by subagent; see report"
+          },
+          {
+            "dimensionId": "adapter-error-mapping",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent; see report"
+          },
+          {
+            "dimensionId": "use-case-contract",
+            "score": 8,
+            "pass": true,
+            "evidence": "graded by subagent; see report"
+          },
+          {
+            "dimensionId": "layer-boundaries",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent; see report"
+          },
+          {
+            "dimensionId": "glossary-terms",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent; see report"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "register-screen-info-tool-with-smoke",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "37092fb063cc2659258ad580b5a6bd345654c3f4",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T13:15:32.616925Z",
+      "notes": "Changed: src/interface/mcp/screen-info-tools.ts (new), src/interface/main.ts, src/interface/mcp/tool-definitions.test.ts, docs/smoke/horizon-22-screen-info-smoke.md (new), state/discoveries.md. Registers screen_info last; smoke run on emulator.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T13:16:09.299443+00:00",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "register-screen-info-tool-with-smoke",
+        "dimensionScores": [
+          {
+            "dimensionId": "tool-registration-contract",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "tool-count-test",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "interface-layer-and-gate",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "real-emulator-smoke",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

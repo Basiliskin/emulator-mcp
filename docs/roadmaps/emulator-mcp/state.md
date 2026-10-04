@@ -42,3 +42,5 @@
 - 2026-10-04 | horizon 20 | completed | 6 phases, open_url is the 19th Tool; read-back equal on emulator — see horizon-20 roadmap.md
 - 2026-10-04 | horizon 21 | planned | 5 phases (test app variant; idle-screen signal probe; wait use case; register screen_wait_for_change; smoke); full path; gate: 0 blockers, 1 major fixed, minor items accepted as debt
 - 2026-10-04 | horizon 21 | completed | 5 phases done; screen_wait_for_change registered and smoked on emulator (false 5025 ms, true 8209 ms, idle false 27039 ms)
+- 2026-10-04 | horizon 22 | planned | 3 phases (dumpsys foreground-window Captures; GetScreenInfo use case + parser; register screen_info + smoke); lite path; gate: 0 blockers, 1 major fixed, accepted debt: descriptive 'fingerprint' wording in risks
+- 2026-10-04 | horizon 22 | completed | 3 phases done; screen_info (21st Tool) registered and smoked on emulator (equal screen_signal on idle, differs across screens, shade gives null/null; screen off gives UI_DUMP_FAILED)

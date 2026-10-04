@@ -6,6 +6,7 @@ import { BootDevice } from '../application/boot-device.js';
 import { ClearAppData } from '../application/clear-app-data.js';
 import { DumpUi } from '../application/dump-ui.js';
 import { GetAppInfo } from '../application/get-app-info.js';
+import { GetScreenInfo } from '../application/get-screen-info.js';
 import { GetDeviceStatus } from '../application/get-device-status.js';
 import { InstallApp } from '../application/install-app.js';
 import { LaunchApp } from '../application/launch-app.js';
@@ -32,6 +33,7 @@ import { AndroidAppUninstaller } from '../infrastructure/android/android-app-uni
 import { AndroidDeviceCatalog } from '../infrastructure/android/android-device-catalog.js';
 import { AndroidEmulatorBooter } from '../infrastructure/android/android-emulator-booter.js';
 import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulator-stopper.js';
+import { AndroidForegroundAppReader } from '../infrastructure/android/android-foreground-app-reader.js';
 import { AndroidKeyPresser } from '../infrastructure/android/android-key-presser.js';
 import { AndroidPermissionSetter } from '../infrastructure/android/android-permission-setter.js';
 import { AndroidUiTreeReader } from '../infrastructure/android/android-ui-tree-reader.js';
@@ -51,6 +53,7 @@ import { dumpTools } from './mcp/dump-tools.js';
 import { elementTools } from './mcp/element-tools.js';
 import { gestureTools } from './mcp/gesture-tools.js';
 import { permissionTools } from './mcp/permission-tools.js';
+import { screenInfoTools } from './mcp/screen-info-tools.js';
 import { screenTools } from './mcp/screen-tools.js';
 import { createServer } from './mcp/server.js';
 import { textTools } from './mcp/text-tools.js';
@@ -102,6 +105,7 @@ async function main(): Promise<void> {
   const screenSwiper = new AndroidScreenSwiper(adb);
   const uiTreeReader = new AndroidUiTreeReader(adb);
   const urlOpener = new AndroidUrlOpener(adb);
+  const foregroundAppReader = new AndroidForegroundAppReader(adb);
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -126,6 +130,7 @@ async function main(): Promise<void> {
     ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, sleep, now) }),
+    ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');
