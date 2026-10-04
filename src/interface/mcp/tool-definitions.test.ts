@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { DeviceDto } from '../../application/device-dto.js';
 import { appTools } from './app-tools.js';
 import { deviceTools } from './device-tools.js';
+import { gestureTools } from './gesture-tools.js';
 import { permissionTools } from './permission-tools.js';
 import { screenTools } from './screen-tools.js';
 import { textTools } from './text-tools.js';
@@ -30,6 +31,8 @@ function realDefinitions() {
   };
   const typeText = { execute: vi.fn((input: { device: string; text: string }) => Promise.resolve({ text: input.text })) };
   const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3, shownSize: { width: 3, height: 4 }, screenSize: { width: 3, height: 4 } }, png: new Uint8Array([1, 2, 3]) })) };
+  const tap = { execute: vi.fn(() => Promise.resolve({ imagePoint: { x: 1, y: 2 }, screenPoint: { x: 3, y: 4 } })) };
+  const swipe = { execute: vi.fn(() => Promise.resolve({ from: { x: 1, y: 2 }, to: { x: 3, y: 4 }, durationMs: 300 })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -37,6 +40,7 @@ function realDefinitions() {
     ...permissionTools({ setPermission }),
     ...textTools({ typeText }),
     ...screenTools({ takeScreenshot }),
+    ...gestureTools({ tap, swipe }),
   ];
   return { definitions, bootDevice, getAppInfo, installApp, pressKey, setPermission, typeText };
 }
@@ -53,7 +57,7 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Tool definitions', () => {
-  it('lists the fourteen Tools in the order agents see them', () => {
+  it('lists the sixteen Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -69,6 +73,8 @@ describe('Tool definitions', () => {
       'set_permission',
       'ui_type',
       'screen_screenshot',
+      'ui_tap',
+      'ui_swipe',
     ]);
   });
 
@@ -86,6 +92,10 @@ describe('Tool definitions', () => {
     expect(requiredArguments(byName(definitions, 'set_permission'))).toEqual(['device', 'appId', 'permission', 'action']);
     expect(requiredArguments(byName(definitions, 'ui_type'))).toEqual(['device', 'text']);
     expect(requiredArguments(byName(definitions, 'screen_screenshot'))).toEqual(['device']);
+    expect(requiredArguments(byName(definitions, 'ui_tap'))).toEqual(['device', 'x', 'y', 'image_width', 'image_height', 'screen_width', 'screen_height']);
+    expect(requiredArguments(byName(definitions, 'ui_swipe'))).toEqual([
+      'device', 'start_x', 'start_y', 'end_x', 'end_y', 'image_width', 'image_height', 'screen_width', 'screen_height',
+    ]);
   });
 
   it.each([
@@ -102,6 +112,8 @@ describe('Tool definitions', () => {
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
     ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png', 'max_width', 'shownSize', 'screenSize']],
+    ['ui_tap', ['screen_screenshot', 'shownSize', 'screenSize', 'image_width', 'screen_width', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
+    ['ui_swipe', ['screen_screenshot', 'shownSize', 'screenSize', 'start_x', 'end_y', 'duration_ms', '300', '5000', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
@@ -172,5 +184,33 @@ describe('Tool definitions', () => {
       properties: Record<string, { type: string }>;
     };
     expect(schema.properties['max_width']?.type).toBe('number');
+  });
+
+  it('hands ui_tap each argument under its own field', async () => {
+    const tap = { execute: vi.fn(() => Promise.resolve({ imagePoint: { x: 1, y: 2 }, screenPoint: { x: 3, y: 4 } })) };
+    const swipe = { execute: vi.fn() };
+    const result = await byName(gestureTools({ tap, swipe }), 'ui_tap').run(
+      { device: 'Pixel_9', x: 11, y: 12, image_width: 13, image_height: 14, screen_width: 15, screen_height: 16 },
+      { signal: undefined },
+    );
+    expect(tap.execute).toHaveBeenCalledWith({ device: 'Pixel_9', x: 11, y: 12, imageWidth: 13, imageHeight: 14, screenWidth: 15, screenHeight: 16 });
+    expect(result).toEqual({ imagePoint: { x: 1, y: 2 }, screenPoint: { x: 3, y: 4 } });
+  });
+
+  it('hands ui_swipe each argument under its own field, with and without duration_ms', async () => {
+    const tap = { execute: vi.fn() };
+    const swipe = { execute: vi.fn(() => Promise.resolve({ from: { x: 1, y: 2 }, to: { x: 3, y: 4 }, durationMs: 300 })) };
+    const input = { device: 'Pixel_9', start_x: 21, start_y: 22, end_x: 23, end_y: 24, image_width: 25, image_height: 26, screen_width: 27, screen_height: 28 };
+    const definition = byName(gestureTools({ tap, swipe }), 'ui_swipe');
+    const result = await definition.run({ ...input, duration_ms: 29 }, { signal: undefined });
+    expect(swipe.execute).toHaveBeenLastCalledWith({
+      device: 'Pixel_9', startX: 21, startY: 22, endX: 23, endY: 24, imageWidth: 25, imageHeight: 26, screenWidth: 27, screenHeight: 28, durationMs: 29,
+    });
+    expect(result).toEqual({ from: { x: 1, y: 2 }, to: { x: 3, y: 4 }, durationMs: 300 });
+
+    await definition.run(input, { signal: undefined });
+    expect(swipe.execute).toHaveBeenLastCalledWith({
+      device: 'Pixel_9', startX: 21, startY: 22, endX: 23, endY: 24, imageWidth: 25, imageHeight: 26, screenWidth: 27, screenHeight: 28, durationMs: undefined,
+    });
   });
 });

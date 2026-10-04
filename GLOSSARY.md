@@ -116,6 +116,22 @@ _Avoid_: requested size, output size
 The width and height in pixels of the full-size Screenshot, read from the image itself.
 _Avoid_: resolution, display size
 
+**Image Point**:
+An x and y position in whole pixels measured in the Inline Image the agent saw, from 0 up to the Shown Size minus 1 on each axis.
+_Avoid_: screen point, coordinate, position
+
+**Screen Point**:
+The position on the real device screen, in real screen pixels from 0 up to the Screen Size minus 1 on each axis, that an Image Point is mapped to before a command runs.
+_Avoid_: image point, raw coordinate
+
+**Tap**:
+One touch at a single Screen Point on a Booted Device, pressed and released straight away.
+_Avoid_: click, press
+
+**Swipe**:
+A touch that starts at one Screen Point and slides to another over a set duration on a Booted Device, for example to scroll a list.
+_Avoid_: scroll, drag, gesture
+
 **Shrink**:
 Producing a narrower PNG copy of a Screenshot for the Inline Image, leaving the saved file unchanged.
 _Avoid_: thumbnail, resize, compress

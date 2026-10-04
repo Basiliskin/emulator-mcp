@@ -1,0 +1,189 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-17-android-ui-tap-swipe-coordinates-roadmap.json",
+  "roadmapTask": "Horizon 17 of emulator-mcp: build two Android Tools together, ui_tap and ui_swipe by coordinates. Points are given in the image the agent saw; each call carries that image's size and the real Screen Size (both from screen_screenshot; the server keeps no state) and the server maps the points to the real screen before running adb shell input tap / input swipe. Captures of both commands are recorded first.",
+  "createdAt": "2026-10-04T08:30:04Z",
+  "updatedAt": "2026-10-04T08:47:36Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "test-apk-tap-target-variant",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "d0f099bd3abb7e8080abf04da161896c0fa81b8b",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T08:30:04Z",
+      "notes": "baseDirty: docs/roadmaps/emulator-mcp/{decisions,discoveries,next-horizon-brief,state}.md and horizon-17 roadmap files were dirty at start. Changed: tools/test-apk/build.sh (added --with-tap-target case), tools/test-apk/src-tap-target/MainActivity.java (new), tools/test-apk/README.md (row). Adds a tap-target test app variant: Tap me button, taps counter label, 60-row ScrollView. Checked on emulator: 3 taps -> 'taps: 3', tap beside button no change, swipe shifts rows ~8. Verified: grade passed, 0 demotions, no failures, no override.",
+      "gateRun": "npm run check: pass (exit 0); build.sh --with-tap-target x2 and --with-text-field exit 0; live uiautomator/tap/swipe check on emulator-5554",
+      "completedAt": "2026-10-04T08:33:32Z",
+      "gradeResult": {
+        "phaseId": "test-apk-tap-target-variant",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "tap-proof-readable",
+            "score": 10,
+            "pass": true,
+            "evidence": "Fixed 160dp button with own listener, separate non-clickable label outside the ScrollView, README states dumped bounds."
+          },
+          {
+            "dimensionId": "scroll-proof-readable",
+            "score": 10,
+            "pass": true,
+            "evidence": "60 separate 80dp TextViews in a ScrollView; README gives the ~8 row shift for the default swipe."
+          },
+          {
+            "dimensionId": "existing-variants-unchanged",
+            "score": 8,
+            "pass": true,
+            "evidence": "One added case line, distinct package, empty src/src-text-field diff; no handling of combined flags and usage string not updated."
+          },
+          {
+            "dimensionId": "readme-reproducible",
+            "score": 9,
+            "pass": true,
+            "evidence": "Row complete and correct; the older sentence \"all four can be installed at once\" is now stale."
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "capture-input-tap-swipe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T08:34:14Z",
+      "baseRef": "d0f099bd3abb7e8080abf04da161896c0fa81b8b",
+      "baseDirty": true,
+      "notes": "baseDirty: memory .md files, tools/test-apk (build.sh, README, src-tap-target) and horizon-17 files were dirty at start (phase 1 output). Changed: 21 new files under src/infrastructure/android/__fixtures__/ (input-{tap,swipe}.{success,mid-boot,device-not-running}.{exitcode,stdout,stderr}.txt, input-{tap,swipe}.timing.txt, input-tap-swipe-coordinate-probe.json) and 5 lines appended to docs/roadmaps/emulator-mcp/decisions.md. Recorded on emulator-5554 API 36.1; mid-boot got on cold-boot attempt 1 of the retry run (an earlier attempt caught only `adb: device offline`, a shape Adb.shell does not map, so it was discarded and not committed). Probe: tap at PNG pixels 210,273 changed label 0->1, 10 px outside did not; swipe 300 ms scrolled Row 1->Row 9; swipe duration 0 did not scroll. Verified: grade passed (4 dimensions at 10, each with observable evidence, 0 demotions), no failures, no override.",
+      "gateRun": "npm run check: pass (exit 0)",
+      "completedAt": "2026-10-04T08:39:20Z",
+      "gradeResult": {
+        "phaseId": "capture-input-tap-swipe",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "capture-set-shape",
+            "score": 10,
+            "pass": true
+          },
+          {
+            "dimensionId": "capture-honesty",
+            "score": 10,
+            "pass": true
+          },
+          {
+            "dimensionId": "coordinate-probe-decisive",
+            "score": 10,
+            "pass": true
+          },
+          {
+            "dimensionId": "timing-supports-limits",
+            "score": 10,
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "image-point-mapping-rule",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "d0f099bd3abb7e8080abf04da161896c0fa81b8b",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T08:40:12Z",
+      "notes": "baseDirty: memory .md files, horizon-17 roadmap files, tools/test-apk, fixtures dirty at start. Changed: src/domain/input/screen-point.ts (new: parseSize, ImagePoint.parse, toScreenPoint, IMAGE_POINT_RULE), src/domain/input/screen-point.test.ts (new), GLOSSARY.md (+Image Point, Screen Point, Tap, Swipe). Pure domain rule mapping an Image Point to a Screen Point. Verified: grade passed, 0 demotions, no failures, no override.",
+      "gateRun": "npm run check: pass (exit 0)",
+      "completedAt": "2026-10-04T08:41:21Z",
+      "gradeResult": {
+        "phaseId": "image-point-mapping-rule",
+        "dimensionScores": [
+          {
+            "dimensionId": "mapping-arithmetic",
+            "score": 10,
+            "pass": true,
+            "evidence": "graded by fresh subagent"
+          },
+          {
+            "dimensionId": "rejection-completeness",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by fresh subagent"
+          },
+          {
+            "dimensionId": "domain-purity",
+            "score": 10,
+            "pass": true,
+            "evidence": "graded by fresh subagent"
+          },
+          {
+            "dimensionId": "test-sharpness",
+            "score": 10,
+            "pass": true,
+            "evidence": "graded by fresh subagent"
+          },
+          {
+            "dimensionId": "glossary-terms",
+            "score": 10,
+            "pass": true,
+            "evidence": "graded by fresh subagent"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "tap-slice",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "d0f099bd3abb7e8080abf04da161896c0fa81b8b",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T08:43:51Z",
+      "notes": "baseDirty: horizon-17 earlier phases uncommitted (screen-point, fixtures, test-apk, GLOSSARY, roadmap memory files). Changed (all new): src/domain/input/screen-tapper.ts, src/application/tap-screen{,.test}.ts, src/infrastructure/android/android-screen-tapper{,.test}.ts. Adds ScreenTapper port, TapScreen use case (lookup, validate, map, tap) and AndroidScreenTapper (input tap x y) tested against input-tap.* Captures incl. mid-boot. No unplanned files. Verified: grade passed, 0 demotions, no failures, no override.",
+      "completedAt": "2026-10-04T08:44:53Z",
+      "gradeResult": {
+        "phaseId": "tap-slice",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "tap-layer-boundaries",
+            "score": 10,
+            "pass": true,
+            "evidence": "Adapter body is only the adb.shell call and exit-code check; port imports domain types only; use case does no arithmetic; adb.ts diff empty."
+          },
+          {
+            "dimensionId": "tap-tests-not-vacuous",
+            "score": 10,
+            "pass": true,
+            "evidence": "Captures loaded via readFileSync over real Adb; exact argv with x!=y, adb path and timeout asserted; each error asserted by code; removing exit check or swapping x/y fails a test."
+          },
+          {
+            "dimensionId": "tap-use-case-contract",
+            "score": 9,
+            "pass": true,
+            "evidence": "Order, shrunk-image mapping and both points asserted; no test pins not-Booted plus bad coordinates."
+          },
+          {
+            "dimensionId": "tap-command-exactness",
+            "score": 10,
+            "pass": true,
+            "evidence": "Four-element argv, commandFailed label 'adb shell input tap', no timeout or try/catch; COMMAND_TIMEOUT asserted as identical instance."
+          }
+        ]
+      },
+      "gateRun": "npm run check: pass (exit 0)"
+    },
+    {
+      "phaseId": "swipe-slice",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "baseRef": "d0f099bd3abb7e8080abf04da161896c0fa81b8b",
+      "baseDirty": true,
+      "startedAt": "2026-10-04T08:46:47Z",
+      "notes": "baseDirty: phases 1-4 output uncommitted (memory md files, test-apk, fixtures, screen-point, tap slice, GLOSSARY, horizon-17 files). Changed (all new, no unplanned files): src/domain/input/{swipe-duration,swipe-duration.test,screen-swiper}.ts, src/application/swipe-screen{,.test}.ts, src/infrastructure/android/android-screen-swiper{,.test}.ts. SwipeDuration 1..5000 default 300; SwipeScreen (lookup, validate, map both points, swipe); AndroidScreenSwiper (input swipe x1 y1 x2 y2 ms) tested against input-swipe.* Captures."
+    },
+    {
+      "phaseId": "wire-ui-tap-ui-swipe",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

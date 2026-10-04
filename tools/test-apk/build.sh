@@ -7,6 +7,7 @@ case "$variant" in
   --no-launcher) package="com.example.testapp.nolauncher"; out_name="test-app-no-launcher.apk"; strip_launcher=1; add_permission=0 ;;
   --with-permission) package="com.example.testapp.permission"; out_name="test-app-permission.apk"; strip_launcher=0; add_permission=1 ;;
   --with-text-field) package="com.example.testapp.textfield"; out_name="test-app-text-field.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-text-field" ;;
+  --with-tap-target) package="com.example.testapp.taptarget"; out_name="test-app-tap-target.apk"; strip_launcher=0; add_permission=0; java_src_dir="src-tap-target" ;;
   *) echo "usage: build.sh [--no-launcher|--with-permission|--with-text-field]" >&2; exit 2 ;;
 esac
 java_src_dir="${java_src_dir:-src}"

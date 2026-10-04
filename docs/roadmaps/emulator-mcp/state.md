@@ -32,3 +32,5 @@
 - 2026-10-04 | horizon 15 | completed | 5 phases done; no amendments or overrides; inline Screenshot image shipped; real Claude Code display still not observed
 - 2026-10-04 | horizon 16 | planned | 5 phases (Shrink probe + user choice; Max Width rule and Shrinker contract; PNG Shrink adapter; max_width on screen_screenshot; smoke); gate: 0 blockers, 1 major fixed, 8 minor items accepted as debt
 - 2026-10-04 | horizon 16 | completed | 5 phases done; screen_screenshot max_width verified on a real emulator (sharp 0.35.5); no amendments or overrides
+- 2026-10-04 | horizon 17 | planned | 6 phases (tap/scroll test app variant; input tap + swipe Captures; image-to-screen point rule; tap slice; swipe slice; wire both Tools + smoke); gate: 0 blockers, 1 major — see horizon-17 roadmap.md
+- 2026-10-04 | horizon 17 | completed | 6 phases done; ui_tap and ui_swipe registered 15th/16th, real-emulator smoke matched all predictions, no amendments or overrides — see horizon-17 roadmap.md

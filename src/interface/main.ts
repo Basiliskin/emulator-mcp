@@ -12,6 +12,8 @@ import { ListDevices } from '../application/list-devices.js';
 import { PressKey } from '../application/press-key.js';
 import { SetPermission } from '../application/set-permission.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
+import { SwipeScreen } from '../application/swipe-screen.js';
+import { TapScreen } from '../application/tap-screen.js';
 import { TakeScreenshot } from '../application/take-screenshot.js';
 import { TerminateApp } from '../application/terminate-app.js';
 import { TypeText } from '../application/type-text.js';
@@ -29,6 +31,8 @@ import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulat
 import { AndroidKeyPresser } from '../infrastructure/android/android-key-presser.js';
 import { AndroidPermissionSetter } from '../infrastructure/android/android-permission-setter.js';
 import { AndroidScreenCapturer } from '../infrastructure/android/android-screen-capturer.js';
+import { AndroidScreenSwiper } from '../infrastructure/android/android-screen-swiper.js';
+import { AndroidScreenTapper } from '../infrastructure/android/android-screen-tapper.js';
 import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
@@ -37,6 +41,7 @@ import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-proc
 import { installExitCleanup } from './exit-cleanup.js';
 import { appTools } from './mcp/app-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
+import { gestureTools } from './mcp/gesture-tools.js';
 import { permissionTools } from './mcp/permission-tools.js';
 import { screenTools } from './mcp/screen-tools.js';
 import { createServer } from './mcp/server.js';
@@ -83,6 +88,8 @@ async function main(): Promise<void> {
   const screenCapturer = new AndroidScreenCapturer(adb);
   const screenshotStore = new FileScreenshotStore({ artifactsDirectory: join(tmpdir(), 'emulator-mcp'), now });
   const screenshotShrinker = new PngScreenshotShrinker();
+  const screenTapper = new AndroidScreenTapper(adb);
+  const screenSwiper = new AndroidScreenSwiper(adb);
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -102,6 +109,7 @@ async function main(): Promise<void> {
     ...permissionTools({ setPermission: new SetPermission([catalog], permissionSetter) }),
     ...textTools({ typeText: new TypeText([catalog], textTyper) }),
     ...screenTools({ takeScreenshot: new TakeScreenshot([catalog], screenCapturer, screenshotStore, screenshotShrinker) }),
+    ...gestureTools({ tap: new TapScreen([catalog], screenTapper), swipe: new SwipeScreen([catalog], screenSwiper) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

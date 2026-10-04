@@ -1,0 +1,9 @@
+scenario	wall_clock_s	command
+success-300ms	0.348	adb -s emulator-5554 shell input swipe 500 1800 500 800 300
+success-300ms	0.366	adb -s emulator-5554 shell input swipe 500 1800 500 800 300
+success-300ms	0.364	adb -s emulator-5554 shell input swipe 500 1800 500 800 300
+longest-5000ms	5.046	adb -s emulator-5554 shell input swipe 500 1800 500 800 5000
+longest-5000ms	5.043	adb -s emulator-5554 shell input swipe 500 1800 500 800 5000
+longest-5000ms	5.039	adb -s emulator-5554 shell input swipe 500 1800 500 800 5000
+device-not-running	0.026	adb -s emulator-5554 shell input swipe 500 1800 500 800 300
+mid-boot	0.063	adb -s emulator-5554 shell input swipe 500 1800 500 800 300

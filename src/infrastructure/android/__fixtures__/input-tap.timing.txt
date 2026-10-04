@@ -1,0 +1,6 @@
+scenario	wall_clock_s	command
+success	0.043	adb -s emulator-5554 shell input tap 210 273
+success	0.050	adb -s emulator-5554 shell input tap 210 273
+success	0.049	adb -s emulator-5554 shell input tap 210 273
+device-not-running	0.027	adb -s emulator-5554 shell input tap 210 273
+mid-boot	0.060	adb -s emulator-5554 shell input tap 210 273

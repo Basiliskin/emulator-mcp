@@ -1,0 +1,149 @@
+{
+  "command": "adb -s <serial> shell input tap <x> <y> / adb -s <serial> shell input swipe <x1> <y1> <x2> <y2> <duration_ms>",
+  "apiLevel": "36.1",
+  "capturedAt": "2026-10-04",
+  "cases": [
+    {
+      "case": "tap-inside-button",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "tap",
+        "210",
+        "273"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "tap landed: label changed",
+      "note": "PNG size 1080x2400, wm size \"Physical size: 1080x2400\". Button bounds from uiautomator [0,210][420,336], centre in PNG pixels 210,273. Label before ['taps: 0'], after ['taps: 1']."
+    },
+    {
+      "case": "tap-just-outside-right",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "tap",
+        "430",
+        "273"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "no tap: label unchanged",
+      "note": "10 px right of button right edge 420, same row. Label before ['taps: 0'], after ['taps: 0']."
+    },
+    {
+      "case": "tap-just-outside-above",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "tap",
+        "210",
+        "200"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "no tap: label unchanged",
+      "note": "10 px above button top edge 210. Label before ['taps: 0'], after ['taps: 0']."
+    },
+    {
+      "case": "tap-just-inside-corner",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "tap",
+        "415",
+        "330"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "tap landed: label changed",
+      "note": "5 px inside bottom-right corner (bounds right 420, bottom 336). Label before ['taps: 0'], after ['taps: 1']."
+    },
+    {
+      "case": "tap-beyond-screen-edge",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "tap",
+        "5000",
+        "5000"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "accepted silently",
+      "note": "Screen is 1080x2400. Label before ['taps: 0'], after ['taps: 0']."
+    },
+    {
+      "case": "tap-negative",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "tap",
+        "-10",
+        "273"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "accepted silently",
+      "note": "Label before ['taps: 0'], after ['taps: 0']."
+    },
+    {
+      "case": "swipe-over-list",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "swipe",
+        "500",
+        "1800",
+        "500",
+        "800",
+        "300"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "list scrolled",
+      "note": "Visible rows before: ['Row 1', 'Row 2', 'Row 3']..['Row 10']; after: ['Row 9', 'Row 10', 'Row 11']..['Row 18']."
+    },
+    {
+      "case": "swipe-duration-zero",
+      "argv": [
+        "-s",
+        "emulator-5554",
+        "shell",
+        "input",
+        "swipe",
+        "500",
+        "1800",
+        "500",
+        "800",
+        "0"
+      ],
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 0,
+      "result": "list unchanged",
+      "note": "Visible rows before: ['Row 1', 'Row 2', 'Row 3']..['Row 10']; after: ['Row 1', 'Row 2', 'Row 3']..['Row 10']."
+    }
+  ]
+}
