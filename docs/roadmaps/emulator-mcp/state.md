@@ -34,3 +34,5 @@
 - 2026-10-04 | horizon 16 | completed | 5 phases done; screen_screenshot max_width verified on a real emulator (sharp 0.35.5); no amendments or overrides
 - 2026-10-04 | horizon 17 | planned | 6 phases (tap/scroll test app variant; input tap + swipe Captures; image-to-screen point rule; tap slice; swipe slice; wire both Tools + smoke); gate: 0 blockers, 1 major — see horizon-17 roadmap.md
 - 2026-10-04 | horizon 17 | completed | 6 phases done; ui_tap and ui_swipe registered 15th/16th, real-emulator smoke matched all predictions, no amendments or overrides — see horizon-17 roadmap.md
+- 2026-10-04 | horizon 18 | planned | 5 phases (uiautomator dump Captures; XML parsing + node-dropping probe; UI Tree parser; Dump UI slice; ui_dump Tool + smoke); gate: 0 blockers, 1 major fixed, 7 minor items accepted as debt
+- 2026-10-04 | horizon 18 | completed | 5 phases done; ui_dump registered 17th, real-emulator smoke held (heavy screen 93 elements, 13 KB, 2.2 s), no amendments or overrides — see horizon-18 roadmap.md

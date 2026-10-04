@@ -1,0 +1,53 @@
+scenario	wall_clock_s	command
+heavy-dump-1	2.071	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+heavy-cat-1	0.042	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+heavy-dump-2	2.152	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+heavy-cat-2	0.035	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+heavy-dump-3	1.990	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+heavy-cat-3	0.028	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+heavy-dump-4	2.122	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+heavy-cat-4	0.032	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+heavy-dump-5	2.017	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+heavy-cat-5	0.031	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+heavy-dump-6	2.004	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+heavy-cat-6	0.030	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+settings-dump-1	2.044	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+settings-cat-1	0.037	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+settings-dump-2	2.035	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+settings-cat-2	0.039	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+settings-dump-3	2.019	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+settings-cat-3	0.032	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+settings-dump-4	2.040	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+settings-cat-4	0.031	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+settings-dump-5	2.000	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+settings-cat-5	0.041	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+settings-dump-6	2.003	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+settings-cat-6	0.032	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+tap-target-dump-1	2.054	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+tap-target-cat-1	0.031	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+tap-target-dump-2	2.003	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+tap-target-cat-2	0.033	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+tap-target-dump-3	1.982	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+tap-target-cat-3	0.030	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+tap-target-dump-4	2.003	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+tap-target-cat-4	0.030	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+tap-target-dump-5	1.989	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+tap-target-cat-5	0.034	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+tap-target-dump-6	2.019	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+tap-target-cat-6	0.040	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-success-tap-target	2.030	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+rec-success-tap-target	0.036	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-success-settings	2.004	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+rec-success-settings	0.027	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-success-escapes	2.319	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+rec-success-escapes	0.032	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-success-heavy	2.044	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+rec-success-heavy	0.035	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-stale-after-killed-dump	0.041	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-unwritable-path	1.980	adb -s emulator-5554 shell uiautomator dump /nonexistent-dir/x.xml
+rec-path-is-directory	2.023	adb -s emulator-5554 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+rec-path-is-directory	0.033	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-missing-file	0.028	adb -s emulator-5554 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+rec-device-not-running	0.020	adb -s emulator-5556 shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml
+rec-device-not-running	0.021	adb -s emulator-5556 exec-out cat /sdcard/emulator-mcp-ui-dump.xml
+Limits: Adb command timeout 30 s per step, MCP client 60 s for both steps together. Rule: slowest dump step run 2.319 s (rec-success-escapes, a single recording run; slowest warm repeat 2.152 s, heavy-dump-2) x3 = 7.0 s, rounded up to the next 5 s = 10 s; slowest cat step run 0.042 s (heavy-cat-1) x3 = 0.13 s, rounded up to the next 5 s = 5 s. 10 s and 5 s are each under 30 s, so the Adb default fits both steps and needs no per-call timeout; both steps together are 15 s, under the 60 s client limit. Runs were on a warm emulator, 6 per step per screen (tap-target 21 nodes, Settings 78, heavy 90); the rec- rows are the single recording runs of the Captures.

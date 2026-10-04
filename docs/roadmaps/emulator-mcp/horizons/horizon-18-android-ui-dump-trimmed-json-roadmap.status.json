@@ -1,0 +1,236 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-18-android-ui-dump-trimmed-json-roadmap.json",
+  "roadmapTask": "ui_dump as trimmed JSON (bounds, text, type, id) for Android",
+  "createdAt": "2026-10-04T09:18:33Z",
+  "updatedAt": "2026-10-04T09:42:22Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "capture-uiautomator-dump",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T09:18:33Z",
+      "baseRef": "46002dde14478ef3542fed256e644ee4d0eeb3e3",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{decisions,discoveries,next-horizon-brief,state}.md, horizon 16/17 status files moved to archive/, horizon-18 roadmap files untracked. Changed: 67 new .txt/.json files uiautomator-{dump,cat}.* + uiautomator-dump.timing.txt + uiautomator-dump-probe.json under src/infrastructure/android/__fixtures__/; decisions.md (+4 lines) and blockers.md (2 lines marked resolved). Records the dump step, cat step, failure shapes, mid-boot, timing; refs/baselines/horizon-18 created at 46002dd. Findings: dump exits 0 with success line even for unwritable paths; exec-out cat of a missing file exits 0 with the error on stdout; shell has no rule for exit 1 + adb: device offline. Graded by fresh subagent; no 10->9 demotions needed. Timing footer corrected afterwards to name the 2.319 s recording run (result unchanged, 10 s). npm run check ran with emulator running.|compensation: delete new fixtures, git update-ref -d refs/baselines/horizon-18, revert memory lines.",
+      "gateRun": "npm run check: pass (run with the emulator running; tests use committed fixtures only)",
+      "completedAt": "2026-10-04T09:26:15Z",
+      "gradeResult": {
+        "phaseId": "capture-uiautomator-dump",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "capture-set-complete",
+            "score": 10,
+            "pass": true,
+            "evidence": "all triples plus extra shapes"
+          },
+          {
+            "dimensionId": "raw-xml-evidence",
+            "score": 10,
+            "pass": true,
+            "evidence": "byte-clean XML, greps hit"
+          },
+          {
+            "dimensionId": "probe-answers-observed",
+            "score": 9,
+            "pass": true,
+            "evidence": "all answers explicit; some ad hoc"
+          },
+          {
+            "dimensionId": "timing-rule-holds",
+            "score": 8,
+            "pass": true,
+            "evidence": "rule correct; slowest-run naming flaw since fixed"
+          },
+          {
+            "dimensionId": "fixtures-only-footprint",
+            "score": 8,
+            "pass": true,
+            "evidence": "only fixtures; check run with emulator up"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "probe-xml-parsing-and-dump-shape",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T09:27:21Z",
+      "baseRef": "46002dde14478ef3542fed256e644ee4d0eeb3e3",
+      "baseDirty": true,
+      "notes": "Changed: docs/smoke/horizon-18-xml-parsing-probe.md (new), decisions.md (+2 lines), discoveries.md (+1 line, inverted bounds). Probe of hand-written/fast-xml-parser/saxes on the 4 success Captures; user chose saxes 6.0.0 and keep-every-node (heavy = 90 elements). Candidates installed only in a temp folder outside the repo; nothing under src/ or package.json touched. Dirty at start: phase 0 outputs and earlier roadmap moves. Graded by fresh subagent; no 10->9 demotions. Compensation: none.",
+      "unplannedFiles": [
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "completedAt": "2026-10-04T09:30:38Z",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "probe-xml-parsing-and-dump-shape",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "candidates-measured-on-captures",
+            "score": 9,
+            "pass": true,
+            "evidence": "all cells filled, wrong reading shown"
+          },
+          {
+            "dimensionId": "node-dropping-numbers",
+            "score": 9,
+            "pass": true,
+            "evidence": "counts and bytes both ways, all four"
+          },
+          {
+            "dimensionId": "settled-shape-shown",
+            "score": 9,
+            "pass": true,
+            "evidence": "examples from Captures, two questions only"
+          },
+          {
+            "dimensionId": "decision-before-any-code",
+            "score": 9,
+            "pass": true,
+            "evidence": "Decision quoted, saxes 6.0.0, heavy=90, no src change"
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "ui-tree-xml-parser",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T09:32:19Z",
+      "baseRef": "46002dde14478ef3542fed256e644ee4d0eeb3e3",
+      "baseDirty": true,
+      "notes": "Dirty at start: horizon 18 phase 0-1 outputs (fixtures, probe doc, memory edits) and earlier roadmap moves. Changed: src/domain/ui/ui-tree.ts, src/infrastructure/android/ui-tree-xml-parser.ts + .test.ts (new), package.json + package-lock.json (saxes 6.0.0 exact), GLOSSARY.md (+4 terms). parseUiTree(xml) returns {kind:tree|not-a-ui-tree}; keeps every node; screenSize from first node bounds. Graded by fresh subagent; no 10->9 demotions. Compensation: delete new files, remove saxes, drop 4 glossary entries.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-04T09:33:53Z",
+      "gradeResult": {
+        "phaseId": "ui-tree-xml-parser",
+        "dimensionScores": [
+          {
+            "dimensionId": "parses-real-captures",
+            "score": 9,
+            "pass": true,
+            "evidence": "Real Captures asserted; order only on tap-target"
+          },
+          {
+            "dimensionId": "text-decoding-correct",
+            "score": 10,
+            "pass": true,
+            "evidence": "double-escape &amp;lt; case asserted"
+          },
+          {
+            "dimensionId": "not-a-ui-tree-outcome",
+            "score": 10,
+            "pass": true,
+            "evidence": "truncated XML tested"
+          },
+          {
+            "dimensionId": "xml-stays-in-infrastructure",
+            "score": 8,
+            "pass": true,
+            "evidence": "Greps clean; screenSize declared inline, no existing Screen Size type"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "dump-ui-slice",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T09:37:13Z",
+      "baseRef": "46002dde14478ef3542fed256e644ee4d0eeb3e3",
+      "baseDirty": true,
+      "notes": "Already dirty at start: horizon 1-18 memory/docs, package.json/lock, parser files from earlier phases. Changed: src/domain/ui/ui-tree-reader.ts, src/application/dump-ui.ts(+test), src/infrastructure/android/android-ui-tree-reader.ts(+test), src/domain/shared/errors.ts (+UI_DUMP_FAILED), decisions.md (+2 lines). Adds DumpUi use case and AndroidUiTreeReader (rm -f, dump, cat, parse); failures map to DEVICE_NOT_BOOTED / UI_DUMP_FAILED. Fixed files adb.ts, command/, interface/mcp untouched. compensation: delete the five new files, revert the errors.ts union line. Graded by fresh subagent; no 10->9 demotions.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T09:38:14Z",
+      "gateRun": "npm run check: pass (no emulator needed; tests use committed Captures)",
+      "gradeResult": {
+        "phaseId": "dump-ui-slice",
+        "dimensionScores": [
+          {
+            "dimensionId": "error-mapping-per-capture",
+            "score": 8,
+            "pass": true,
+            "evidence": "All failure shapes tested incl. timeout on 3 steps; some non-Capture inputs lack 'synthetic' in test name"
+          },
+          {
+            "dimensionId": "exact-commands-asserted",
+            "score": 9,
+            "pass": true,
+            "evidence": "Whole runner.calls list asserted on success; empty-output/timeout tests don't assert call count"
+          },
+          {
+            "dimensionId": "use-case-lookup-first",
+            "score": 10,
+            "pass": true,
+            "evidence": "Port never called on lookup failure, asserted; no extra keys"
+          },
+          {
+            "dimensionId": "slice-boundaries-and-fixed-files",
+            "score": 10,
+            "pass": true,
+            "evidence": "Fixed files untouched; port 6 lines, no device words"
+          },
+          {
+            "dimensionId": "no-raw-output-in-errors",
+            "score": 10,
+            "pass": true,
+            "evidence": "Marker tests for stdout, cat bytes and dump stderr"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "wire-ui-dump",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T09:39:28Z",
+      "baseRef": "46002dde14478ef3542fed256e644ee4d0eeb3e3",
+      "baseDirty": true,
+      "notes": "Already dirty at start: horizon 18 phases 1-4 work (uncommitted). Changed: src/interface/mcp/dump-tools.ts (new), src/interface/main.ts (+5), src/interface/mcp/tool-definitions.test.ts, docs/smoke/horizon-18-ui-dump-smoke.md (new), decisions.md (+1 line). Registers ui_dump seventeenth via a new group file; real-emulator smoke record with predictions first, tap round-trip, heavy screen (93 elements, 13,189 B, 2,214 ms), unknown and shut-down device errors; device cleaned, check run with emulator off (exit 0). Protected files diff vs refs/baselines/horizon-18 is empty. compensation: remove the dumpTools spread and wiring, restore test to sixteen, delete dump-tools.ts and the smoke record. Graded by fresh subagent; no 10->9 demotions.",
+      "completedAt": "2026-10-04T09:42:22Z",
+      "gateRun": "npm run check: pass (run with the emulator shut down); vitest tool-definitions 29 pass; baseline diff of protected files empty",
+      "gradeResult": {
+        "phaseId": "wire-ui-dump",
+        "overallPass": true,
+        "dimensionScores": [
+          {
+            "dimensionId": "description-usable-by-agent",
+            "score": 9,
+            "pass": true,
+            "evidence": "all fields, ui_tap recipe, 4 codes, unreadable-screen caveat, keywords present"
+          },
+          {
+            "dimensionId": "registered-seventeenth",
+            "score": 9,
+            "pass": true,
+            "evidence": "vitest pass; baseline diff empty; dumpTools last spread; no console"
+          },
+          {
+            "dimensionId": "smoke-predictions-first",
+            "score": 9,
+            "pass": true,
+            "evidence": "predictions before raw results; tap then second dump taps: 1; both errors raw"
+          },
+          {
+            "dimensionId": "heavy-screen-call-recorded",
+            "score": 9,
+            "pass": true,
+            "evidence": "93 el, 13,189 B, 2,214 ms beside prediction; limits compared"
+          },
+          {
+            "dimensionId": "emulator-left-as-found",
+            "score": 9,
+            "pass": true,
+            "evidence": "cleanup commands each with check output; unproven limits named"
+          }
+        ]
+      }
+    }
+  ]
+}

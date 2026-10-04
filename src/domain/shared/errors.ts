@@ -9,7 +9,8 @@ export type ErrorCode =
   | 'DEVICE_NOT_BOOTED'
   | 'APP_NOT_INSTALLED'
   | 'APP_INSTALL_FAILED'
-  | 'SCREENSHOT_FAILED';
+  | 'SCREENSHOT_FAILED'
+  | 'UI_DUMP_FAILED';
 
 export class DomainError extends Error {
   readonly code: ErrorCode;

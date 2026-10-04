@@ -1,0 +1,1 @@
+cat: /sdcard/emulator-mcp-ui-dump.xml: Is a directory

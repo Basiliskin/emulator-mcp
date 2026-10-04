@@ -1,0 +1,84 @@
+{
+  "recordedOn": "2026-10-04, emulator-5554, AVD Medium_Phone_API_36.1, API 36, wm size 1080x2400, found running and portrait",
+  "commands": {
+    "dumpStep": "adb -s <serial> shell uiautomator dump /sdcard/emulator-mcp-ui-dump.xml",
+    "catStep": "adb -s <serial> exec-out cat /sdcard/emulator-mcp-ui-dump.xml",
+    "deviceFilePath": "/sdcard/emulator-mcp-ui-dump.xml"
+  },
+  "successOutput": {
+    "dumpStepStdout": "'UI hierchary dumped to: <path>' + newline (the misspelling is the device's), stderr empty, exit 0 [uiautomator-dump.success-*]",
+    "catStepStdout": "the raw XML, starting '<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">' with no trailing newline [uiautomator-cat.success-*]"
+  },
+  "observed": {
+    "dumpOverwritesExistingFile": {
+      "answer": true,
+      "evidence": "A file holding 'OLDMARKER' was placed at the path, the dump step run, and the cat step returned the new XML (ad hoc command, no Capture)"
+    },
+    "olderFileSurvivesFailedDump": {
+      "answer": true,
+      "evidence": "A dump step started in the background with a file holding 'OLDMARKER' in place and killed with SIGKILL after 0.4 s left the file untouched; the cat step then returned 'OLDMARKER' with exit 0 [uiautomator-cat.stale-after-killed-dump]. A same-path write failure could not be induced: chmod 444 on /sdcard had no effect, and a directory at the path made the dump step still print the success line (see dumpExitsZeroWhilePrintingError)."
+    },
+    "dumpExitsZeroWhilePrintingError": {
+      "answer": true,
+      "evidence": "The dump step exits 0 and prints the normal 'UI hierchary dumped to: <path>' line for a path it cannot write: /nonexistent-dir/x.xml [uiautomator-dump.unwritable-path], a directory at the path [uiautomator-dump.path-is-directory], and during boot it printed it while no file existed afterwards [uiautomator-dump.mid-boot-dump-unwritten + uiautomator-cat.mid-boot-dump-unwritten]. Its stdout line therefore proves nothing; only the file content does."
+    },
+    "catStepOnMissingFileOrDirectory": {
+      "answer": "exit 0, the error text 'cat: <path>: No such file or directory' (or 'Is a directory') arrives on STDOUT, stderr empty",
+      "evidence": "uiautomator-cat.missing-file, uiautomator-cat.path-is-directory. exec-out merges the error into stdout and Adb.execOut sees exit 0, so the adapter must check that the bytes are a UI tree."
+    },
+    "concurrentDumpOnOneDevice": {
+      "answer": "two dump steps started together: one exit 0, the other exit 137 with empty stdout and stderr [uiautomator-dump.concurrent-killed]; the surviving one wrote the file"
+    },
+    "notRunning": {
+      "answer": "dump step: exit 1, stderr \"adb: device 'emulator-5556' not found\"; cat step: exit 255, stderr \"error: device 'emulator-5556' not found\"",
+      "evidence": "uiautomator-dump.device-not-running, uiautomator-cat.device-not-running (Adb already maps both to DEVICE_NOT_BOOTED 'is not running')"
+    },
+    "midBoot": {
+      "answer": "proven on the first cold start. During one cold boot (emu kill, then emulator -avd Medium_Phone_API_36.1 -no-snapshot-save -no-snapshot-load -no-audio, one dump+cat pair every ~0.25 s) the pairs went through four shapes in order: (1) not running, exit 1 / 255, (2) 'adb: device offline' exit 1 (dump step) and 'error: device offline' exit 255 (cat step) [mid-boot], (3) dump step exit 137 with empty output and the cat step exit 0 with 'No such file or directory' on stdout [mid-boot-dump-killed], (4) dump step exit 0 with the success line while the cat step still finds no file [mid-boot-dump-unwritten], then success on poll 50.",
+      "adbMapping": "Adb.execOut already maps exit 255 + 'error: device offline' to DEVICE_NOT_BOOTED. Adb.shell has NO rule for exit 1 + 'adb: device offline' (it only maps 'device not found' and the exit-20 cmd-service shape), so that shape reaches the adapter as an unmapped non-zero exit and is classified there; adb.ts is not edited."
+    }
+  },
+  "successCaptures": {
+    "success-tap-target": {
+      "screen": "tools/test-apk --with-tap-target app (com.example.testapp.taptarget) in front",
+      "nodes": 21,
+      "rotation": "0",
+      "rootBounds": "[0,0][1080,2400]",
+      "rootBoundsEqualScreenSize": true,
+      "nodesWithResourceId": ["android:id/action_bar", "android:id/action_bar_container", "android:id/content", "android:id/decor_content_parent"],
+      "note": "The tap-target Capture's system nodes DO carry resource-id; the test app's own views do not. 'Tap me' is at bounds [0,210][420,336]."
+    },
+    "success-settings": {
+      "screen": "Settings home (am start -a android.settings.SETTINGS), unscrolled",
+      "nodes": 78,
+      "rotation": "0",
+      "rootBounds": "[0,0][1080,2400]",
+      "rootBoundsEqualScreenSize": true,
+      "nodesWithResourceId": "18 distinct non-empty ids, for example android:id/title (10 nodes), android:id/summary (10), android:id/icon (10), com.android.settings:id/recycler_view, com.android.settings:id/search_bar_title, android:id/content"
+    },
+    "success-escapes": {
+      "screen": "text-field variant (com.example.testapp.textfield, since uninstalled) with the text: say \"hi\" A&B <tag>  typed by adb shell input text",
+      "nodes": 7,
+      "rotation": "0",
+      "rootBounds": "[0,0][1080,2400]",
+      "rootBoundsEqualScreenSize": true,
+      "xmlShows": "text='say \"hi\" A&amp;B &lt;tag&gt;' — the attribute is delimited by single quotes because the value holds double quotes; &amp;, &lt;, &gt; are named escapes. A numeric reference (&#10;) did not occur in this Capture; it is in the horizon 12 text-field read-back."
+    },
+    "success-heavy": {
+      "screen": "Settings home scrolled once (am force-stop com.android.settings, am start -a android.settings.SETTINGS, input swipe 540 1800 540 900 300)",
+      "nodes": 90,
+      "rotation": "0",
+      "rootBounds": "[0,0][1080,2400]",
+      "rootBoundsEqualScreenSize": true
+    }
+  },
+  "heavyScreenCandidates": [
+    {"screen": "Play Store home (com.android.vending)", "nodes": 15, "note": "stops on the Terms of Service screen; no sign-in was attempted"},
+    {"screen": "Settings home scrolled once", "nodes": 92, "note": "first count; the kept Capture of the same screen has 90 nodes (scroll position differs a little between runs)"},
+    {"screen": "Settings > Apps > All apps (am start -a android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS)", "nodes": 82, "nodesScrolledOnce": 84, "note": "extra candidate tried beyond the two the plan named"}
+  ],
+  "heavyScreenKept": "Settings home scrolled once, 90 nodes. No screen on this image without sign-in or a new install was heavier; 90 nodes / 34,733 bytes of XML is therefore the largest tree measured, not a stress case for a real third-party app.",
+  "rootBoundsVersusScreenSize": "All four Captures: rotation 0 and root bounds [0,0][1080,2400], which equal `wm size` 1080x2400 — yes. Orientation was not changed; nothing is built for rotation.",
+  "timingSummary": "slowest dump step 2.152 s (heavy), slowest cat step 0.042 s; rule result 10 s and 5 s, both under 30 s; see uiautomator-dump.timing.txt",
+  "emulatorState": "The emulator was cold-started once for the mid-boot Capture and is running again, booted. The text-field variant was uninstalled; the device file was removed; Settings, Play Store and the tap-target app were force-stopped. com.example.testapp.taptarget, .nolauncher and four leftover /sdcard XML files from earlier horizons were present at the start and were left."
+}

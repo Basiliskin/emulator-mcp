@@ -151,3 +151,19 @@ _Avoid_: allow, deny, enable, disable
 **Set Permission**:
 Asking a Booted Device to grant or revoke one Runtime Permission for one installed app.
 _Avoid_: change permission, toggle permission
+
+**UI Tree**:
+The hierarchy of everything a Booted Device's screen shows at one moment, as the device reports it.
+_Avoid_: view hierarchy, layout dump, DOM
+
+**UI Element**:
+One part of the UI Tree, described to the agent by its Bounds, text, type and id.
+_Avoid_: node, view, widget
+
+**Bounds**:
+The rectangle a UI Element occupies on the real device screen, as left, top, right and bottom in the same real screen pixels as the Screen Size and the Screen Point.
+_Avoid_: frame, rect, position
+
+**Trimmed Dump**:
+The UI Tree as `ui_dump` returns it: the Screen Size plus a flat list of UI Elements, each keeping only its Bounds, text, type and id.
+_Avoid_: XML dump, full dump, hierarchy
