@@ -1,0 +1,258 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-16-android-screenshot-max-width-downscale-roadmap.json",
+  "roadmapTask": "Plan horizon 16 of emulator-mcp: add an optional `max_width` input to the Android `screen_screenshot` Tool so the agent can ask for a narrower Inline Image (aspect ratio kept, never enlarged, saved Screenshot stays full-size and is saved before shrinking), report Shown Size and Screen Size in the Tool Result, opening with a measured comparison of Shrink methods on a real emulator Screenshot that stops for the user's choice before any source edit. ui_tap is horizon 17.",
+  "createdAt": "2026-10-04T07:22:22Z",
+  "updatedAt": "2026-10-04T08:07:17Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "shrink-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T07:22:22Z",
+      "baseRef": "4b3b94dfbf656300ca7de0c97593f2866a69531c",
+      "baseDirty": true,
+      "notes": "Files changed: docs/smoke/horizon-16-shrink-probe.md (new), docs/roadmaps/emulator-mcp/decisions.md (one horizon 16 line). Shrink probe of pngjs, sharp, node:zlib on the 1080x2400 Screenshot; user chose sharp 0.35.5 lanczos3. Baseline ref refs/baselines/horizon-16 = 4b3b94d. Dirty at start (docs only): memory files, horizon-16 roadmap json/md, archive renames; decisions.md already had uncommitted edits before this phase. Verified 2026-10-04T07:34:51Z: gates green, grade passed (9/10/9/9), no re-grade needed.",
+      "completedAt": "2026-10-04T07:34:51Z",
+      "gateRun": "npm run check: pass (exit 0); git diff refs/baselines/horizon-16 -- src package.json package-lock.json: empty; predictions sha256 reproduced",
+      "gradeResult": {
+        "phaseId": "shrink-probe",
+        "dimensionScores": [
+          {
+            "dimensionId": "predictions-provably-first",
+            "score": 9,
+            "pass": true,
+            "evidence": "Predictions above stop rule; times 07:22:51Z vs 07:23:22Z; sha256 reproduces; misses called out in words. Not 10: hash and times self-recorded."
+          },
+          {
+            "dimensionId": "like-for-like-measurement",
+            "score": 10,
+            "pass": true,
+            "evidence": "Full 3x3 on one identified input with five raw timings beside medians; header read-back; filter confound isolated (pngjs/zlib pixel-identical, max diff 0)."
+          },
+          {
+            "dimensionId": "cost-of-ownership-recorded",
+            "score": 9,
+            "pass": true,
+            "evidence": "Exact versions, commands, native yes/no, type package need, hand-written line count and unsupported shapes. Not 10: sharp package count given as top-level folders, not npm ls total."
+          },
+          {
+            "dimensionId": "no-product-change-and-real-stop",
+            "score": 9,
+            "pass": true,
+            "evidence": "Baseline hash matches; empty src/package diff; one correctly formatted decisions line after the user answer. Not 10: git diff --stat check not quoted."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "max-width-domain",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T08:00:00Z",
+      "baseRef": "4b3b94dfbf656300ca7de0c97593f2866a69531c",
+      "baseDirty": true,
+      "notes": "Files changed: src/domain/screen/max-width.ts, max-width.test.ts, screenshot-shrinker.ts (new), GLOSSARY.md (4 entries added). Adds MaxWidth.parse, MAX_WIDTH_RULE, shownSizeFor and the ScreenshotShrinker port. Dirty at start (docs only): memory files, horizon-16 roadmap files, archive renames, shrink-probe doc. No unplanned files.",
+      "completedAt": "2026-10-04T08:10:00Z",
+      "gateRun": "npm run check: pass (exit 0); greps for imports, zlib/library/Buffer in src/domain, PixelSize declarations: clean; GLOSSARY diff additions only",
+      "gradeResult": {
+        "phaseId": "max-width-domain",
+        "dimensionScores": [
+          {
+            "dimensionId": "refused-values-pinned",
+            "score": 10,
+            "pass": true,
+            "evidence": "Named row per refused value incl. -0.5 and -Infinity; code and hint asserted; guard Number.isInteger && >=1."
+          },
+          {
+            "dimensionId": "shown-size-arithmetic",
+            "score": 10,
+            "pass": true,
+            "evidence": "Same-object return for omitted/equal/larger; 1079 and exact-half cases; flat height 1; rounding comment once."
+          },
+          {
+            "dimensionId": "domain-stays-pure",
+            "score": 10,
+            "pass": true,
+            "evidence": "Only planned imports; port file interface plus comments only; PixelSize declared once."
+          },
+          {
+            "dimensionId": "shrinker-contract-is-complete",
+            "score": 10,
+            "pass": true,
+            "evidence": "Signatures exact; header-only and caller-decides statements present beyond the 9 bar."
+          },
+          {
+            "dimensionId": "glossary-terms-added-cleanly",
+            "score": 10,
+            "pass": true,
+            "evidence": "16 added lines, 0 removed; thumbnail only in _Avoid_; matches MAX_WIDTH_RULE."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "png-shrinker-adapter",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T07:51:52Z",
+      "baseRef": "4b3b94d",
+      "baseDirty": true,
+      "notes": "Resumed after an interrupted run that left the adapter on disk with the ledger at not-started. Files: src/infrastructure/image/png-screenshot-shrinker.ts + .test.ts (new), package.json (sharp 0.35.5 exact), package-lock.json. sharp + lanczos3, fit fill, SCREENSHOT_FAILED with shared hint, no tenth code. Gates: npm run check pass; zlib/sharp imports only under src/infrastructure; android/artifact/errors.ts diff vs baseline empty. Verified: grade passed (10/10/10/10/9), no re-grade.",
+      "completedAt": "2026-10-04T07:52:20Z",
+      "gateRun": "npm run check: pass; import-location grep: pass; baseline diff android/artifact/errors.ts: empty",
+      "gradeResult": {
+        "phaseId": "png-shrinker-adapter",
+        "dimensionScores": [
+          {
+            "dimensionId": "header-read-refuses-bad-bytes",
+            "score": 10,
+            "pass": true,
+            "evidence": "Separate tests for empty, short, wrong signature, non-IHDR, plus byteOffset view test."
+          },
+          {
+            "dimensionId": "shrunk-output-is-a-real-png",
+            "score": 10,
+            "pass": true,
+            "evidence": "Decodes output IDAT and asserts solid colour survives; IEND present; input unchanged."
+          },
+          {
+            "dimensionId": "failures-become-screenshot-failed",
+            "score": 10,
+            "pass": true,
+            "evidence": "Broken-IDAT test asserts code and hint; single shared HINT; DomainError passthrough."
+          },
+          {
+            "dimensionId": "image-code-stays-in-infrastructure",
+            "score": 10,
+            "pass": true,
+            "evidence": "Adapter imports only sharp and domain types; empty baseline diffs for untouched files."
+          },
+          {
+            "dimensionId": "dependency-footprint-matches-choice",
+            "score": 9,
+            "pass": true,
+            "evidence": "Single exact-pin sharp 0.35.5 line matches decisions.md; full lock diff not inspected by grader."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "max-width-end-to-end",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T07:54:33.418Z",
+      "baseRef": "4b3b94dfbf656300ca7de0c97593f2866a69531c",
+      "baseDirty": true,
+      "notes": "Files changed: src/application/inline-image.ts(+test), take-screenshot.ts(+test), src/interface/main.ts, mcp/screen-tools.ts, tool-definitions.test.ts, server.test.ts, GLOSSARY.md, decisions.md (5 lines). Adds max_width input, save-before-shrink, shownSize/screenSize; library branch (sharp). Dirty at start: docs memory files, earlier horizon-16 phases. npm run check green (866 tests). No unplanned files. Verified: first grade failed written-record (6<7) because a horizon 15 decisions line differed from baseline; restored it, re-graded that dimension only (9), others carried forward.",
+      "completedAt": "2026-10-04T07:55:54.536Z",
+      "gateRun": "npm run check: pass; import-boundary greps and baseline diffs: clean",
+      "failures": [
+        {
+          "at": "2026-10-04T07:55:54.536Z",
+          "attempt": 1,
+          "by": "execute",
+          "kind": "grade",
+          "detail": "written-record-matches-behaviour 6 < 8... minScore 7: decisions.md horizon 15 line was altered vs baseline (compaction truncation)",
+          "dimensionIds": [
+            "written-record-matches-behaviour"
+          ],
+          "resolvedBy": "healer-fix",
+          "resolution": "Restored the horizon 15 decisions line to its baseline text; diff is additions-only. Re-graded that dimension only: 9."
+        }
+      ],
+      "gradeResult": {
+        "phaseId": "max-width-end-to-end",
+        "dimensionScores": [
+          {
+            "dimensionId": "save-before-shrink-proven",
+            "score": 9,
+            "pass": true,
+            "evidence": "shared call log, exact sequence on success, failure hints asserted"
+          },
+          {
+            "dimensionId": "bad-max-width-costs-nothing",
+            "score": 8,
+            "pass": true,
+            "evidence": "0/-5/1.5 zero calls; SDK refusal for string"
+          },
+          {
+            "dimensionId": "no-reencode-and-true-shown-size",
+            "score": 8,
+            "pass": true,
+            "evidence": "toBe identity, zero shrink calls, read-back size"
+          },
+          {
+            "dimensionId": "tool-contract-and-description",
+            "score": 8,
+            "pass": true,
+            "evidence": "description, pins, shape"
+          },
+          {
+            "dimensionId": "wiring-only-at-the-edge",
+            "score": 10,
+            "pass": true,
+            "evidence": "adapter only in main.ts; baseline diffs empty"
+          },
+          {
+            "dimensionId": "written-record-matches-behaviour",
+            "score": 9,
+            "pass": true,
+            "evidence": "re-graded after fix; five points present, additions-only"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "max-width-smoke",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T08:02:00Z",
+      "baseRef": "4b3b94dfbf656300ca7de0c97593f2866a69531c",
+      "baseDirty": true,
+      "notes": "Dirty at start: src/, package files and docs from phases 1-4 of this horizon (uncommitted), plus memory files. Files changed: docs/smoke/horizon-16-screen-screenshot-max-width-smoke.md (new, the only file). Real-emulator smoke of screen_screenshot max_width via built server: omitted/540/400/1080/2000 and invalid 0/-5/1.5/\"400\"; all predictions matched, no stop-rule difference; 400 gave 400x889. No src change (src+package sha256 identical before/after). Verified: gates green, grade passed (10/9/10/10/9), no re-grade. No compensation on this phase.",
+      "completedAt": "2026-10-04T08:07:17Z",
+      "gateRun": "npm run check: pass (exit 0, run after the smoke and again after the record was final); git diff refs/baselines/horizon-16 -- <shared files>: empty; predictions sha256 reproduced; grep for FORCE_SHRINK|TEST_ONLY|process.env: no match",
+      "gradeResult": {
+        "phaseId": "max-width-smoke",
+        "dimensionScores": [
+          {
+            "dimensionId": "smoke-evidence-honesty",
+            "score": 10,
+            "pass": true,
+            "evidence": "Predictions hash reproduced independently by the grader; every case has predicted-vs-measured row; 400-case byte overshoot kept as a recorded interpolation miss; both known limits stated."
+          },
+          {
+            "dimensionId": "returned-bytes-are-measured",
+            "score": 9,
+            "pass": true,
+            "evidence": "All five success cases show JSON sizes and PNG-header-decoded sizes (540x1200, 400x889), bytes, base64, sizeBytes==disk, elapsed ms; script lines described not pasted."
+          },
+          {
+            "dimensionId": "saved-file-untouched-and-no-reencode",
+            "score": 10,
+            "pass": true,
+            "evidence": "Equal sha256 for omitted/1080/2000; differing hash and saved header 1080x2400 for 540/400; the narrowed-case pair exceeds the 8 tier."
+          },
+          {
+            "dimensionId": "two-refusal-kinds-observed",
+            "score": 10,
+            "pass": true,
+            "evidence": "Verbatim replies for 0, -5, 1.5 and '400' with per-call folder counts 7/7 and no image block."
+          },
+          {
+            "dimensionId": "smoke-changes-no-product",
+            "score": 9,
+            "pass": true,
+            "evidence": "Baseline diff empty, grep clean, src+package sha256 identical before/after, only the record is new; status listing described not pasted."
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

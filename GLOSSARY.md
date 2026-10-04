@@ -97,12 +97,28 @@ The port that saves a Screenshot's bytes as a new file in the Artifacts Director
 _Avoid_: screenshot saver, image writer
 
 **Take Screenshot**:
-Capturing one Screenshot from a Booted Device, storing it in the Artifacts Directory and handing back its path, size and bytes.
+Capturing one Screenshot from a Booted Device, saving the full-size file in the Artifacts Directory, then handing back its path, size, the Shown Size and Screen Size, and the Inline Image bytes.
 _Avoid_: capture screen, grab screen
 
 **Inline Image**:
-The MCP image content block (image/png, base64) that carries the full-size Screenshot in the same tool call result as the Tool Result, so the agent sees the screen without reading a file.
+The MCP image content block (image/png, base64) that carries the full-size Screenshot, or a narrower copy when a Max Width is given, in the same tool call result as the Tool Result, so the agent sees the screen without reading a file.
 _Avoid_: attachment, thumbnail
+
+**Max Width**:
+The most pixels wide an agent asks the Inline Image to be: a whole number of 1 or more, with the aspect ratio kept and the image never enlarged.
+_Avoid_: resize width, scale
+
+**Shown Size**:
+The width and height in pixels of the Inline Image the agent actually receives, which is the Screen Size unless a Max Width made it narrower.
+_Avoid_: requested size, output size
+
+**Screen Size**:
+The width and height in pixels of the full-size Screenshot, read from the image itself.
+_Avoid_: resolution, display size
+
+**Shrink**:
+Producing a narrower PNG copy of a Screenshot for the Inline Image, leaving the saved file unchanged.
+_Avoid_: thumbnail, resize, compress
 
 **Runtime Permission**:
 An Android permission an app declares in its manifest and that the device allows to be granted or revoked while the app is installed.

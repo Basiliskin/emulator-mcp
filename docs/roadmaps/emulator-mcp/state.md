@@ -30,3 +30,5 @@
 - 2026-10-03 | horizon 14 | completed | 5 phases done, 0 amendments, 0 overrides; screen_screenshot Tool delivered, smoke at docs/smoke/horizon-14-screen-screenshot-smoke.md
 - 2026-10-03 | horizon 15 | planned | 5 phases (Claude Code image probe; Take Screenshot returns bytes; image block path in Tool results; screen_screenshot inline; smoke); gate: 0 blockers, 1 major fixed, 5 minor items accepted as debt
 - 2026-10-04 | horizon 15 | completed | 5 phases done; no amendments or overrides; inline Screenshot image shipped; real Claude Code display still not observed
+- 2026-10-04 | horizon 16 | planned | 5 phases (Shrink probe + user choice; Max Width rule and Shrinker contract; PNG Shrink adapter; max_width on screen_screenshot; smoke); gate: 0 blockers, 1 major fixed, 8 minor items accepted as debt
+- 2026-10-04 | horizon 16 | completed | 5 phases done; screen_screenshot max_width verified on a real emulator (sharp 0.35.5); no amendments or overrides

@@ -31,6 +31,7 @@ import { AndroidPermissionSetter } from '../infrastructure/android/android-permi
 import { AndroidScreenCapturer } from '../infrastructure/android/android-screen-capturer.js';
 import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
+import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
@@ -81,6 +82,7 @@ async function main(): Promise<void> {
   const textTyper = new AndroidTextTyper(adb);
   const screenCapturer = new AndroidScreenCapturer(adb);
   const screenshotStore = new FileScreenshotStore({ artifactsDirectory: join(tmpdir(), 'emulator-mcp'), now });
+  const screenshotShrinker = new PngScreenshotShrinker();
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -99,7 +101,7 @@ async function main(): Promise<void> {
     ...uiTools({ pressKey: new PressKey([catalog], keyPresser) }),
     ...permissionTools({ setPermission: new SetPermission([catalog], permissionSetter) }),
     ...textTools({ typeText: new TypeText([catalog], textTyper) }),
-    ...screenTools({ takeScreenshot: new TakeScreenshot([catalog], screenCapturer, screenshotStore) }),
+    ...screenTools({ takeScreenshot: new TakeScreenshot([catalog], screenCapturer, screenshotStore, screenshotShrinker) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

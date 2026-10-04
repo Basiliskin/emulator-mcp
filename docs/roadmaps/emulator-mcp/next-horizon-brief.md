@@ -1,10 +1,10 @@
-# Planning brief for the next horizon (horizon 15)
+# Planning brief for the next horizon (horizon 17)
 
-Written by horizon 14's execution run. A scope hint and a list of open questions — not a phase list.
+Written by horizon 16's planning run (by the orchestrator; no phases were cut for size). A scope hint and a list of open questions — not a phase list.
 
 ## Recommended scope
 
-Horizon 14 delivered the Android `screen_screenshot` Tool (fourteen Tools; smoke record docs/smoke/horizon-14-screen-screenshot-smoke.md). Horizon 15 should pick one next Tool from docs/emulator_mcp.md (candidates: ui_dump, ui_tap, ui_swipe, log_read, open_url) and keep the one-Tool-per-horizon rule. The file-producing Tools after screenshot (ui_dump, log_read) are the first chance to weigh a shared artifact module against the src/infrastructure/artifact/ store; do not extract it before a second consumer exists.
+Horizon 16 adds `max_width` to `screen_screenshot` and reports `shownSize` and `screenSize`. By the build order agreed with the user on 2026-10-03, horizon 17 should be `ui_tap` by coordinates, given in the coordinate space of the image shown, with the server mapping back to the device screen; keep the one-Tool-per-horizon rule and start with Captures of `input tap`. Check first that horizon 16 actually completed and which Shrink method was chosen; `shownSizeFor` in src/domain/screen/max-width.ts is the rule to reuse for mapping.
 
 ## Agreed work not yet delivered (read before planning)
 
@@ -15,12 +15,17 @@ Horizon 14 delivered the Android `screen_screenshot` Tool (fourteen Tools; smoke
 
 ## Unknowns
 
-- Can the MCP client that calls the Tool actually read a file under the system temp folder, or is a path there useless to a sandboxed agent? (open since horizon 13)
-- When a write fails midway, a partial .png may be left behind in the Artifacts Directory (recorded known gap); does it need cleanup once more file-producing Tools exist?
-- A configurable `artifacts_dir` (spec section 26) is still a literal in main.ts; when does it become configuration?
-- Older questions still open, untouched: open_url quoting; ui_type clipboard paste; adb uninstall refusal text; real .apk install timing; monkey exit 137; input tap and logcat output.
+- Does the MCP client itself rescale the Inline Image, so that the Shown Size the server reports is not the size the model sees? Unobserved since horizon 15; it decides how ui_tap maps coordinates.
+- What do `input tap` and `input swipe` print and exit with on API 36.1 for success, mid-boot and Device not running? No Capture exists.
+- Is the Screen Size read from the screenshot always the input coordinate space of `input tap` (rotation, `wm size` override, cutouts)?
+- Older questions still open, untouched: open_url quoting; ui_type clipboard paste; adb uninstall refusal text; real .apk install timing; monkey exit 137; logcat output; configurable artifacts_dir; partial .png after a failed write.
+
+## Decisions the next horizon cannot avoid
+
+- Whether the server remembers the last Shown Size per Device for mapping, or the agent passes the image size with each tap.
+- Whether an eslint rule should forbid image-library and node:zlib imports outside src/infrastructure (horizon 16 uses a grep check).
 
 ## Research to do first
 
-- Read state.md, decisions.md, blockers.md and discoveries.md under docs/roadmaps/emulator-mcp/ and the horizon-14 smoke record.
-- Read the spec section for the chosen Tool, and confirm the baseline recipe: `git for-each-ref refs/baselines` should show horizon-14 and no horizon-15.
+- Read state.md, decisions.md, blockers.md under docs/roadmaps/emulator-mcp/, docs/smoke/horizon-16-shrink-probe.md and the horizon-16 smoke record.
+- Read the spec section for ui_tap in docs/emulator_mcp.md; confirm `git for-each-ref refs/baselines` shows horizon-16 and no horizon-17.

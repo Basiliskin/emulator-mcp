@@ -106,3 +106,6 @@
 - 2026-10-03 | horizon 14 | Known gaps, recorded not built: partial .png left after a mid-write failure is not removed; a very long Device address fails as a write failure.
 - 2026-10-03 | horizon 14 | On Windows Node reports no POSIX permission bits, so the mode-700 check may refuse every folder there; not examined in this horizon.
 - 2026-10-03 | horizon 14 | Artifacts directory half-open: where files go and how names are confined is answered (S3-S9a); configurable artifacts_dir (spec section 26) stays open — see docs/smoke/horizon-14-screen-screenshot-smoke.md
+- 2026-10-04 | horizon 16 | Does the MCP client itself rescale the Inline Image, so that the Shown Size the server reports is not the size the model sees? Unobserved since horizon 15; it decides how ui_tap maps coordinates.
+- 2026-10-04 | horizon 16 | What do `input tap` and `input swipe` print and exit with on API 36.1 for success, mid-boot and Device not running? No Capture exists.
+- 2026-10-04 | horizon 16 | Is the Screen Size read from the screenshot always the input coordinate space of `input tap` (rotation, `wm size` override, cutouts)?

@@ -1,0 +1,116 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-16-android-screenshot-max-width-downscale-roadmap.json",
+  "roadmapTask": "Plan horizon 16 of emulator-mcp: add an optional `max_width` input to the Android `screen_screenshot` Tool so the agent can ask for a narrower Inline Image (aspect ratio kept, never enlarged, saved Screenshot stays full-size and is saved before shrinking), report Shown Size and Screen Size in the Tool Result, opening with a measured comparison of Shrink methods on a real emulator Screenshot that stops for the user's choice before any source edit. ui_tap is horizon 17.",
+  "createdAt": "2026-10-04T07:22:22Z",
+  "updatedAt": "2026-10-04T07:51:52Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "shrink-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T07:22:22Z",
+      "baseRef": "4b3b94dfbf656300ca7de0c97593f2866a69531c",
+      "baseDirty": true,
+      "notes": "Files changed: docs/smoke/horizon-16-shrink-probe.md (new), docs/roadmaps/emulator-mcp/decisions.md (one horizon 16 line). Shrink probe of pngjs, sharp, node:zlib on the 1080x2400 Screenshot; user chose sharp 0.35.5 lanczos3. Baseline ref refs/baselines/horizon-16 = 4b3b94d. Dirty at start (docs only): memory files, horizon-16 roadmap json/md, archive renames; decisions.md already had uncommitted edits before this phase. Verified 2026-10-04T07:34:51Z: gates green, grade passed (9/10/9/9), no re-grade needed.",
+      "completedAt": "2026-10-04T07:34:51Z",
+      "gateRun": "npm run check: pass (exit 0); git diff refs/baselines/horizon-16 -- src package.json package-lock.json: empty; predictions sha256 reproduced",
+      "gradeResult": {
+        "phaseId": "shrink-probe",
+        "dimensionScores": [
+          {
+            "dimensionId": "predictions-provably-first",
+            "score": 9,
+            "pass": true,
+            "evidence": "Predictions above stop rule; times 07:22:51Z vs 07:23:22Z; sha256 reproduces; misses called out in words. Not 10: hash and times self-recorded."
+          },
+          {
+            "dimensionId": "like-for-like-measurement",
+            "score": 10,
+            "pass": true,
+            "evidence": "Full 3x3 on one identified input with five raw timings beside medians; header read-back; filter confound isolated (pngjs/zlib pixel-identical, max diff 0)."
+          },
+          {
+            "dimensionId": "cost-of-ownership-recorded",
+            "score": 9,
+            "pass": true,
+            "evidence": "Exact versions, commands, native yes/no, type package need, hand-written line count and unsupported shapes. Not 10: sharp package count given as top-level folders, not npm ls total."
+          },
+          {
+            "dimensionId": "no-product-change-and-real-stop",
+            "score": 9,
+            "pass": true,
+            "evidence": "Baseline hash matches; empty src/package diff; one correctly formatted decisions line after the user answer. Not 10: git diff --stat check not quoted."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "max-width-domain",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T08:00:00Z",
+      "baseRef": "4b3b94dfbf656300ca7de0c97593f2866a69531c",
+      "baseDirty": true,
+      "notes": "Files changed: src/domain/screen/max-width.ts, max-width.test.ts, screenshot-shrinker.ts (new), GLOSSARY.md (4 entries added). Adds MaxWidth.parse, MAX_WIDTH_RULE, shownSizeFor and the ScreenshotShrinker port. Dirty at start (docs only): memory files, horizon-16 roadmap files, archive renames, shrink-probe doc. No unplanned files.",
+      "completedAt": "2026-10-04T08:10:00Z",
+      "gateRun": "npm run check: pass (exit 0); greps for imports, zlib/library/Buffer in src/domain, PixelSize declarations: clean; GLOSSARY diff additions only",
+      "gradeResult": {
+        "phaseId": "max-width-domain",
+        "dimensionScores": [
+          {
+            "dimensionId": "refused-values-pinned",
+            "score": 10,
+            "pass": true,
+            "evidence": "Named row per refused value incl. -0.5 and -Infinity; code and hint asserted; guard Number.isInteger && >=1."
+          },
+          {
+            "dimensionId": "shown-size-arithmetic",
+            "score": 10,
+            "pass": true,
+            "evidence": "Same-object return for omitted/equal/larger; 1079 and exact-half cases; flat height 1; rounding comment once."
+          },
+          {
+            "dimensionId": "domain-stays-pure",
+            "score": 10,
+            "pass": true,
+            "evidence": "Only planned imports; port file interface plus comments only; PixelSize declared once."
+          },
+          {
+            "dimensionId": "shrinker-contract-is-complete",
+            "score": 10,
+            "pass": true,
+            "evidence": "Signatures exact; header-only and caller-decides statements present beyond the 9 bar."
+          },
+          {
+            "dimensionId": "glossary-terms-added-cleanly",
+            "score": 10,
+            "pass": true,
+            "evidence": "16 added lines, 0 removed; thumbnail only in _Avoid_; matches MAX_WIDTH_RULE."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "png-shrinker-adapter",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-04T07:51:52Z",
+      "baseRef": "4b3b94d",
+      "baseDirty": true,
+      "notes": "Resumed after an interrupted run that left the adapter on disk with the ledger at not-started. Files: src/infrastructure/image/png-screenshot-shrinker.ts + .test.ts (new), package.json (sharp 0.35.5 exact), package-lock.json. sharp + lanczos3, fit fill, SCREENSHOT_FAILED with shared hint, no tenth code. Gates: npm run check pass; zlib/sharp imports only under src/infrastructure; android/artifact/errors.ts diff vs baseline empty."
+    },
+    {
+      "phaseId": "max-width-end-to-end",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "max-width-smoke",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

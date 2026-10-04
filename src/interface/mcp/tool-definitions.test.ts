@@ -29,7 +29,7 @@ function realDefinitions() {
     ),
   };
   const typeText = { execute: vi.fn((input: { device: string; text: string }) => Promise.resolve({ text: input.text })) };
-  const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 }, png: new Uint8Array([1, 2, 3]) })) };
+  const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3, shownSize: { width: 3, height: 4 }, screenSize: { width: 3, height: 4 } }, png: new Uint8Array([1, 2, 3]) })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -101,7 +101,7 @@ describe('Tool definitions', () => {
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
-    ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png']],
+    ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png', 'max_width', 'shownSize', 'screenSize']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
@@ -149,14 +149,28 @@ describe('Tool definitions', () => {
     expect(result).toEqual({ text: 'user@example.com' });
   });
 
-  it('hands screen_screenshot its device', async () => {
-    const takeScreenshot = { execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 }, png: new Uint8Array([1, 2, 3]) })) };
+  it('hands screen_screenshot its device and optional max_width', async () => {
+    const shown = { width: 3, height: 4 };
+    const sizes = { shownSize: shown, screenSize: { width: 6, height: 8 } };
+    const takeScreenshot = {
+      execute: vi.fn(() => Promise.resolve({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3, ...sizes }, png: new Uint8Array([1, 2, 3]) })),
+    };
     const definition = byName(screenTools({ takeScreenshot }), 'screen_screenshot');
     const result = await definition.run({ device: 'Pixel_9' }, { signal: undefined });
-    expect(takeScreenshot.execute).toHaveBeenCalledWith({ device: 'Pixel_9' });
+    expect(takeScreenshot.execute).toHaveBeenCalledWith({ device: 'Pixel_9', maxWidth: undefined });
     expect(result).toBeInstanceOf(ToolOutputWithPng);
     const output = result as ToolOutputWithPng;
-    expect(output.data).toEqual({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3 } });
+    expect(output.data).toEqual({ screenshot: { path: '/artifacts/shot.png', sizeBytes: 3, ...sizes } });
     expect(output.png).toEqual(new Uint8Array([1, 2, 3]));
+
+    await definition.run({ device: 'Pixel_9', max_width: 540 }, { signal: undefined });
+    expect(takeScreenshot.execute).toHaveBeenLastCalledWith({ device: 'Pixel_9', maxWidth: 540 });
+  });
+
+  it('declares max_width as an optional number for screen_screenshot', () => {
+    const schema = z.toJSONSchema(z.object(byName(realDefinitions().definitions, 'screen_screenshot').inputShape)) as {
+      properties: Record<string, { type: string }>;
+    };
+    expect(schema.properties['max_width']?.type).toBe('number');
   });
 });

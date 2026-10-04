@@ -173,11 +173,16 @@ describe('createServer', () => {
 
   describe('the screen_screenshot Tool', () => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 255, 7]);
-    const saved = { path: '/artifacts/shot.png', sizeBytes: png.byteLength };
+    const saved = {
+      path: '/artifacts/shot.png',
+      sizeBytes: png.byteLength,
+      shownSize: { width: 540, height: 1200 },
+      screenSize: { width: 1080, height: 2400 },
+    };
 
-    async function callScreenshot(execute: () => Promise<{ screenshot: typeof saved; png: Uint8Array }>) {
+    async function callScreenshot(execute: () => Promise<{ screenshot: typeof saved; png: Uint8Array }>, args: Record<string, unknown> = { device: 'Pixel_9' }) {
       const connected = await connect(...screenTools({ takeScreenshot: { execute } }));
-      return connected.callTool({ name: 'screen_screenshot', arguments: { device: 'Pixel_9' } });
+      return connected.callTool({ name: 'screen_screenshot', arguments: args });
     }
 
     it('returns the unchanged JSON text block and then the Screenshot as an image/png block', async () => {
@@ -187,6 +192,14 @@ describe('createServer', () => {
       expect(JSON.parse(textOf(result))).toEqual({ ok: true, screenshot: saved });
       expect(blocksOf(result)[1]?.mimeType).toBe('image/png');
       expect(new Uint8Array(Buffer.from(blocksOf(result)[1]?.data ?? '', 'base64'))).toEqual(png);
+    });
+
+    it('refuses a non-number max_width with the SDK plain-text error, not a Tool Result', async () => {
+      const execute = vi.fn(() => Promise.resolve({ screenshot: saved, png }));
+      const result = await callScreenshot(execute, { device: 'Pixel_9', max_width: '400' });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain('Input validation error');
+      expect(execute).not.toHaveBeenCalled();
     });
 
     it('returns one error block and no image when the device is not booted', async () => {
