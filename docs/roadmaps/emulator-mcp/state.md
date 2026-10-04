@@ -38,3 +38,5 @@
 - 2026-10-04 | horizon 18 | completed | 5 phases done; ui_dump registered 17th, real-emulator smoke held (heavy screen 93 elements, 13 KB, 2.2 s), no amendments or overrides — see horizon-18 roadmap.md
 - 2026-10-04 | horizon 19 | planned | 2 phases (Selector matching + TapElement use case; ui_tap_element Tool + smoke); lite path; gate: 0 blockers, 1 major fixed, 3 minor items accepted as debt
 - 2026-10-04 | horizon 19 | completed | 2 phases, ui_tap_element is the eighteenth Tool; smoke 8/8 on emulator-5554, no amendments or overrides
+- 2026-10-04 | horizon 20 | planned | 6 phases (URL test variant; quoting probe; URL rule; use case + adapter; register open_url; smoke); full path; gate: 0 blockers, 0 major, 4 minor (3 fixed)
+- 2026-10-04 | horizon 20 | completed | 6 phases, open_url is the 19th Tool; read-back equal on emulator — see horizon-20 roadmap.md

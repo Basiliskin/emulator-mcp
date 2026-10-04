@@ -175,3 +175,11 @@ _Avoid_: hit, result, candidate
 **Trimmed Dump**:
 The UI Tree as `ui_dump` returns it: the Screen Size plus a flat list of UI Elements, each keeping only its Bounds, text, type and id.
 _Avoid_: XML dump, full dump, hierarchy
+
+**URL Rule**:
+The whitelist a URL must meet before `open_url` sends it: printable ASCII or newline, at least one non-whitespace character, a maximum length. Characters outside it are rejected, never escaped or encoded for the agent.
+_Avoid_: URL validation, URL sanitizing
+
+**Open URL**:
+Asking a Booted Device to show one URL by sending it a VIEW intent; success means the Device accepted the request, not that a page finished loading.
+_Avoid_: browse, navigate, load page

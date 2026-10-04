@@ -10,6 +10,7 @@ import { GetDeviceStatus } from '../application/get-device-status.js';
 import { InstallApp } from '../application/install-app.js';
 import { LaunchApp } from '../application/launch-app.js';
 import { ListDevices } from '../application/list-devices.js';
+import { OpenUrl } from '../application/open-url.js';
 import { PressKey } from '../application/press-key.js';
 import { SetPermission } from '../application/set-permission.js';
 import { ShutdownDevice } from '../application/shutdown-device.js';
@@ -37,6 +38,7 @@ import { AndroidScreenCapturer } from '../infrastructure/android/android-screen-
 import { AndroidScreenSwiper } from '../infrastructure/android/android-screen-swiper.js';
 import { AndroidScreenTapper } from '../infrastructure/android/android-screen-tapper.js';
 import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.js';
+import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
@@ -52,6 +54,7 @@ import { screenTools } from './mcp/screen-tools.js';
 import { createServer } from './mcp/server.js';
 import { textTools } from './mcp/text-tools.js';
 import { uiTools } from './mcp/ui-tools.js';
+import { urlTools } from './mcp/url-tools.js';
 
 async function main(): Promise<void> {
   const registry = new EmulatorProcessRegistry();
@@ -96,6 +99,7 @@ async function main(): Promise<void> {
   const screenTapper = new AndroidScreenTapper(adb);
   const screenSwiper = new AndroidScreenSwiper(adb);
   const uiTreeReader = new AndroidUiTreeReader(adb);
+  const urlOpener = new AndroidUrlOpener(adb);
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog]),
@@ -118,6 +122,7 @@ async function main(): Promise<void> {
     ...gestureTools({ tap: new TapScreen([catalog], screenTapper), swipe: new SwipeScreen([catalog], screenSwiper) }),
     ...dumpTools({ dumpUi: new DumpUi([catalog], uiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
+    ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

@@ -1,0 +1,243 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-20-android-open-url-tool-roadmap.json",
+  "roadmapTask": "Plan horizon 20 of emulator-mcp: build the Android open_url Tool, with a real-emulator quoting probe that fixes the URL rule and a new tools/test-apk VIEW-intent variant that shows the received URL.",
+  "createdAt": "2026-10-04T11:28:11.270Z",
+  "updatedAt": "2026-10-04T12:04:03Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "add-url-view-test-variant",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T11:28:18.478Z",
+      "baseRef": "ae92247b3e74127906494e2280a528be99c8fa37",
+      "baseDirty": true,
+      "notes": "Dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md and horizon-20 roadmap files (untracked). refs/baselines/horizon-20 created. Files: tools/test-apk/build.sh, src-url-view/MainActivity.java, README.md, __fixtures__/url-view-readback-control.json, discoveries.md. Adds --with-url-view variant (mcpurl VIEW filter, singleTop, shows data in onCreate/onNewIntent, NO_URL_RECEIVED sentinel); control fixture equal; five old variants badging+dex unchanged; device left as found. Graded pass by subagent; no 10s. compensation known: delete build.sh arm, src-url-view/, control fixture.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T11:30:46.310Z",
+      "gateRun": "npm run check: pass; build.sh x6 + before/after aapt2 badging and classes.dex sha256 for five old variants: identical; real emulator control run (cold, warm, no-data sentinel)",
+      "gradeResult": {
+        "phaseId": "add-url-view-test-variant",
+        "dimensionScores": [
+          {
+            "dimensionId": "url-view-variant-builds-and-installs",
+            "score": 8,
+            "pass": true,
+            "evidence": "Builds, package urlview, VIEW filter inside activity, singleTop, getDataString in onCreate/onNewIntent, sentinel present; grader could not independently confirm warm/no-data runs."
+          },
+          {
+            "dimensionId": "existing-variants-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "Five old variants badging and dex sha256 identical; build.sh diff is additive only."
+          },
+          {
+            "dimensionId": "readback-control-fixture",
+            "score": 9,
+            "pass": true,
+            "evidence": "sent equals readBack, URL has path/query/fragment, argv, serial and raw node recorded."
+          },
+          {
+            "dimensionId": "baseline-ref-and-safe-rollback",
+            "score": 8,
+            "pass": true,
+            "evidence": "Ref resolves to 726567c, 491 src and 7 tools files, stash list empty."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "probe-url-quoting-forms",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T11:36:09.000Z",
+      "baseRef": "ae92247b3e74127906494e2280a528be99c8fa37",
+      "baseDirty": true,
+      "notes": "Dirty at start: horizon-20 roadmap files, memory docs, tools/test-apk changes and url-view-readback-control.json from phase 1. Pre-run emulator packages with testapp: textfield, nolauncher. Files: src/infrastructure/android/__fixtures__/am-start-view-quoted-probe.json (new, 191 rows, 4 forms), docs/roadmaps/emulator-mcp/decisions.md, discoveries.md. Rule: form single-escaped, 37/37 survive, no marker executed. Variant uninstalled; device as found. Old quoting-probe fixture untouched. Graded pass by subagent. compensation known: delete new fixture and the decisions.md/discoveries.md lines.",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-04T11:49:41.000Z",
+      "gradeResult": {
+        "phaseId": "probe-url-quoting-forms",
+        "dimensionScores": [
+          {
+            "dimensionId": "probe-fixture-per-character-evidence",
+            "score": 9,
+            "pass": true
+          },
+          {
+            "dimensionId": "execute-cases-use-safe-marker",
+            "score": 9,
+            "pass": true
+          },
+          {
+            "dimensionId": "machine-readable-rule-object",
+            "score": 9,
+            "pass": true
+          },
+          {
+            "dimensionId": "probe-device-left-as-found",
+            "score": 10,
+            "pass": true
+          }
+        ],
+        "overallPass": true
+      },
+      "gateRun": "npm run check: pass; fixture jq checks (rule object, classes, sent==readBack agreement, no destructive payload) pass; adb: only textfield+nolauncher packages, no urlview activity; no src/*.ts changes"
+    },
+    {
+      "phaseId": "add-url-rule-value-object",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T11:54:22Z",
+      "baseRef": "ae92247b3e74127906494e2280a528be99c8fa37",
+      "baseDirty": true,
+      "notes": "Already dirty at start: memory files, tools/test-apk, horizon-20 files, fixtures (earlier phases). Files: src/domain/url/url.ts, url.test.ts, GLOSSARY.md, decisions.md. Adds Url value object (printable ASCII+newline, max 2048, rejects empty/whitespace-only) from quoted-probe rule. compensation: delete src/domain/url/ and revert GLOSSARY/decisions entries.",
+      "gateRun": "npm run check (exit 0, 71 files, 1077 tests)",
+      "completedAt": "2026-10-04T11:55:22Z",
+      "gradeResult": {
+        "phaseId": "add-url-rule-value-object",
+        "dimensionScores": [
+          {
+            "dimensionId": "whitelist-derived-from-fixture",
+            "score": 8,
+            "pass": true,
+            "evidence": "ALLOWED matches fixture rule.basis; test table mirrors rows; not 10: no programmatic diff against fixture"
+          },
+          {
+            "dimensionId": "rejection-boundaries-and-error-shape",
+            "score": 9,
+            "pass": true,
+            "evidence": "code+hint asserted, MAX_LENGTH boundary, empty, whitespace-only, anchored regex; not 10: some cases assert code only"
+          },
+          {
+            "dimensionId": "domain-purity-and-fallback",
+            "score": 8,
+            "pass": true,
+            "evidence": "only vitest and shared/errors imports, branded type with ts-expect-error, npm run check exit 0"
+          },
+          {
+            "dimensionId": "glossary-terms-for-readers",
+            "score": 8,
+            "pass": true,
+            "evidence": "two additive entries in file format with _Avoid_; max length number not stated"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-open-url-use-case-and-adapter",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T11:56:48Z",
+      "baseRef": "ae92247b3e74127906494e2280a528be99c8fa37",
+      "baseDirty": true,
+      "notes": "Files: src/domain/url/url-opener.ts, src/application/open-url.ts(+test), src/infrastructure/android/am-start-view-parser.ts(+test), android-url-opener.ts(+test), src/domain/shared/errors.ts(+test), decisions.md. New ErrorCode URL_NOT_HANDLED (spec section 25 has no URL code). Device-not-running Capture maps to DEVICE_NOT_BOOTED via existing Adb.shell, not DEVICE_NOT_FOUND as the rubric wording implies. Graded pass by subagent. compensation: revert new files and the ErrorCode addition.",
+      "completedAt": "2026-10-04T11:58:53Z",
+      "unplannedFiles": [],
+      "gateRun": "npm run check: pass (1117 tests); mutation check: dropping the single-escaped wrapper failed 14/14 adapter tests, reverted",
+      "gradeResult": {
+        "overallPass": true,
+        "dimensions": [
+          {
+            "dimensionId": "adb-argv-and-quoting-assertions",
+            "score": 10,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "dimensionId": "failure-path-tests-non-vacuous",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "dimensionId": "no-handler-error-code",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          },
+          {
+            "dimensionId": "layering-and-port-shape",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "register-open-url-tool",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T12:00:45Z",
+      "baseRef": "ae92247b3e74127906494e2280a528be99c8fa37",
+      "baseDirty": true,
+      "unplannedFiles": [],
+      "notes": "Dirty at start: earlier horizon-20 phases. Files: src/interface/mcp/url-tools.ts, url-tools.test.ts (new), src/interface/main.ts, tool-definitions.test.ts. Registers open_url last (device,url) with URL_RULE in description; rejection tests use a control char because the decided rule allows backtick (rubric wording 'executing character' is stale). compensation: remove urlTools import/registration from main.ts, revert tool-definitions.test.ts pins to eighteen, delete url-tools files.",
+      "completedAt": "2026-10-04T12:01:22Z",
+      "gateRun": "npm run check: pass (1126 tests); no console.* in url-tools.ts; git status: only the four planned files under src/interface",
+      "gradeResult": {
+        "phaseId": "register-open-url-tool",
+        "dimensionScores": [
+          {
+            "dimensionId": "tool-registered-nineteenth-with-contract",
+            "score": 9,
+            "pass": true,
+            "evidence": "count 19, order ends open_url, requiredArguments [device,url], fake updated, urlTools after elementTools; no assertion on extra fields"
+          },
+          {
+            "dimensionId": "rejected-url-no-adb-and-structured-error",
+            "score": 10,
+            "pass": true,
+            "evidence": "five rejected inputs each assert INVALID_ARGUMENT, URL_RULE hint and zero adb calls; success asserts {url} and one argv"
+          },
+          {
+            "dimensionId": "description-states-rule-and-success-meaning",
+            "score": 9,
+            "pass": true,
+            "evidence": "URL_RULE interpolated; states intent accepted, not page loaded; lint clean"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "smoke-open-url-on-emulator",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-04T12:02:00Z",
+      "baseRef": "ae92247b3e74127906494e2280a528be99c8fa37",
+      "baseDirty": true,
+      "notes": "Dirty at start: horizon-20 work from phases 1-5 (src/, tools/test-apk, memory docs, fixtures). Files: docs/smoke/horizon-20-open-url-smoke.md (new), docs/roadmaps/emulator-mcp/{discoveries,state}.md. Smoke run on built dist over stdio; variant uninstalled; not-running row not run live (single AVD). compensation: delete smoke doc and the added discoveries/state lines.",
+      "completedAt": "2026-10-04T12:04:03Z",
+      "unplannedFiles": [],
+      "gateRun": "npm run check: pass (75 files, 1126 tests); smoke on built dist over stdio; adb: urlview uninstalled",
+      "gradeResult": {
+        "phaseId": "smoke-open-url-on-emulator",
+        "dimensionScores": [
+          {
+            "dimensionId": "smoke-doc-readback-equals-sent",
+            "score": 9,
+            "pass": true,
+            "evidence": "Raw sent/read-back strings equal; ui_dump excerpt summarised."
+          },
+          {
+            "dimensionId": "predictions-before-observations",
+            "score": 7,
+            "pass": true,
+            "evidence": "Not-running row not run live (single AVD); stated plainly."
+          },
+          {
+            "dimensionId": "smoke-uses-built-dist-and-leaves-device-clean",
+            "score": 8,
+            "pass": true,
+            "evidence": "dist over stdio, variant uninstalled, client outside repo."
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

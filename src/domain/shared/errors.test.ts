@@ -38,4 +38,10 @@ describe('DomainError', () => {
     expect(error.code).toBe('SCREENSHOT_FAILED');
     expect(error.hint).toBe('try again');
   });
+
+  it('accepts URL_NOT_HANDLED as a code', () => {
+    const error = new DomainError('URL_NOT_HANDLED', 'No app can open this URL', 'install a handler');
+    expect(error.code).toBe('URL_NOT_HANDLED');
+    expect(error.hint).toBe('install a handler');
+  });
 });

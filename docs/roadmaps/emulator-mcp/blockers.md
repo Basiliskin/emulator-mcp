@@ -109,3 +109,6 @@
 - 2026-10-04 | horizon 16 | Does the MCP client itself rescale the Inline Image, so that the Shown Size the server reports is not the size the model sees? Unobserved since horizon 15; it decides how ui_tap maps coordinates.
 - 2026-10-04 | horizon 16 | What do `input tap` and `input swipe` print and exit with on API 36.1 for success, mid-boot and Device not running? No Capture exists.
 - 2026-10-04 | horizon 16 | Is the Screen Size read from the screenshot always the input coordinate space of `input tap` (rotation, `wm size` override, cutouts)?
+- 2026-10-04 | horizon 20 | Which signal makes screen_wait_for_change fire (ui_dump tree, pixels or both), and how are clock and cursor blink kept from counting? — see horizon-20 roadmap.md
+- 2026-10-04 | horizon 20 | Can a test variant change its own screen on a timer so a wait that times out and one that succeeds are both provable? — see horizon-20 roadmap.md
+- 2026-10-04 | horizon 20 | Defaults and ceiling for screen_wait_for_change timeout and poll interval versus the 30 s Adb timeout and client limit? — see horizon-20 roadmap.md

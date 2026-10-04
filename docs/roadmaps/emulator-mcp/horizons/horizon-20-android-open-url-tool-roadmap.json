@@ -1,0 +1,832 @@
+{
+  "task": "Plan horizon 20 of emulator-mcp: build the Android open_url Tool, with a real-emulator quoting probe that fixes the URL rule and a new tools/test-apk VIEW-intent variant that shows the received URL.",
+  "analysis": {
+    "objective": "Deliver the Android `open_url` Tool (nineteenth Tool) that opens a URL on a booted Android Device via `am start -a android.intent.action.VIEW -d <url>`, with its accepted/rejected URL characters decided by a recorded real-emulator quoting probe and its success proven by reading the received URL back from a new test-apk variant.",
+    "successDefinition": "(1) PROBE: a real-emulator probe of the single-quote-wrapped URL form (plus any other form the planner names) is recorded as a committed fixture beside am-start-view-quoting-probe.json, covering & ? ; = # % space $ and ' with a PROBE_RAN-style marker, each character classed survives/mangled/executes; the result is written into decisions.md before any rule code. (2) URL RULE: a domain value object accepts exactly what the probe shows is delivered intact and rejects everything else; unit tests cover every probed character, empty and over-length. (3) TEST APP: tools/test-apk gains a variant with a VIEW intent filter whose activity shows the received data URL as on-screen text, built by build.sh; usage text and README updated (README still says four variants). (4) USE CASE AND ADAPTER: an Open Url use case plus an Android adapter map the committed am-start-view Captures (exit 0 + 'Starting: Intent' success; exit 1 no handler to a new non-colliding error; not-running and mid-boot to existing codes). (5) TOOL: open_url registered with a zod schema (device address plus url), description states the URL rule, rejected URLs return a structured error without running adb; existing Tool files change only to register it. (6) SMOKE: docs/smoke/horizon-20-open-url-smoke.md on a real emulator installs the variant, calls open_url, reads the URL back with ui_dump equal to what was sent, and records no-handler, rejected URL and Device-not-running with prediction vs observation; Device left as found. (7) npm run check is green.",
+    "assumptions": [
+      "Horizon 19 completed; refs/baselines shows horizon-19 and no horizon-20.",
+      "Android emulator, adb and the test-apk toolchain (aapt2/d8/apksigner, explicit JAVA_HOME) are available as in earlier horizons.",
+      "The existing probe shows for a bare URL: ; & | newline $() and backticks execute; space, quotes, backslash, $ and % are mangled; ? and # cut the host. A single-quote wrapping form is untested; that is the gap the probe fills.",
+      "Success is the shape of exit and stdout (exit 0 with 'Starting: Intent'); the Tool result says the intent was dispatched, not that a page loaded.",
+      "The default 30 s Adb timeout fits am start.",
+      "If the probe shows a quoting form delivers & ? ; = # % intact, adopting it is recorded in decisions.md; if none works, strict rejection is the fallback rule and the horizon still completes.",
+      "Open Url follows the Press Key / Type Text / Tap Screen use case shape; the adapter sits in src/infrastructure/android.",
+      "The URL Test Variant receives the intent through a custom or http scheme the smoke chooses, so the smoke never depends on an installed browser."
+    ],
+    "risks": [
+      "No quoting form may be safe for & ; $ or ', so the Tool would reject every URL with a query string; the Tool description must state the rule.",
+      "Host-side quoting is ignored but device-side quoting is not: adapter and tests must assert the exact argv or probe and production diverge.",
+      "A URL that executes shell code on the device is a command-injection path; the rule must be a whitelist and tests must include the probe's executing characters.",
+      "The test-apk build has no resource pipeline; the activity must draw its text in code, use a distinct package name, and ui_dump must expose its text (text-field variant is the model).",
+      "A long URL may be wrapped or dropped by ui_dump's node filter; the smoke must confirm a byte-equal read-back for the permitted set.",
+      "No-handler vs success depends on apps the image ships; the no-handler Capture stays the committed one.",
+      "am start can exit 0 with a Warning line; the adapter must not treat Warning as failure.",
+      "The probe sends executing characters to a real emulator and may leave side effects; it cleans up and records the Device left as found.",
+      "Scope creep: scheme allow-listing, URL length, percent-encoding on the agent's behalf and iOS parity each need their own evidence.",
+      "Registering a nineteenth Tool changes Tool-count tests, which must be updated without editing other Tool definitions."
+    ],
+    "outOfScope": [
+      "iOS xcrun simctl openurl — iOS is not built yet; Android only.",
+      "Auto-encoding or percent-escaping the agent's URL — silent rewriting delivers a different URL than asked.",
+      "Verifying a specific app rendered the page or waiting for page load — that is screen_wait_for_change, the next Tool.",
+      "Non-VIEW intents, explicit components (-n), package targeting (-p), extras or flags — each is a separate Tool or decision.",
+      "Clipboard or helper-app delivery of URLs no quoting form carries — deferred by the user for ui_type already.",
+      "The Boot port and Ownership refactoring and other architecture-backlog items — scheduled for the horizon that touches device lifecycle.",
+      "Other Tools in the build order (screen_wait_for_change, screen_info, device_demo_mode) — one Tool per horizon.",
+      "Changes to existing Tool files, shared Adb or CommandRunner behaviour beyond registering the Tool and adding an Adb method the adapter needs.",
+      "Older open questions (real .apk install timing, adb uninstall refusal text, monkey exit 137, artifacts_dir, partial .png, MCP client image rescaling) — unrelated to open_url."
+    ],
+    "domainShape": "technical",
+    "domainShapeReason": "The task is a device-automation adapter (adb command, shell quoting, a test APK and a smoke) with no business entities or workflow rules a domain expert would recognise.",
+    "ubiquitousLanguage": [
+      {
+        "term": "Open URL",
+        "meaning": "The Tool and use case that asks a Device to show a URL by dispatching an Android VIEW intent through am start."
+      },
+      {
+        "term": "URL Rule",
+        "meaning": "The whitelist of URL characters the Tool accepts, fixed only after the quoting probe."
+      },
+      {
+        "term": "Quoting Probe",
+        "meaning": "The recorded real-emulator experiment sending each special character, bare and in a quoting form, through adb shell am start -d and classing it survives, mangled or executes."
+      },
+      {
+        "term": "VIEW Intent",
+        "meaning": "The Android intent (android.intent.action.VIEW with a data URL) that am start sends to an app declaring a matching filter."
+      },
+      {
+        "term": "No Handler",
+        "meaning": "The outcome where no app handles the URL: exit 1 with an error on stderr, mapped to a distinct Tool error."
+      },
+      {
+        "term": "URL Test Variant",
+        "meaning": "The new tools/test-apk variant with a VIEW intent filter whose activity shows the received URL as on-screen text."
+      },
+      {
+        "term": "Read-back",
+        "meaning": "Using ui_dump to read the URL text off the URL Test Variant's screen and compare it with what open_url sent."
+      },
+      {
+        "term": "Capture",
+        "meaning": "A committed fixture of real adb output (stdout, stderr, exit code) that adapter tests run against."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "existing am start Captures",
+      "finding": "am-start-view.{success,no-handler,mid-boot,device-not-running}.{exitcode,stdout,stderr}.txt and timing exist. success exit 0 'Starting: Intent {...}'; no-handler exit 1 stderr 'Error: Activity not started, unable to resolve Intent'; mid-boot exit 20 and device-not-running are already mapped inside Adb.shell.",
+      "filePath": "src/infrastructure/android/__fixtures__/am-start-view.no-handler.stderr.txt",
+      "implication": "No new Capture phase for outcome shapes; adapter parse is exit 0 + 'Starting:' success, exit 1 + 'unable to resolve Intent' no-handler. Spec text implying exit 0 for no-handler is wrong."
+    },
+    {
+      "area": "quoting probe is bare form only",
+      "finding": "am-start-view-quoting-probe.json has 26 bare-form cases; no quoted form tried and nothing read back from a receiving app. am echoes only scheme and host, so path/query/fragment cannot be verified from stdout. Already-running task gives 'Warning: Activity not started, its current task has been brought to the front'.",
+      "filePath": "src/infrastructure/android/__fixtures__/am-start-view-quoting-probe.json",
+      "implication": "Create a sibling fixture (e.g. am-start-view-quoted-probe.json), do not edit the old one. Rows count as 'survives' only when read back byte for byte from the new variant."
+    },
+    {
+      "area": "horizon 12 probe template",
+      "finding": "Horizon 12 ran a control fixture proving the read-back instrument, then Step A pilot of every quoting form on the hardest characters, Step B full list for the bare control plus at most 2 surviving forms, force-stop and relaunch between rows, ending with a machine-readable 'rule' object (form, basis.allowedAllSurvive, rejectedNotSurviving, rejectedNotProbed). Command-running cases use only an echo of a unique marker. Decisions appended to decisions.md as '[fixture rule.basis]'.",
+      "filePath": "docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.json",
+      "implication": "Shape the probe phase the same way; the Url value object cites the fixture rule."
+    },
+    {
+      "area": "value object pattern",
+      "finding": "src/domain/input/typed-text.ts: branded string, ALLOWED regex, MAX_LENGTH, exported *_RULE string, parse() throws DomainError('INVALID_ARGUMENT', ..., hint); header comment cites the fixture; companion .test.ts. Domain may not import fs/child_process (guard g1).",
+      "filePath": "src/domain/input/typed-text.ts",
+      "implication": "URL rule is pure code in a new src/domain/url/ folder with a *_RULE constant derived from probe rows."
+    },
+    {
+      "area": "adapter pattern",
+      "finding": "AndroidTextTyper calls adb.shell(address, ['input','text', `'${text}'`]) and cites the probe form. Typed failures use a small parser file (pm-permission-parser.ts, monkey-launch-parser.ts) and the adapter maps outcomes to DomainErrors. Adb.shell already maps device-not-running and exit 20 to DEVICE_NOT_BOOTED. Quoting is the adapter's job.",
+      "filePath": "src/infrastructure/android/android-text-typer.ts",
+      "implication": "AndroidUrlOpener calls adb.shell with am start -a VIEW -d <quoted url>; add an am-start-view parser with a test over the committed fixtures."
+    },
+    {
+      "area": "ErrorCode union",
+      "finding": "ErrorCode is a closed union of 12 codes, no no-handler code; each Tool adds the codes it first emits; names follow docs/emulator_mcp.md section 25. ToolFailure carries code, message, hint only. errors.test.ts may pin the union.",
+      "filePath": "src/domain/shared/errors.ts",
+      "implication": "Decide in the slice phase: new code (e.g. URL_NOT_HANDLED, check spec section 25 first) vs COMMAND_FAILED."
+    },
+    {
+      "area": "Tool slice structure",
+      "finding": "Port in src/domain/<ctx>/, use case in src/application/<verb>-<noun>.ts with constructor(catalogs, port) calling lookUpBootedDevice before parsing value objects, adapter in src/infrastructure/android/, group file src/interface/mcp/<group>-tools.ts using defineTool. Unknown device gives DEVICE_NOT_FOUND before INVALID_ARGUMENT. Application tests use hand-written recording fakes.",
+      "filePath": "src/application/type-text.ts",
+      "implication": "New url context, open-url use case, url-tools.ts group file; existing group files not edited."
+    },
+    {
+      "area": "registration and pinned count",
+      "finding": "Composition root is src/interface/main.ts; new group appended last after elementTools. src/interface/mcp/tool-definitions.test.ts pins an explicit array of 18 names, requiredArguments per Tool, per-Tool run tests with a realDefinitions() helper that needs the new group's fake.",
+      "filePath": "src/interface/mcp/tool-definitions.test.ts",
+      "implication": "The wiring phase edits that test in three places (nineteen, order, requiredArguments ['device','url'], run test, realDefinitions fake) and main.ts imports and spread."
+    },
+    {
+      "area": "test-apk build mechanics",
+      "finding": "build.sh takes one variant flag via a case statement (package, out_name, strip_launcher, add_permission, java_src_dir); five variants exist; usage line stale; README says 'four variants' twice. One shared AndroidManifest.xml with @PACKAGE@ and a single launcher filter; variants injected by sed; javac compiles only $java_src_dir/MainActivity.java; no resource pipeline, UI built in code; distinct package per variant.",
+      "filePath": "tools/test-apk/build.sh",
+      "implication": "Add a sixth arm (e.g. --with-url-view, package com.example.testapp.urlview, src-url-view/) injecting a VIEW intent filter via sed before </activity>; prove existing variants unchanged (aapt2 badging and classes.dex sha256 before/after) as horizon 12 did; fix usage and README count."
+    },
+    {
+      "area": "read-back instrument",
+      "finding": "Only read-back is adb shell uiautomator dump /sdcard/mcp-readback.xml + exec-out cat (text attribute, XML escapes). No variant reads getIntent().getData(). A second am start on a running task is not delivered to onCreate unless onNewIntent is implemented.",
+      "filePath": "tools/test-apk/src-text-field/MainActivity.java",
+      "implication": "New MainActivity shows getDataString() in onCreate and onNewIntent (setIntent), singleTop/singleTask, and a sentinel/counter when nothing was received. Now ui_dump also exists as the read-back."
+    },
+    {
+      "area": "smoke shape",
+      "finding": "docs/smoke/horizon-NN-<tool>-smoke.md: header (date, AVD, Address, API, screen, baseline ref, apk flag), method (npm run build, spawn node dist/interface/main.ts, ad hoc StdioClient kept outside repo), Predictions table written before the first call, Results table, mismatches recorded as mismatches. Phases that append to memory files must list them in filesAffected or they show as unplannedFiles.",
+      "filePath": "docs/smoke/horizon-19-ui-tap-element-smoke.md",
+      "implication": "Write docs/smoke/horizon-20-open-url-smoke.md in that shape with predictions for tools/list (19, open_url last), delivered URL, query+fragment, unhandled scheme, rejected URL, unknown Device, shut-down Device."
+    },
+    {
+      "area": "baseline ref convention",
+      "finding": "Every horizon's phase 0 creates refs/baselines/horizon-NN via git add -N ., a tree from a temporary GIT_INDEX_FILE covering src and tools, commit-tree, update-ref; no stash, reset or clean. horizon-09..19 exist. Not in the guards file.",
+      "filePath": "docs/roadmaps/emulator-mcp/horizons/horizon-12-android-ui-type-tool-roadmap.json",
+      "implication": "First phase creates refs/baselines/horizon-20 this way; no phase uses git stash/reset/clean."
+    },
+    {
+      "area": "spec for open_url",
+      "finding": "docs/emulator_mcp.md section 15 gives only the adb and simctl command lines; no argument list, output or errors. Tool Results elsewhere echo parsed input.",
+      "filePath": "docs/emulator_mcp.md",
+      "implication": "Plan defines input { device, url }, result echoing { url }, description saying success means the device accepted the intent, not that a page rendered. iOS out."
+    },
+    {
+      "area": "guards g1-g5",
+      "finding": "eslint blocks domain importing application/infrastructure/interface/fs/child_process and application importing infrastructure/interface/fs; infrastructure may not import interface; no-console except console.error; npm run check (tsc, eslint, vitest) is the only gate, runs without an emulator; tools/ is outside tsc, lint and tests. Probe and smoke need the emulator (emulator-5554, API 36.1, 1080x2400) started by hand and the SDK build-tools 36.1.0 and Android Studio JBR.",
+      "filePath": "eslint.config.js",
+      "implication": "Probe/smoke gates are Capture evidence and read-back; unit tests use committed fixtures offline; domain tests cannot read fixtures with fs, so fixture-driven tests live in src/infrastructure/android or embed the table."
+    },
+    {
+      "area": "domain home for URL",
+      "finding": "No URL code exists under src/domain (app, device, input, permission, screen, shared, ui); GLOSSARY.md has no URL term and uses bold terms with _Avoid_ lists.",
+      "filePath": "src/domain",
+      "implication": "New src/domain/url/ (url.ts + url-opener.ts) and url-tools.ts; add glossary entries; record the choice in decisions.md."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Files under src/domain may not import from src/application, src/infrastructure or src/interface, nor child_process or fs modules (no-restricted-imports).",
+      "paths": [
+        "src/domain/**/*.ts"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g2",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Files under src/application may not import from src/infrastructure or src/interface, nor child_process or fs modules (no-restricted-imports).",
+      "paths": [
+        "src/application/**/*.ts"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g3",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Files under src/infrastructure may not import from src/interface (no-restricted-imports).",
+      "paths": [
+        "src/infrastructure/**/*.ts"
+      ],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g4",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "console.* is an error everywhere except console.error, because stdout carries the MCP protocol (no-console); type-aware typescript-eslint recommended rules also apply.",
+      "paths": [],
+      "command": "npm run lint"
+    },
+    {
+      "id": "g5",
+      "mechanism": "written-rule",
+      "source": "package.json (scripts.check) + docs/roadmaps/emulator-mcp/decisions.md",
+      "trigger": "run by hand / by VERIFY as the automated gate; no git hook or CI runs it",
+      "effect": "requires",
+      "enforces": "npm run check (strict tsc --noEmit, eslint, vitest run) must pass with no emulator running.",
+      "paths": [],
+      "command": "npm run check"
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "add-url-view-test-variant",
+      "order": 0,
+      "name": "Add URL-showing variant to test app",
+      "goal": "Create the refs/baselines/horizon-20 safety ref, then add a sixth tools/test-apk variant whose activity receives a VIEW intent (an Android request to show a web or custom-scheme URL) and draws the received URL as on-screen text. Prove ui_dump can read that text back byte for byte.",
+      "rationale": "The quoting probe and the final smoke both need an app on the Device that shows exactly which URL it received. Without it, the only evidence is am's echo of scheme and host, which hides the path, query and fragment. The baseline ref is the rollback point earlier horizons also used.",
+      "filesAffected": [
+        "tools/test-apk/build.sh",
+        "tools/test-apk/src-url-view/MainActivity.java",
+        "tools/test-apk/README.md",
+        "src/infrastructure/android/__fixtures__/url-view-readback-control.json",
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "changes": [
+        "First step: create refs/baselines/horizon-20 the way earlier horizons did. Run git add -N ., build a tree from a temporary GIT_INDEX_FILE covering src and tools, run commit-tree, then update-ref. Do not use git stash, reset or clean.",
+        "Add a sixth case arm to tools/test-apk/build.sh (for example --with-url-view). It uses package com.example.testapp.urlview and java_src_dir src-url-view, and injects a VIEW intent filter with a custom scheme into the shared manifest via sed before </activity>.",
+        "Write tools/test-apk/src-url-view/MainActivity.java. It draws a TextView in code (there is no resource pipeline) showing getDataString() in onCreate and again in onNewIntent after setIntent. It uses singleTop launch mode and shows a sentinel text when no data was received.",
+        "Fix the stale usage line in build.sh and change README.md from 'four variants' to the real count, documenting the new variant.",
+        "Prove the five existing variants are unchanged: compare aapt2 badging and the classes.dex sha256 before and after the edit.",
+        "On the real emulator (emulator-5554, API 36.1, started by hand): build and install the variant, send a plain URL with am start, read it with ui_dump or uiautomator dump, and commit the control fixture. Record the control result in discoveries.md."
+      ],
+      "boundedContext": "test-apk fixture app",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "tools/test-apk/build.sh and src-text-field/MainActivity.java as the model",
+        "Real emulator emulator-5554 (API 36.1) started by hand",
+        "SDK build-tools 36.1.0 and Android Studio JBR with explicit JAVA_HOME"
+      ],
+      "expectedResult": "build.sh --with-url-view produces an installable URL Test Variant APK, and a committed control fixture shows a sent URL read back unchanged from its screen.",
+      "dependsOn": [],
+      "guardNotes": [
+        "g5: tools/ sits outside tsc, eslint and vitest, so npm run check stays green with no emulator; the variant is verified by the control fixture and the before/after badging and sha256 comparison.",
+        "g4: no TypeScript is added, so console.* is not touched."
+      ],
+      "compensation": "Delete the new build.sh arm, src-url-view/ and the control fixture; refs/baselines/horizon-20 is a ref only and can stay or be deleted with update-ref -d.",
+      "rubric": [
+        {
+          "dimensionId": "url-view-variant-builds-and-installs",
+          "label": "URL Test Variant builds and shows the received URL",
+          "ruleStatement": "Running tools/test-apk/build.sh --with-url-view must produce an installable APK (package com.example.testapp.urlview) with a VIEW intent filter, whose activity draws the received data string in both onCreate and onNewIntent (singleTop) and a sentinel when no data arrives. 10 = every path (cold start, warm re-send, no data) verified; 8 = cold and warm verified; minScore is the acceptable bar.",
+          "passCriteria": [
+            "Run `bash tools/test-apk/build.sh --with-url-view` (JAVA_HOME set to the Android Studio JBR): it exits 0 and produces an APK; `aapt2 dump badging <apk>` shows package name com.example.testapp.urlview.",
+            "`grep -n 'getDataString' tools/test-apk/src-url-view/MainActivity.java` matches inside both onCreate and onNewIntent, and `grep -n 'setIntent' tools/test-apk/src-url-view/MainActivity.java` matches in onNewIntent.",
+            "The build.sh manifest injection contains an `android.intent.action.VIEW` intent-filter with a custom scheme and `grep -n singleTop` finds the launch mode for the variant.",
+            "MainActivity.java contains a sentinel string literal rendered when getDataString() is null (grep for it)."
+          ],
+          "failureExamples": [
+            "Variant only updates the text in onCreate, so a second `am start` to the already-running singleTop activity shows the stale first URL (plausible: onNewIntent forgotten or setIntent omitted).",
+            "Manifest sed injects the intent filter after </activity> so the filter is outside the activity and the intent resolves to nothing.",
+            "TextView shows the URL truncated or ellipsized so long query strings are cut off."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "existing-variants-unchanged",
+          "label": "Five existing variants are byte-identical after the edit",
+          "ruleStatement": "Editing build.sh must not change any of the five existing variants' output. 10 = aapt2 badging and classes.dex sha256 compared for all five with identical results and the comparison command shown; 8 = all five compared; minScore is the bar for acceptable.",
+          "passCriteria": [
+            "For each of the five existing flags, build before and after the edit and compare: `diff <(aapt2 dump badging before.apk) <(aapt2 dump badging after.apk)` prints nothing.",
+            "`unzip -p <apk> classes.dex | shasum -a 256` is identical before and after for each of the five existing variants.",
+            "`git diff tools/test-apk/build.sh` shows only an added case arm, the corrected usage line, and no edits inside existing arms."
+          ],
+          "failureExamples": [
+            "Only the default variant was rebuilt and compared while the --with-* variants were assumed unchanged (plausible shortcut).",
+            "The shared manifest sed for the new arm runs unconditionally and adds the VIEW filter to every variant."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "readback-control-fixture",
+          "label": "Control fixture proves ui_dump reads the URL back byte for byte",
+          "ruleStatement": "A committed fixture must be the raw result of a real emulator run: a plain URL sent with am start and read back unchanged from the variant's screen. 10 = fixture holds the sent URL, the dumped text, and the exact commands, and the two compare equal; 8 = sent and read-back equal and raw dump present; minScore is acceptable.",
+          "passCriteria": [
+            "The file src/infrastructure/android/__fixtures__/url-view-readback-control.json exists and `jq . <file>` parses it.",
+            "`jq` extraction of the sent URL and of the text read from the dump gives two identical strings (e.g. `jq -e '.sent == .readBack' <file>` exits 0, adapting to the field names used).",
+            "The fixture records the am start argv and the emulator serial (emulator-5554) it was captured on, and contains the raw ui_dump/uiautomator output rather than a hand-typed value."
+          ],
+          "failureExamples": [
+            "Control URL is a trivial `scheme://host` so path/query/fragment loss would go undetected (plausible: easiest URL chosen).",
+            "Fixture is hand-written from expectation rather than captured, with readBack copy-pasted from sent."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "baseline-ref-and-safe-rollback",
+          "label": "refs/baselines/horizon-20 exists without destructive git",
+          "ruleStatement": "The safety ref must exist and point at a commit whose tree covers src and tools, made without stash/reset/clean. 10 = ref tree verified to contain current src and tools; 8 = ref exists and resolves to a commit; minScore acceptable.",
+          "passCriteria": [
+            "`git rev-parse --verify refs/baselines/horizon-20` exits 0.",
+            "`git ls-tree -r --name-only refs/baselines/horizon-20 | grep -c '^src/'` and the same for `^tools/` are both greater than 0.",
+            "`git stash list` is unchanged from before the phase and `git status --short` still shows the pre-existing modified discoveries.md (no work lost)."
+          ],
+          "failureExamples": [
+            "Ref created from HEAD only, missing uncommitted working-tree files in src and tools (plausible: skipped git add -N and temp index).",
+            "Ref points at a tree with only tools/ because the temp index was built from the wrong pathspec."
+          ],
+          "minScore": 6
+        }
+      ],
+      "healerHint": "Most likely failure is a warm re-send showing a stale URL or the existing variants' dex hashes drifting, so re-check onNewIntent/setIntent and rerun the before/after sha256 comparison for all five arms."
+    },
+    {
+      "id": "probe-url-quoting-forms",
+      "order": 1,
+      "name": "Test URL quoting forms on emulator",
+      "goal": "Run a real-emulator probe that sends special URL characters through adb shell am start -d in the single-quote-wrapped form (and any other form worth testing) and records each character as survives, mangled or executes. Write the resulting URL rule into decisions.md before any rule code is written.",
+      "rationale": "Characters like & ? ; = # % and space behave differently once adb and the device shell have both parsed the command, and some of them execute as shell code. The existing probe covers only the unquoted form. A recorded experiment decides which URLs the Tool may accept safely.",
+      "filesAffected": [
+        "src/infrastructure/android/__fixtures__/am-start-view-quoted-probe.json",
+        "docs/roadmaps/emulator-mcp/decisions.md",
+        "docs/roadmaps/emulator-mcp/discoveries.md"
+      ],
+      "changes": [
+        "Follow the Horizon 12 probe template. Run a pilot of each quoting form on the hardest characters, then the full list for the bare control plus at most two surviving forms. Force-stop and relaunch the URL Test Variant between rows.",
+        "Cover & ? ; = # % space $ and ' (plus backslash, backtick and newline). For command-running cases use only an echo of a unique marker. Class a row 'survives' only when ui_dump reads it back from the variant byte for byte.",
+        "Write the new fixture am-start-view-quoted-probe.json beside the old am-start-view-quoting-probe.json without editing the old one. Include a PROBE_RAN-style marker and a machine-readable rule object (form, basis.allowedAllSurvive, rejectedNotSurviving, rejectedNotProbed).",
+        "Append the chosen URL rule (or the strict-rejection fallback if no form works) to decisions.md as '[fixture rule.basis]'. Record the probe's side effects and that the Device was left as found in discoveries.md."
+      ],
+      "boundedContext": "Android open_url quoting probe",
+      "layer": "infrastructure",
+      "blastRadius": "small",
+      "inputs": [
+        "URL Test Variant APK from the previous phase",
+        "Existing am-start-view-quoting-probe.json",
+        "Real emulator emulator-5554 (API 36.1) started by hand"
+      ],
+      "expectedResult": "The committed am-start-view-quoted-probe.json holds a per-character classification and a rule object, and decisions.md records the URL rule it supports.",
+      "dependsOn": [
+        "add-url-view-test-variant"
+      ],
+      "guardNotes": [
+        "g5: only JSON fixtures and docs change, so npm run check stays green with no emulator.",
+        "g4: no TypeScript is added, so console.* is not touched."
+      ],
+      "compensation": "Revert the new fixture and the decisions.md and discoveries.md entries; uninstall the variant and force-stop the apps on the emulator.",
+      "rubric": [
+        {
+          "dimensionId": "probe-fixture-per-character-evidence",
+          "label": "Probe fixture classifies every required character from real runs",
+          "ruleStatement": "src/infrastructure/android/__fixtures__/am-start-view-quoted-probe.json must hold one row per probed character per tested form, each classed survives, mangled or executes from an actual emulator run, with the old am-start-view-quoting-probe.json untouched. 10 = all required characters, bare control plus each surviving form, raw read-back text per row; 8 = all required characters with classes; minScore acceptable.",
+          "passCriteria": [
+            "`jq . <file>` parses, and `jq '[.rows[].char]'` (adapt to real field names) covers & ? ; = # % space $ ' backslash backtick and newline.",
+            "Every row's class is one of survives, mangled, executes; `jq -e 'all(.rows[]; .class|IN(\"survives\",\"mangled\",\"executes\"))'` exits 0.",
+            "The fixture contains a PROBE_RAN-style marker and the Device serial, and `git diff --stat src/infrastructure/android/__fixtures__/am-start-view-quoting-probe.json` is empty (old fixture unchanged).",
+            "A row has class survives only if its recorded read-back text equals the sent URL: a jq/script comparison of the sent and readBack fields agrees with every `survives` label."
+          ],
+          "failureExamples": [
+            "A row is labelled survives from am's echo of scheme and host without a ui_dump read-back, hiding a mangled path or fragment (plausible: echo looks right).",
+            "Newline and backslash rows are omitted because they are awkward to send through adb.",
+            "Old fixture am-start-view-quoting-probe.json was edited in place to add the new rows."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "execute-cases-use-safe-marker",
+          "label": "Command-running cases are non-destructive and attributable",
+          "ruleStatement": "Rows whose characters can run shell code may only run an echo of a unique marker, and the fixture must show whether the marker was executed. 10 = every executes row backed by a marker found in output and a clean-state check; 8 = marker evidence for each executes row; minScore acceptable.",
+          "passCriteria": [
+            "`grep -ciE \"(^|[^a-z])rm +-|reboot|pm uninstall|settings put\" <fixture>` prints 0 (no destructive payload in any row).",
+            "Each row classed executes has a payload containing a unique marker string and the fixture records that the marker appeared (or did not) in captured output; `jq` can list those rows and each has a non-empty marker field.",
+            "The fixture or its side-effects record shows the variant was force-stopped and relaunched between rows (e.g. a `forceStopped: true` or equivalent per row)."
+          ],
+          "failureExamples": [
+            "A semicolon row is classed survives because the marker echo never printed, but the marker was written to a place the capture did not read (plausible: wrong stream checked).",
+            "State leaks between rows because the activity was not force-stopped, so a previous row's URL is read back as the current one."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "machine-readable-rule-object",
+          "label": "Fixture carries a rule object that matches its own rows",
+          "ruleStatement": "The fixture's rule object (form, basis.allowedAllSurvive, rejectedNotSurviving, rejectedNotProbed) must be derivable from its rows, so the domain phase can consume it unambiguously. 10 = a script re-derives the rule from rows and it equals the recorded object; 8 = fields present and consistent by spot check; minScore acceptable.",
+          "passCriteria": [
+            "`jq -e '.rule.form and .rule.basis.allowedAllSurvive != null and (.rule.basis.rejectedNotSurviving|type==\"array\") and (.rule.basis.rejectedNotProbed|type==\"array\")' <fixture>` exits 0 (adapt path if nested differently).",
+            "Every character listed in the allowed set has a `survives` row in the chosen form, and every character in rejectedNotSurviving has a non-survives row (checked by a jq join of rows against the rule).",
+            "If no form survived, rule.form is the strict-rejection fallback and the allowed set contains only characters surviving in the bare control."
+          ],
+          "failureExamples": [
+            "Rule allows `&` or `;` because they survive in the quoted form, while the rule's own `form` says the adapter will use a different form (plausible: mixing rows from two forms).",
+            "Characters never probed (e.g. `|`, `<`, `>`) are silently left out of both the allowed and the rejected lists instead of being named in rejectedNotProbed."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "probe-device-left-as-found",
+          "label": "Probe leaves the Device clean and touches no source code",
+          "ruleStatement": "After the probe the emulator has no leftover variant app state and the phase changed no TypeScript. 10 = adb checks show clean state and the diff holds only the new fixture and docs; 8 = clean state; minScore acceptable.",
+          "passCriteria": [
+            "`adb -s emulator-5554 shell pm list packages | grep com.example.testapp` returns nothing (or only packages that were present before, per the pre-run listing), and `adb -s emulator-5554 shell dumpsys activity activities | grep urlview` shows no running activity.",
+            "`git diff --name-only -- src ':!src/infrastructure/android/__fixtures__'` is empty (no src/*.ts changes)."
+          ],
+          "failureExamples": [
+            "Variant APK still installed and its activity still foreground, which biases the next phase's smoke run (plausible: cleanup forgotten after final row)."
+          ],
+          "minScore": 6
+        }
+      ],
+      "healerHint": "The usual failure is labelling a row survives from am's scheme/host echo instead of a ui_dump read-back, so re-run the affected rows and require readBack equals sent before classing them."
+    },
+    {
+      "id": "add-url-rule-value-object",
+      "order": 2,
+      "name": "Add URL rule value object",
+      "goal": "Add a Url value object that accepts exactly the characters the quoting probe showed arrive intact and rejects everything else (including empty and over-length input) with a structured INVALID_ARGUMENT error.",
+      "rationale": "The URL is typed by an agent and ends up inside a device shell command, so a whitelist rule is the only safe way to stop injection. The rule must come from the recorded probe, not from guesses.",
+      "filesAffected": [
+        "src/domain/url/url.ts",
+        "src/domain/url/url.test.ts",
+        "GLOSSARY.md",
+        "docs/roadmaps/emulator-mcp/decisions.md"
+      ],
+      "changes": [
+        "Create src/domain/url/url.ts modelled on src/domain/input/typed-text.ts. It holds a branded string, an ALLOWED character pattern, MAX_LENGTH, an exported URL_RULE string for the Tool description, and parse() throwing DomainError('INVALID_ARGUMENT', ..., hint). A header comment cites am-start-view-quoted-probe.json.",
+        "Derive ALLOWED and URL_RULE from the fixture's rule object only. If the probe found no safe quoting form, implement the strict-rejection fallback instead.",
+        "Write url.test.ts with one case per probed character (allowed ones accepted, others rejected), including the characters that execute, an empty string and an over-length string. A domain test cannot read fixtures through fs, so embed the table in the test.",
+        "Add URL Rule and Open URL entries to GLOSSARY.md in the existing bold-term format with _Avoid_ lists. Add a one-line entry to decisions.md naming src/domain/url/ as the home."
+      ],
+      "boundedContext": "URL value object",
+      "layer": "domain",
+      "blastRadius": "small",
+      "inputs": [
+        "am-start-view-quoted-probe.json rule object",
+        "src/domain/input/typed-text.ts as the pattern",
+        "decisions.md URL rule entry"
+      ],
+      "expectedResult": "src/domain/url/url.ts exports a Url parse function whose unit tests pass for every probed character, empty and over-length input.",
+      "dependsOn": [
+        "probe-url-quoting-forms"
+      ],
+      "guardNotes": [
+        "g1: src/domain/url imports nothing from application, infrastructure or interface and no fs or child_process; the fixture table is embedded in the test.",
+        "g5: npm run check must pass with no emulator."
+      ],
+      "compensation": "Delete src/domain/url/ and revert the GLOSSARY.md and decisions.md entries; nothing consumes it yet.",
+      "rubric": [
+        {
+          "dimensionId": "whitelist-derived-from-fixture",
+          "label": "Allowed set equals the fixture's recorded rule",
+          "ruleStatement": "src/domain/url/url.ts ALLOWED and URL_RULE must match exactly the characters the probe fixture's rule object lists as surviving, with no additions from guesswork. 10 = a test or script diffs the pattern against the fixture rule and every probed character is covered; 8 = the embedded test table mirrors the fixture rows exactly; minScore acceptable.",
+          "passCriteria": [
+            "For each character in the fixture's rule.basis.allowedAllSurvive, `npx vitest run src/domain/url/url.test.ts` includes an accepting case; for each in rejectedNotSurviving and rejectedNotProbed, a rejecting case.",
+            "`grep -n 'am-start-view-quoted-probe' src/domain/url/url.ts` finds the header comment citing the fixture.",
+            "No character is allowed in ALLOWED that the fixture marks mangled or executes: compare `jq -r '.rule.basis.rejectedNotSurviving[]' <fixture>` against the pattern by running Url.parse on each (all throw)."
+          ],
+          "failureExamples": [
+            "ALLOWED uses the generic RFC 3986 URL character set, admitting `'` or `;` that the probe showed executing or mangling (plausible: reaching for a standard URL regex).",
+            "Characters in rejectedNotProbed are accepted because they look harmless."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "rejection-boundaries-and-error-shape",
+          "label": "Parse rejects bad input with a structured INVALID_ARGUMENT",
+          "ruleStatement": "parse() must throw DomainError with code INVALID_ARGUMENT and a hint for empty, over-length and disallowed input, and accept input of exactly MAX_LENGTH. 10 = exact boundary (MAX_LENGTH and MAX_LENGTH+1), empty, whitespace-only and a multi-character mix all tested with code and hint asserted; 8 = empty, over-length and every probed character tested; minScore acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/domain/url/url.test.ts` passes and its assertions check `code === 'INVALID_ARGUMENT'` (grep the test for the code string) and that hint is a non-empty string.",
+            "The test has a case of length exactly MAX_LENGTH that is accepted and one of MAX_LENGTH+1 that is rejected.",
+            "Test cases exist for empty string, a string of only spaces, and a URL mixing allowed characters with one executing character at the end (e.g. a valid URL followed by `;marker`)."
+          ],
+          "failureExamples": [
+            "Only single-character inputs are tested so a disallowed character late in a long valid URL is never exercised (plausible: regex not anchored with ^...$, letting a partial match pass).",
+            "Boundary at MAX_LENGTH is off by one because the test uses length 2048 and the code uses `<`.",
+            "Rejection test only asserts `toThrow()` without checking the code, so any exception passes."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "domain-purity-and-fallback",
+          "label": "Domain value object stays pure and handles the no-safe-form fallback",
+          "ruleStatement": "src/domain/url must not import outer layers, fs or child_process, and if the fixture says no form is safe the object implements strict rejection. 10 = lint passes and the strict-fallback branch is visibly selected by the fixture's rule.form; 8 = lint passes and behaviour matches the fixture; minScore acceptable.",
+          "passCriteria": [
+            "`npm run lint` exits 0 and `grep -nE \"from '(\\.\\./)+(application|infrastructure|interface)|node:fs|child_process\" src/domain/url/*.ts` prints nothing.",
+            "The test table is embedded in url.test.ts (`grep -n 'readFileSync\\|from .fs' src/domain/url/url.test.ts` prints nothing).",
+            "`npm run check` exits 0 with no emulator running.",
+            "Url is a branded type: assigning a plain string to a Url-typed parameter fails `npx tsc --noEmit` (a `// @ts-expect-error` case exists in the test or the brand is declared with a unique symbol/tag)."
+          ],
+          "failureExamples": [
+            "The test reads the fixture JSON via fs to build its table, breaking the domain-layer import guard (plausible: DRY instinct).",
+            "Url is exported as a plain `string` alias so any string reaches the adapter without parse()."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "glossary-terms-for-readers",
+          "label": "GLOSSARY.md explains URL Rule and Open URL for users",
+          "ruleStatement": "GLOSSARY.md must define the two new terms in the file's existing bold-term format with _Avoid_ lists, accurate to the implemented rule. 10 = definitions state the actual accepted-character rule and no stale terms; 8 = both entries present in the file's format; minScore acceptable.",
+          "passCriteria": [
+            "`grep -n '^\\*\\*URL Rule\\*\\*\\|^\\*\\*Open URL\\*\\*' GLOSSARY.md` finds both entries (match the surrounding file's exact bold-term style).",
+            "Each new entry has an `_Avoid_` line, and the URL Rule entry names the safe-character policy (whitelist) rather than a generic phrase.",
+            "No existing GLOSSARY.md entry was changed: `git diff GLOSSARY.md` shows only added lines."
+          ],
+          "failureExamples": [
+            "Entry says URLs are 'validated' without saying that unlisted characters are rejected and never escaped (plausible: vague wording).",
+            "New entries copy the wrong format (heading style) so they don't match neighbouring terms."
+          ],
+          "minScore": 6
+        }
+      ],
+      "healerHint": "The most likely failure is an unanchored or too-permissive pattern that lets a trailing executing character through, so anchor the regex and add a valid-URL-plus-bad-suffix test row for every rejected character."
+    },
+    {
+      "id": "add-open-url-use-case-and-adapter",
+      "order": 3,
+      "name": "Add Open Url use case and Android adapter",
+      "goal": "Add the UrlOpener port, the Open Url use case and an Android adapter that runs am start -a android.intent.action.VIEW -d with the probe-chosen quoting. Map every committed am-start-view Capture to a Tool result or error.",
+      "rationale": "This is one small slice across layers: the port, use case, adapter and output parser together stay well under the size limit and give open_url its working behaviour. The adapter must reproduce the quoting the probe validated, so adapter tests assert the exact adb arguments.",
+      "filesAffected": [
+        "src/domain/url/url-opener.ts",
+        "src/application/open-url.ts",
+        "src/application/open-url.test.ts",
+        "src/infrastructure/android/android-url-opener.ts",
+        "src/infrastructure/android/android-url-opener.test.ts",
+        "src/infrastructure/android/am-start-view-parser.ts",
+        "src/infrastructure/android/am-start-view-parser.test.ts",
+        "src/domain/shared/errors.ts",
+        "src/domain/shared/errors.test.ts",
+        "docs/roadmaps/emulator-mcp/decisions.md"
+      ],
+      "changes": [
+        "Add the UrlOpener port in src/domain/url/url-opener.ts.",
+        "Add the OpenUrl use case in src/application/open-url.ts following type-text.ts. It calls lookUpBootedDevice first (unknown Device gives DEVICE_NOT_FOUND before INVALID_ARGUMENT), then parses the Url, then calls the port. Test it with a hand-written recording fake.",
+        "Add the am-start-view parser. Exit 0 with 'Starting: Intent' is success, and a 'Warning:' line is not a failure. Exit 1 with 'unable to resolve Intent' means no handler. Test it against the committed am-start-view.* Captures.",
+        "Add AndroidUrlOpener, which calls adb.shell(address, ['am','start','-a','android.intent.action.VIEW','-d', <quoted url>]) using the probe's form. Its tests assert the exact argv; not-running and mid-boot results come from the existing Adb.shell mapping.",
+        "Add a new ErrorCode for the no-handler outcome. Check docs/emulator_mcp.md section 25 for the name first (for example URL_NOT_HANDLED, otherwise COMMAND_FAILED). Update errors.test.ts if it pins the union, and record the choice in decisions.md."
+      ],
+      "boundedContext": "Android open_url",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Url value object from the previous phase",
+        "Committed am-start-view.{success,no-handler,mid-boot,device-not-running}.* Captures",
+        "src/application/type-text.ts and src/infrastructure/android/android-text-typer.ts as patterns"
+      ],
+      "expectedResult": "Open Url runs end to end against a fake Adb, with passing tests for success, no-handler, not-running, mid-boot and rejected URL.",
+      "dependsOn": [
+        "add-url-rule-value-object"
+      ],
+      "guardNotes": [
+        "g1: the port in src/domain/url imports no outer layer or fs.",
+        "g2: the use case in src/application imports only domain code, not infrastructure.",
+        "g3: the adapter in src/infrastructure imports nothing from src/interface.",
+        "g5: tests use the committed Captures offline, so npm run check passes with no emulator."
+      ],
+      "compensation": "Revert the new files and the ErrorCode addition; the Tool is not registered yet, so no behaviour is exposed.",
+      "rubric": [
+        {
+          "dimensionId": "adb-argv-and-quoting-assertions",
+          "label": "Adapter argv and quoting match the probe-validated form exactly",
+          "ruleStatement": "AndroidUrlOpener must call adb.shell with the exact array ['am','start','-a','android.intent.action.VIEW','-d', <url in the probe's quoting form>], and its tests must assert that argv with deep equality. 10 = argv asserted for plain, query/fragment and quote-sensitive URLs, with the quoted form matching jq -r .rule.form of the fixture; 8 = exact argv asserted for at least a plain and a query URL; minScore acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/infrastructure/android/android-url-opener.test.ts` passes and uses `toEqual([...])` (or equivalent) on the full argv array recorded by a fake Adb, including the `-a` and `android.intent.action.VIEW` elements in order.",
+            "A test passes a URL containing `&`, `?` and `#` (if allowed by the rule) and asserts the exact quoted element, e.g. wrapped in single quotes only if the fixture's rule.form says so.",
+            "Changing the quote wrapper in android-url-opener.ts (e.g. dropping the quotes) makes at least one test fail (mutation check: edit, run vitest, revert).",
+            "The test asserts the opener is called with the device address as the first adb.shell argument."
+          ],
+          "failureExamples": [
+            "Tests only assert `shell` was called (toHaveBeenCalled) so a wrong quoting form still passes (plausible: argv shape assumed rather than pinned).",
+            "The URL is passed through the Url.parse output but the adapter applies its own escaping that the probe never validated.",
+            "`-d` and the URL are joined into one argv element, which the real adb splits differently."
+          ],
+          "minScore": 8
+        },
+        {
+          "dimensionId": "failure-path-tests-non-vacuous",
+          "label": "Every failure outcome is tested against a committed Capture",
+          "ruleStatement": "The parser and use case must map success, warning-line success, no-handler, mid-boot and device-not-running Captures to the right result or ErrorCode, and rejected URL must produce INVALID_ARGUMENT with no adb call. Tests must fail if the mapping is wrong. 10 = each Capture file drives a test asserting both outcome and exact ErrorCode, plus a recording-fake check of zero adb calls on rejection; 8 = all five outcomes tested with codes; minScore acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/infrastructure/android/am-start-view-parser.test.ts` passes and reads the committed `am-start-view.success.*` and `am-start-view.no-handler.*` Captures; `npx vitest run src/infrastructure/android/android-url-opener.test.ts` drives the `am-start-view.mid-boot.*` and `am-start-view.device-not-running.*` Captures through a fake Adb and asserts DEVICE_NOT_BOOTED and DEVICE_NOT_FOUND respectively (those two are mapped inside Adb.shell, not by the parser).",
+            "A test feeds a success Capture that contains a `Warning:` line and asserts success (not an error).",
+            "`npx vitest run src/application/open-url.test.ts` passes: one case asserts an unknown Device returns DEVICE_NOT_FOUND even when the URL is also invalid, and one asserts a rejected URL leaves the recording fake's call list empty (`toHaveLength(0)`).",
+            "Each error assertion checks the specific `code` string, not just that an error occurred; swapping the no-handler mapping to COMMAND_FAILED makes a test fail."
+          ],
+          "failureExamples": [
+            "No-handler test asserts `rejects.toThrow()` only, so mapping to a wrong code still passes (plausible: lazy assertion).",
+            "Success parse treats any stderr text, including a Warning line, as failure.",
+            "Order of checks is parse-URL first, so an unknown Device with a bad URL returns INVALID_ARGUMENT instead of DEVICE_NOT_FOUND."
+          ],
+          "minScore": 8
+        },
+        {
+          "dimensionId": "no-handler-error-code",
+          "label": "New ErrorCode is chosen from the spec and fully wired",
+          "ruleStatement": "The no-handler outcome must map to a distinct ErrorCode taken from docs/emulator_mcp.md section 25 if named there, otherwise a justified one, and errors.ts and errors.test.ts must agree. 10 = code, union and test pin all consistent and an exhaustive-switch/typing check passes; 8 = code added and pinned; minScore acceptable.",
+          "passCriteria": [
+            "`grep -n 'URL_NOT_HANDLED\\|COMMAND_FAILED' src/domain/shared/errors.ts` shows the chosen code in the ErrorCode union.",
+            "`npx vitest run src/domain/shared/errors.test.ts` passes with the union pinned to include the new code.",
+            "The no-handler Capture parse result carries that exact code (asserted in the parser test), and `npx tsc --noEmit` exits 0."
+          ],
+          "failureExamples": [
+            "A new code is invented without checking section 25 of docs/emulator_mcp.md, diverging from the spec's naming (plausible: spec not opened).",
+            "ErrorCode union extended but errors.test.ts's pinned list not updated, leaving a stale test or none."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "layering-and-port-shape",
+          "label": "Port, use case and adapter respect layer rules",
+          "ruleStatement": "UrlOpener lives in the domain, OpenUrl in application depends only on domain, and the adapter in infrastructure depends on no interface code. 10 = lint passes and the use case is tested with a hand-written fake only; 8 = lint and check pass; minScore acceptable.",
+          "passCriteria": [
+            "`npm run lint` exits 0 (covers the domain/application/infrastructure import guards) and `npm run check` exits 0 with no emulator running.",
+            "`grep -n 'infrastructure' src/application/open-url.ts` prints nothing and the test imports only a hand-written fake implementing UrlOpener (no vi.mock of an adapter).",
+            "The use case calls lookUpBootedDevice before Url.parse: the recording fake of the device lookup is hit in a test where the URL is also invalid."
+          ],
+          "failureExamples": [
+            "Use case imports AndroidUrlOpener directly for convenience, defeating the port (plausible: shortest path to working code).",
+            "Use case builds the adb argv itself so quoting lives in two layers."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely failure is tests that only assert a call happened and not the exact argv or ErrorCode, so tighten them to deep-equal the argv array and the specific code, then mutation-check the quote wrapper."
+    },
+    {
+      "id": "register-open-url-tool",
+      "order": 4,
+      "name": "Register open_url Tool",
+      "goal": "Expose Open Url as the nineteenth MCP Tool, open_url, with a zod schema (device address plus url) and a description that states the URL rule. Rejected URLs return a structured error without running adb.",
+      "rationale": "The use case needs an MCP entry point before an agent can call it. Existing Tool files must not change; only a new group file is added and wired in last.",
+      "filesAffected": [
+        "src/interface/mcp/url-tools.ts",
+        "src/interface/mcp/url-tools.test.ts",
+        "src/interface/main.ts",
+        "src/interface/mcp/tool-definitions.test.ts"
+      ],
+      "changes": [
+        "Add src/interface/mcp/url-tools.ts with defineTool for open_url. The schema takes device and url. The description includes URL_RULE and says success means the Device accepted the intent, not that a page loaded. The result echoes { url }.",
+        "Import the group in src/interface/main.ts and append it after elementTools. Do not edit the existing group files.",
+        "Update tool-definitions.test.ts in each place it pins the Tool list: the count to nineteen, the order list, requiredArguments ['device','url'], a per-Tool run test, and the realDefinitions fake for the new group.",
+        "Add url-tools.test.ts, which asserts that a rejected URL returns a structured error and that the fake Adb saw no call."
+      ],
+      "boundedContext": "Android open_url",
+      "layer": "interface",
+      "blastRadius": "small",
+      "inputs": [
+        "OpenUrl use case and AndroidUrlOpener",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "src/interface/main.ts composition root"
+      ],
+      "expectedResult": "tools/list shows nineteen Tools with open_url last, and npm run check is green.",
+      "dependsOn": [
+        "add-open-url-use-case-and-adapter"
+      ],
+      "guardNotes": [
+        "g3: the interface layer may import infrastructure; no inward layer imports it back.",
+        "g4: no console.log, because stdout carries the MCP protocol.",
+        "g5: npm run check must pass with no emulator."
+      ],
+      "compensation": "Remove the url-tools.ts import from main.ts and revert the tool-definitions.test.ts pins to eighteen.",
+      "rubric": [
+        {
+          "dimensionId": "tool-registered-nineteenth-with-contract",
+          "label": "open_url registered last with the correct schema",
+          "ruleStatement": "tools/list must show nineteen Tools with open_url last, whose input schema requires exactly device and url, with its group appended after elementTools in main.ts and no existing group file edited. 10 = list, order, required args and per-Tool run test all pinned; 8 = count, order and requiredArguments pinned; minScore acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/interface/mcp/tool-definitions.test.ts` passes and its source pins the count 19, an order list ending in open_url, and requiredArguments ['device','url'] (`grep -n \"open_url\" src/interface/mcp/tool-definitions.test.ts`).",
+            "`git diff --name-only` lists url-tools.ts, url-tools.test.ts, main.ts and tool-definitions.test.ts and no other file under src/interface/mcp/ (existing group files unchanged).",
+            "In main.ts the url-tools group is imported and placed immediately after elementTools in the registration list (`grep -n 'urlTools\\|elementTools' src/interface/main.ts`)."
+          ],
+          "failureExamples": [
+            "Count bumped to 19 but the order list not updated, so a wrongly placed registration passes (plausible: only the count test noticed).",
+            "tool-definitions.test.ts realDefinitions fake not updated, so the new group is silently skipped in the per-Tool run test.",
+            "Schema declares url as optional or accepts extra fields like package."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "rejected-url-no-adb-and-structured-error",
+          "label": "Rejected URLs return a structured error with zero adb calls",
+          "ruleStatement": "Calling open_url with a disallowed URL (including an executing character) must return a structured INVALID_ARGUMENT error and the fake Adb must record zero calls. 10 = tested for several rejected inputs (empty, executing character, over-length) with code asserted; 8 = one executing-character case plus empty; minScore acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/interface/mcp/url-tools.test.ts` passes; a test calls the Tool handler with a URL containing an executing character from the fixture and asserts `isError` true and the error code is INVALID_ARGUMENT.",
+            "The same test asserts the fake Adb's recorded call list has length 0 (`toHaveLength(0)` or equivalent) for each rejected input.",
+            "A success test asserts the result body equals `{ url }` echoing the sent URL and the fake saw exactly one shell call whose argv matches the adapter's expected array."
+          ],
+          "failureExamples": [
+            "Test asserts error but not zero adb calls, so a rejected URL that was already sent to the device still passes (plausible: only the response checked).",
+            "Zero-call assertion uses a fresh fake that is never wired into the Tool, making it vacuous."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "description-states-rule-and-success-meaning",
+          "label": "Tool description tells an agent the URL rule and what success means",
+          "ruleStatement": "The open_url description must embed URL_RULE and state that success means the Device accepted the intent, not that a page loaded. 10 = description built from the exported URL_RULE constant and a test asserts both statements; 8 = both statements present in the description text; minScore acceptable.",
+          "passCriteria": [
+            "`grep -n 'URL_RULE' src/interface/mcp/url-tools.ts` shows the constant interpolated into the description rather than a retyped copy.",
+            "A test or `grep -in 'accepted\\|page loaded\\|not that' src/interface/mcp/url-tools.ts` confirms the text says success is intent acceptance, not page load.",
+            "`npm run lint` exits 0 and `grep -n 'console\\.' src/interface/mcp/url-tools.ts` prints nothing (stdout carries the protocol); `npm run check` exits 0 with no emulator."
+          ],
+          "failureExamples": [
+            "Description hand-copies the allowed characters and drifts from URL_RULE when the rule changes (plausible: copy-paste for readability).",
+            "Description says 'opens the page' implying load, misleading an agent into skipping a later wait step."
+          ],
+          "minScore": 6
+        }
+      ],
+      "healerHint": "The usual failure is tool-definitions.test.ts being updated in only some of its pins (count but not order or realDefinitions fake), so grep every place it lists Tools and update all of them."
+    },
+    {
+      "id": "smoke-open-url-on-emulator",
+      "order": 5,
+      "name": "Smoke-test open_url on emulator",
+      "goal": "Write docs/smoke/horizon-20-open-url-smoke.md from a real run: install the URL Test Variant, call open_url, read the URL back with ui_dump and compare it with what was sent. Also record the no-handler, rejected-URL and Device-not-running outcomes, each with a prediction and an observation.",
+      "rationale": "Unit tests use committed Captures. Only a real emulator shows that the shipped Tool delivers a URL unchanged and fails the way the adapter expects.",
+      "filesAffected": [
+        "docs/smoke/horizon-20-open-url-smoke.md",
+        "docs/roadmaps/emulator-mcp/discoveries.md",
+        "docs/roadmaps/emulator-mcp/state.md",
+        "docs/roadmaps/emulator-mcp/blockers.md"
+      ],
+      "changes": [
+        "Follow the docs/smoke/horizon-19-ui-tap-element-smoke.md shape. Write a header (date, AVD, Address, API, screen, baseline ref, apk flag), the method (npm run build, spawn node dist/interface/main.ts, an ad hoc StdioClient kept outside the repo), and a Predictions table before the first call.",
+        "Predict and then observe: tools/list shows 19 with open_url last; a URL with query and fragment reaches the variant and ui_dump reads it back equal to what was sent; an unhandled scheme gives the no-handler error; a rejected URL gives INVALID_ARGUMENT; an unknown Device gives DEVICE_NOT_FOUND; a shut-down Device gives the not-running error.",
+        "Record mismatches as mismatches, add findings to discoveries.md, append to state.md, and add to blockers.md only if something is open. Leave the Device as found: uninstall the variant and force-stop apps."
+      ],
+      "boundedContext": "Android open_url",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "Registered open_url Tool in dist/",
+        "URL Test Variant APK",
+        "Real emulator emulator-5554 (API 36.1, 1080x2400) started by hand"
+      ],
+      "expectedResult": "docs/smoke/horizon-20-open-url-smoke.md exists with a predictions-versus-observations table showing the read-back URL equal to the sent URL.",
+      "dependsOn": [
+        "register-open-url-tool"
+      ],
+      "guardNotes": [
+        "g5: documentation only, so npm run check stays green; the real emulator is needed only for the run."
+      ],
+      "compensation": "Delete the smoke document and revert the discoveries.md and state.md entries; uninstall the variant from the emulator.",
+      "rubric": [
+        {
+          "dimensionId": "smoke-doc-readback-equals-sent",
+          "label": "Smoke document shows the read-back URL equal to the sent URL from a real run",
+          "ruleStatement": "docs/smoke/horizon-20-open-url-smoke.md must exist and record a real run in which a URL with query and fragment was sent via open_url and read back via ui_dump, with both strings shown. 10 = raw sent and read-back strings shown, byte-equal, plus the ui_dump excerpt; 8 = both strings shown and equal; minScore acceptable.",
+          "passCriteria": [
+            "The file docs/smoke/horizon-20-open-url-smoke.md exists, and `grep -n 'open_url' docs/smoke/horizon-20-open-url-smoke.md` finds the calls made.",
+            "The doc contains a sent URL with both `?` and `#` and a read-back string; extracting the two (by eye or script) shows they are identical character for character.",
+            "The header lists date, AVD, Address (emulator-5554), API 36.1, screen, baseline ref refs/baselines/horizon-20 and apk flag --with-url-view, as in docs/smoke/horizon-19-ui-tap-element-smoke.md."
+          ],
+          "failureExamples": [
+            "Read-back is paraphrased or trimmed in the doc so a lost fragment would not be visible (plausible: copied from the ui_dump summary instead of the raw text).",
+            "The smoke used the earlier fixture URL rather than a call to the built dist/ Tool."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "predictions-before-observations",
+          "label": "Each outcome has a prior prediction and an honest observation",
+          "ruleStatement": "The document's Predictions table must list six outcomes (tools/list of 19 with open_url last, read-back equality, no-handler, INVALID_ARGUMENT, DEVICE_NOT_FOUND, not-running), each with a prediction and an observation, and a mismatch must be marked as a mismatch. 10 = all six with prediction, observation, verdict, plus a tools/list excerpt; 8 = all six rows with observation and verdict; minScore acceptable.",
+          "passCriteria": [
+            "`grep -c '^|' docs/smoke/horizon-20-open-url-smoke.md` shows a table with at least six outcome rows, each with non-empty Prediction and Observation cells.",
+            "The doc lists the error code actually observed for each of: unhandled scheme (the no-handler ErrorCode from errors.ts), rejected URL (INVALID_ARGUMENT), unknown Device (DEVICE_NOT_FOUND), shut-down Device (the not-running code); each matches a string in src/domain/shared/errors.ts (`grep` it).",
+            "The tools/list excerpt shows nineteen Tools with open_url last."
+          ],
+          "failureExamples": [
+            "Observations copy the predictions word for word with no real run behind them (plausible: predictions written after the run).",
+            "The shut-down Device case is skipped because restarting the emulator is inconvenient, and recorded as 'expected'."
+          ],
+          "minScore": 7
+        },
+        {
+          "dimensionId": "smoke-uses-built-dist-and-leaves-device-clean",
+          "label": "Run used the built server and left the emulator as found",
+          "ruleStatement": "The smoke must run the shipped dist build over stdio, and the emulator must end with the variant uninstalled and apps stopped. 10 = method section names the exact commands and adb checks prove clean state; 8 = method names dist entry point and clean state verified; minScore acceptable.",
+          "passCriteria": [
+            "The doc's Method section names `npm run build` and the dist entry (`node dist/interface/main.js` or the path the repo emits) and `npm run check` still exits 0 afterwards (docs only; no src change in this phase: `git diff --name-only -- src tools` prints nothing).",
+            "`adb -s emulator-5554 shell pm list packages | grep com.example.testapp` prints nothing after the run (or only pre-existing packages recorded in the doc).",
+            "The ad hoc StdioClient script is not committed inside the repo: `git status --short` shows no new .ts/.js client file outside docs/."
+          ],
+          "failureExamples": [
+            "Run drove the use case through vitest or ts-node instead of the built MCP server, so registration bugs would be missed (plausible: quicker to run).",
+            "Variant left installed, so the later no-handler row accidentally resolves to it."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "The most likely failure is a smoke doc whose read-back is summarised instead of pasted raw, so re-run the call and paste the exact sent URL and the exact ui_dump text side by side."
+    }
+  ],
+  "successCriteria": [
+    "(1) PROBE: a real-emulator probe of the single-quote-wrapped URL form (plus any other form the planner names) is recorded as a committed fixture beside am-start-view-quoting-probe.json, covering & ? ; = # % space $ and ' with a PROBE_RAN-style marker, each character classed survives/mangled/executes; the result is written into decisions.md before any rule code. (2) URL RULE: a domain value object accepts exactly what the probe shows is delivered intact and rejects everything else; unit tests cover every probed character, empty and over-length. (3) TEST APP: tools/test-apk gains a variant with a VIEW intent filter whose activity shows the received data URL as on-screen text, built by build.sh; usage text and README updated (README still says four variants). (4) USE CASE AND ADAPTER: an Open Url use case plus an Android adapter map the committed am-start-view Captures (exit 0 + 'Starting: Intent' success; exit 1 no handler to a new non-colliding error; not-running and mid-boot to existing codes). (5) TOOL: open_url registered with a zod schema (device address plus url), description states the URL rule, rejected URLs return a structured error without running adb; existing Tool files change only to register it. (6) SMOKE: docs/smoke/horizon-20-open-url-smoke.md on a real emulator installs the variant, calls open_url, reads the URL back with ui_dump equal to what was sent, and records no-handler, rejected URL and Device-not-running with prediction vs observation; Device left as found. (7) npm run check is green.",
+    "Add URL-showing variant to test app: build.sh --with-url-view produces an installable URL Test Variant APK, and a committed control fixture shows a sent URL read back unchanged from its screen.",
+    "Test URL quoting forms on emulator: The committed am-start-view-quoted-probe.json holds a per-character classification and a rule object, and decisions.md records the URL rule it supports.",
+    "Add URL rule value object: src/domain/url/url.ts exports a Url parse function whose unit tests pass for every probed character, empty and over-length input.",
+    "Add Open Url use case and Android adapter: Open Url runs end to end against a fake Adb, with passing tests for success, no-handler, not-running, mid-boot and rejected URL.",
+    "Register open_url Tool: tools/list shows nineteen Tools with open_url last, and npm run check is green.",
+    "Smoke-test open_url on emulator: docs/smoke/horizon-20-open-url-smoke.md exists with a predictions-versus-observations table showing the read-back URL equal to the sent URL."
+  ],
+  "deferred": [
+    "iOS xcrun simctl openurl — iOS is not built yet; Android only.",
+    "Auto-encoding or percent-escaping the agent's URL — silent rewriting delivers a different URL than asked.",
+    "Verifying a specific app rendered the page or waiting for page load — that is screen_wait_for_change, the next Tool.",
+    "Non-VIEW intents, explicit components (-n), package targeting (-p), extras or flags — each is a separate Tool or decision.",
+    "Clipboard or helper-app delivery of URLs no quoting form carries — deferred by the user for ui_type already.",
+    "The Boot port and Ownership refactoring and other architecture-backlog items — scheduled for the horizon that touches device lifecycle.",
+    "Other Tools in the build order (screen_wait_for_change, screen_info, device_demo_mode) — one Tool per horizon.",
+    "Changes to existing Tool files, shared Adb or CommandRunner behaviour beyond registering the Tool and adding an Adb method the adapter needs.",
+    "Older open questions (real .apk install timing, adb uninstall refusal text, monkey exit 137, artifacts_dir, partial .png, MCP client image rescaling) — unrelated to open_url.",
+    "Scheme allow-listing and URL length limits beyond the probed rule — no evidence yet"
+  ],
+  "revision": 0
+}

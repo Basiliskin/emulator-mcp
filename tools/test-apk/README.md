@@ -19,6 +19,7 @@ bash tools/test-apk/build.sh --no-launcher  # build/test-app-no-launcher.apk, pa
 bash tools/test-apk/build.sh --with-permission  # build/test-app-permission.apk, package com.example.testapp.permission
 bash tools/test-apk/build.sh --with-text-field  # build/test-app-text-field.apk, package com.example.testapp.textfield
 bash tools/test-apk/build.sh --with-tap-target  # build/test-app-tap-target.apk, package com.example.testapp.taptarget
+bash tools/test-apk/build.sh --with-url-view    # build/test-app-url-view.apk, package com.example.testapp.urlview
 ```
 
 `--with-permission` has the launcher and declares one Runtime Permission, `android.permission.CAMERA`.
@@ -38,8 +39,14 @@ label and the visible rows are the `text` attribute of their nodes, the button i
 node. On the API 36.1 emulator (1080x2400) the button is at bounds `[0,210][420,336]`; a swipe
 `500 1800 500 800 300` shifts the visible rows by about 8 (`Row 1` first, then `Row 9`).
 
-The other variants differ only in the `MAIN`/`LAUNCHER` intent filter, the declared permission and the
-package id; all four can be installed at once.
+`--with-url-view` has the launcher plus a `VIEW` intent filter for the scheme `mcpurl` (default and browsable
+categories) and `singleTop` launch mode. Its activity (`src-url-view/`) draws `getDataString()` as one
+`TextView` in `onCreate` and again in `onNewIntent`, so a second `am start` on the running task is shown too;
+with no data it shows `NO_URL_RECEIVED`. Read the text with the same `uiautomator dump` and `exec-out cat`
+commands (XML escapes `&` as `&amp;`).
+
+The other variants differ only in the `MAIN`/`LAUNCHER` intent filter, the declared permission, the intent
+filters above and the package id; all six can be installed at once.
 
 The script exits non-zero with a message when a tool is missing and runs `apksigner verify` on the result. A throwaway keystore is created at `build/test.keystore`;
 `build/` is git-ignored, so nothing is committed.
