@@ -251,3 +251,5 @@
 - 2026-10-05 | horizon 27 | Remote Device boot and shutdown are refused in the use cases (DEVICE_NOT_MANAGED, before any port call); local behavior unchanged; Docker owns remote lifecycle — because the server did not start it
 - 2026-10-05 | horizon 27 | device_connect lives in a new group file spread last (23rd Tool); DeviceDto remote key only for remote Devices; success of connect is judged by the adb listing, not output text — because no real capture exists
 - 2026-10-05 | horizon 27 | Google account credentials never go through the server or ui_type_secret; Dataset Emulator signup is a Handover with paste for the password — because secrets must stay out of chat and config
+- 2026-10-05 | horizon 28 | docker/ files and the Docker smoke checklist are written from review only and labelled untested; no Linux x86 host or Baseline is assumed — because nothing here can verify them
+- 2026-10-05 | horizon 28 | Baseline and Overlay ignore rules live in docker/.gitignore and docker/.dockerignore, not the root .gitignore — because the diff stays inside docker/

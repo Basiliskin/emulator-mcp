@@ -1,0 +1,102 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-28-docker-glossary-smoke-docs-roadmap.json",
+  "roadmapTask": "Docker folder for the Dataset Emulator container, glossary entries for Remote Device, and a smoke checklist for device_connect, from docs/spec-new-emulator-and-docker.md",
+  "createdAt": "2026-10-05T06:33:46.343418Z",
+  "updatedAt": "2026-10-05T06:41:11.828809+00:00",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "add-remote-device-glossary-entries",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "91d6676cc767cd5f6a795851fe3ad66df34738fc",
+      "baseDirty": true,
+      "startedAt": "2026-10-05T06:33:46.343418Z",
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{decisions,discoveries,state}.md and horizon-28 roadmap files. Changed: GLOSSARY.md. Appended Remote Device and Connect Device; amended Device, Name, Address, Running, Ownership, Adb. Compensation: git checkout GLOSSARY.md.",
+      "completedAt": "2026-10-05T06:34:15.835193+00:00",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "phaseId": "add-remote-device-glossary-entries",
+        "dimensionScores": [
+          {
+            "dimensionId": "new-entries-format-and-placement",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "amended-entries-match-shipped-behaviour",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "unproven-claims-marked-and-grounded",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "scope-limited-to-glossary",
+            "score": 10,
+            "pass": true,
+            "evidence": "graded by subagent"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-docker-folder-for-dataset-emulator",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "91d6676cc767cd5f6a795851fe3ad66df34738fc",
+      "baseDirty": true,
+      "startedAt": "2026-10-05T06:39:48.553418Z",
+      "notes": "Already dirty at start: GLOSSARY.md, docs/roadmaps/emulator-mcp/{decisions,discoveries,state}.md, horizon-28 roadmap files. Changed (new): docker/{Dockerfile,compose.yaml,README.md,.gitignore,.dockerignore}. Compensation: delete docker/.",
+      "completedAt": "2026-10-05T06:41:11.828809+00:00",
+      "gateRun": "npm run check: pass; python yaml parse and docker compose config: pass",
+      "gradeResult": {
+        "phaseId": "add-docker-folder-for-dataset-emulator",
+        "dimensionScores": [
+          {
+            "dimensionId": "compose-shape-one-service-per-device",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "untested-marker-on-every-file-and-command",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "readme-required-content",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "links-not-duplicates-and-wording-agrees-with-code",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by subagent"
+          },
+          {
+            "dimensionId": "secrets-and-diff-scope-guards",
+            "score": 10,
+            "pass": true,
+            "evidence": "graded by subagent"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-docker-device-connect-smoke-checklist",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

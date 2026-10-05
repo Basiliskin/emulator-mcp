@@ -55,3 +55,5 @@
 - 2026-10-05 | horizon 26 | completed | 4 phases done; ui_type_secret smoke on emulator found ui_dump shows typed text, rule widened to no ui_dump either — see horizon-26 roadmap.md
 - 2026-10-05 | horizon 27 | planned | 7 phases (setup guide; Remote Device domain types; Adb connect + network listing; catalog listing + Name fallback; connect use case; boot/shutdown refusal; device_connect Tool); full path; gate: 0
 - 2026-10-05 | horizon 27 | completed | 7 phases done, no amendments or overrides; device_connect is the 23rd Tool
+- 2026-10-05 | horizon 28 | planned | 3 phases (Remote Device glossary; docker/ folder; Docker device_connect smoke checklist); lite path; gate: 0 blockers, 0 majors; all docs/config, Docker written untested — see horizon-28 roadmap.md
+- 2026-10-05 | horizon 28 | completed | 3 phases

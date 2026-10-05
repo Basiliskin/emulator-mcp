@@ -1,0 +1,9 @@
+# A signed-in Baseline, per-container overlays and env files must never be committed.
+baseline/
+overlay/
+*.qcow2
+*.img
+*.tar.gz
+*.tgz
+.env
+.env.*

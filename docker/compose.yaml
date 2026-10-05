@@ -1,0 +1,28 @@
+# UNTESTED: written from review only. Not run on any host.
+# One service per Device. Each has its own adb port, its own Overlay, and the same read-only Baseline.
+# Every host port is bound to 127.0.0.1; adb has no authentication. Replace with a private
+# interface address or reach it through a tunnel (see README.md). Never publish on 0.0.0.0.
+# One container per Google account: do not start several containers from one signed-in Baseline at once.
+
+x-device: &device
+  build: .
+  devices:
+    - /dev/kvm:/dev/kvm
+  restart: "no"
+
+services:
+  device-a:
+    <<: *device
+    ports:
+      - "127.0.0.1:5555:5555"
+    volumes:
+      - ./baseline:/baseline:ro
+      - ./overlay/device-a:/overlay
+
+  device-b:
+    <<: *device
+    ports:
+      - "127.0.0.1:5556:5555"
+    volumes:
+      - ./baseline:/baseline:ro
+      - ./overlay/device-b:/overlay

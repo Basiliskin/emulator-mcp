@@ -1,0 +1,567 @@
+{
+  "task": "Docker folder for the Dataset Emulator container, glossary entries for Remote Device, and a smoke checklist for device_connect, from docs/spec-new-emulator-and-docker.md",
+  "analysis": {
+    "objective": "Finish the Remote Device story's non-code deliverables: a root-level docker/ folder (container definition, compose file with one service per Device, README) for the Dataset Emulator container, GLOSSARY.md entries and amendments for Remote Device and connect, and a manual smoke checklist for device_connect in docs/smoke, all written from review only and marked untested.",
+    "successDefinition": "Done when: (1) docker/ exists at repo root with a container definition, a compose file (one service per Device, own adb port each, Baseline mounted read-only, per-container copy-on-write overlay) and a README covering Baseline plus overlay, reset-to-Baseline, one-container-per-Google-account warning, Linux x86 hardware-virtualization requirement and Apple Silicon smoke-only caveat; (2) GLOSSARY.md has Remote Device and connect entries and the Device, Address, Running, Ownership and Adb entries are amended to match shipped behaviour; (3) docs/smoke holds a Docker smoke checklist in the horizon-26 Predictions/Results layout (container up, device_connect, screenshot, app install, boot/shutdown refusal, reset to Baseline) with unproven items as predictions and empty Results; (4) every Docker command and flag is labelled untested and the README links docs/dataset-emulator-setup.md instead of duplicating it; (5) names, ports, tool names and error wording agree with src/interface/mcp/connect-tools.ts, the Adb connector and src/domain/shared/errors.ts; (6) git diff touches only docs/, docker/ and GLOSSARY.md and repo gates stay green; (7) recorded decisions are not re-opened and open horizon-27 blockers stay open.",
+    "assumptions": [
+      "No Linux x86 KVM host and no built Dataset Emulator Baseline are known to exist, so nothing in docker/ or the smoke checklist is executed; every command is marked untested and smoke Results stay blank.",
+      "Base image, KVM/headless flags and adb port exposure are chosen from public examples (budtmo/docker-android, android-emulator-container-scripts) as leads only, recorded as a review-only guess.",
+      "The overlay mechanism is a documented, labelled-untested default (qemu-img backing file or the emulator read-only AVD option), alternative named; whether it keeps the Google sign-in stays unverified.",
+      "At most 3 phases: docker/ folder, glossary, smoke checklist.",
+      "The 'call device_boot first' hint for an offline Remote Device is not fixed in code; it is recorded as a smoke prediction.",
+      "Open horizon-27 blockers (real adb connect output, ro.boot.qemu.avd_name, drop-off output, base image and flags, overlay vs Google sign-in, host and network path, Baseline existence, connected-set persistence, orphan TOTP decision) stay open and are flagged unproven in docs.",
+      "Horizon 27 code, device_connect (23rd Tool) and docs/dataset-emulator-setup.md are shipped and are the source of truth for wording."
+    ],
+    "risks": [
+      "Unverifiable Docker config may not boot and a reader may trust it; mitigated by untested banner on every file and command.",
+      "Doc drift between smoke checklist, glossary, README and shipped Tool description or error codes; read connect-tools.ts, errors.ts and the setup guide before writing.",
+      "Glossary amendments to Device, Address, Running, Ownership, Adb may collide with a binding decision or the pending Boot port/Ownership refactoring in docs/architecture-backlog.md; surface, do not resolve.",
+      "Hand-written adb fixtures from horizon 27 may differ from real output, so smoke predictions about connect and drop-off may be wrong.",
+      "Google may flag a copied AVD identity or one account on several Devices; prominent one-container-per-account warning.",
+      "Reader may try Docker on Apple Silicon Mac; README must say smoke test only.",
+      "Publishing adb ports on a LAN host without auth is exposure; README mentions binding to a private interface or tunnel.",
+      "README depends on a Baseline the user may not have; point to dataset-emulator-setup.md and do not invent a build procedure."
+    ],
+    "outOfScope": [
+      "Running or verifying any Docker image or the smoke checklist: no Linux x86 KVM host or Baseline known.",
+      "Any TypeScript change including the 'call device_boot first' hint and AVD-name lookup: documentation/config only.",
+      "Capturing real adb connect or drop-off output and fixing fixtures: needs a reachable endpoint.",
+      "TOTP as a mode of ui_type_secret: orphan decision, separate work.",
+      "Persistence of the connected set across restarts: deferred pending evidence.",
+      "Boot port and Ownership refactoring: binding decision keeps it separate.",
+      "Snapshot Tools: snapshots stay manual, Docker reset is the rollback path.",
+      "Parallel use of one Google account across containers: spec defers it.",
+      "Making Docker emulators performant on Apple Silicon: spec non-goal.",
+      "Automated or CI tests for the Docker path: manual smoke only.",
+      "Rewriting docs/dataset-emulator-setup.md: shipped in horizon 27, linked not duplicated."
+    ],
+    "domainShape": "technical",
+    "domainShapeReason": "The work is container configuration, documentation and a manual verification checklist; the only domain-flavoured part is glossary wording for terms already in shipped code.",
+    "ubiquitousLanguage": [
+      {
+        "term": "Remote Device",
+        "meaning": "A Device reached over the network by host:port via device_connect; works with screen, UI and app Tools, boot and shutdown are refused because its container owns the lifecycle."
+      },
+      {
+        "term": "device_connect",
+        "meaning": "The 23rd MCP Tool; connects by host and port via adb connect and registers a Remote Device."
+      },
+      {
+        "term": "Baseline",
+        "meaning": "The signed-in Dataset Emulator AVD, kept read-only, from which every container starts."
+      },
+      {
+        "term": "Overlay",
+        "meaning": "The per-container copy-on-write layer over the read-only Baseline; deleting it resets the container."
+      },
+      {
+        "term": "Address",
+        "meaning": "A Device's handle; for a Remote Device host:port, and the Name fallback."
+      },
+      {
+        "term": "Ownership",
+        "meaning": "Whether this server started a Device; a Remote Device is not owned."
+      },
+      {
+        "term": "Docker smoke checklist",
+        "meaning": "Manual Predictions/Results checklist in docs/smoke; unproven items stay predictions."
+      },
+      {
+        "term": "Untested marker",
+        "meaning": "Label on every Docker command and flag written from review only."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "device_connect Tool",
+      "finding": "Tool device_connect takes host (string) and port (number or digit string). Description says it registers a Remote Device, returns { device } with the Name (AVD name when readable, otherwise the address) and the host:port address, refuses device_boot/device_shutdown with DEVICE_NOT_MANAGED, lists errors INVALID_ARGUMENT, DEVICE_UNREACHABLE, COMMAND_TIMEOUT, COMMAND_FAILED, ADB_NOT_FOUND, and says the connection is held in memory and lost when the server restarts.",
+      "filePath": "src/interface/mcp/connect-tools.ts",
+      "implication": "Smoke checklist and glossary use these exact words; the checklist includes reconnecting after a server restart."
+    },
+    {
+      "area": "Input validation",
+      "finding": "Host rule: hostname or IPv4, dot-separated labels, at most 253 characters, no port/scheme/path. Port rule: whole number 1 to 65535. Invalid values give INVALID_ARGUMENT with hints 'Use a hostname or IPv4 address ... e.g. 192.168.1.10 or emu.example.com.' and 'Use a whole number from 1 to 65535, e.g. 5555.' Remote Address is host:port.",
+      "filePath": "src/domain/device/remote-host.ts; src/domain/device/remote-port.ts",
+      "implication": "Use 192.168.1.10 and 5555-style examples in README and smoke."
+    },
+    {
+      "area": "connect result shape",
+      "finding": "ConnectDevice returns { device: DeviceDto }; DeviceDto has id, platform, name, state, type and remote:true only for Remote Devices. The connector builds the Device with name undefined, so the connect result's name equals the host:port address; the AVD name appears only on a later device_list or status.",
+      "filePath": "src/application/connect-device.ts; src/application/device-dto.ts; src/infrastructure/android/android-device-connector.ts",
+      "implication": "Smoke predicts connect returns name equal to address, remote true, state booted; mark unproven. The Tool description wording about the Name differs slightly from this."
+    },
+    {
+      "area": "DEVICE_NOT_MANAGED refusal",
+      "finding": "Boot and shutdown of a Remote Device throw DEVICE_NOT_MANAGED after lookup, message '<name or address> is a Remote Device and is not managed by this server; its lifecycle belongs to its container'. Boot hint: 'Start or restart the container instead, see docker/README.md.' Shutdown hint: 'Stop the container instead, see docker/README.md.'",
+      "filePath": "src/application/boot-device.ts; src/application/shutdown-device.ts; src/domain/shared/errors.ts",
+      "implication": "docker/README.md must exist at that exact path and cover starting, restarting and stopping a container, or the shipped hints dangle. Smoke refusal rows quote these strings."
+    },
+    {
+      "area": "connect failure semantics",
+      "finding": "Adb.connect runs adb connect host:port then adb devices -l; success is judged only by the serial being listed with state device, never by connect output. Otherwise DEVICE_UNREACHABLE 'Could not reach <address>: adb does not list it as a device' with a hint to check host, container adb port and reachability and call device_connect again. The connected set is an in-memory Set.",
+      "filePath": "src/infrastructure/android/adb.ts; src/infrastructure/android/connected-network-devices.ts",
+      "implication": "A booting container listed offline gives DEVICE_UNREACHABLE; checklist says wait for boot complete before connecting."
+    },
+    {
+      "area": "Listing filter and Name fallback",
+      "finding": "Listing keeps serials starting with 'emulator-' or in the connected set. A Remote Device's Name is read with adb shell getprop ro.boot.qemu.avd_name (empty, failed or timed out gives no Name, so the Address is shown). The catalog comment calls the property unproven against a real container. A dropped Remote Device that adb no longer lists is not Running; one listed but not device is offline.",
+      "filePath": "src/infrastructure/android/android-device-catalog.ts; src/infrastructure/android/adb.ts",
+      "implication": "AVD name property and drop-off behaviour are open predictions in the smoke checklist."
+    },
+    {
+      "area": "Misleading offline hint",
+      "finding": "NOT_READY_HINT 'call device_boot and wait for it to return' is used for DEVICE_NOT_BOOTED including for an offline Remote Device, where device_boot is refused.",
+      "filePath": "src/infrastructure/android/adb.ts",
+      "implication": "Record as a known gap and a smoke prediction; fixing it is a TypeScript change and out of scope."
+    },
+    {
+      "area": "GLOSSARY.md format and current text",
+      "finding": "Entries are '**Term**:' then one definition paragraph then '_Avoid_: a, b', separated by blank lines, grouped by feature, newest appended at the end (last entry Handover). No Remote Device or connect entry exists. Current Device: 'An emulator or simulator an agent can act on, known by its Name and, while Running, its Address.' Name: 'The identity of a Device that stays the same across boot and shutdown. A Running Device's Name can be briefly unknown while it starts.' Address: 'The handle commands are sent to; a Device has one only while it is Running.' Running: 'A Device the platform currently lists, so it has an Address. A Running Device is either Booted or offline.' Ownership: 'Whether this server started the emulator behind a Device. Owned emulators are stopped when the server exits; others are touched only when an agent names them.' with Avoid 'Tracking, managed'. Adb: 'The single point of contact with the Android Debug Bridge: the one place that knows which emulators it lists and when a Device is not ready to take a command.'",
+      "filePath": "GLOSSARY.md",
+      "implication": "Append Remote Device and Connect Device after Handover; amend Device, Name, Address, Running, Ownership, Adb. Ownership lists 'managed' as an avoided word, so say 'not owned' and quote the DEVICE_NOT_MANAGED message only inside the Tool wording."
+    },
+    {
+      "area": "dataset-emulator-setup.md",
+      "finding": "Sections: Rules, 1 Create the AVD, 2 Check clipboard sharing, 3 Create a dedicated Google account, 4 Sign in by hand, 5 Check the Play Store can install an app, 6 Save the Baseline, 7 Restore, Using it. AVD Dataset_Play, snapshot dataset-baseline, AVD directory ~/.android/avd/Dataset_Play.avd plus Dataset_Play.ini, cold archive ~/dataset-play-baseline.tar.gz. Default image is arm64-v8a with a comment 'use x86_64 on an Intel host'. No Docker or Remote Device section.",
+      "filePath": "docs/dataset-emulator-setup.md",
+      "implication": "docker/README links the guide (#6-save-the-baseline, #7-restore) instead of copying it, and states that a Docker Baseline must be built from an x86_64 image, since an arm64 Baseline will not run on an x86_64 host; do not invent a build procedure."
+    },
+    {
+      "area": "docs/smoke conventions",
+      "finding": "Files are docs/smoke/horizon-NN-<topic>-smoke.md. Layout of the horizon-26 file: H1 'Horizon NN — <tool> smoke run', Date / AVD Name / Server build / App used lines, ## Method, ## Predictions (written before the recorded run) with table | # | Source of the expectation | Predicted result |, ## Results with table | # | Call | Raw result |, then Verdicts, Corrections, Open questions. No smoke file uses the word Unproven yet.",
+      "filePath": "docs/smoke/horizon-26-ui-type-secret-smoke.md; docs/smoke/horizon-24-app-info-smoke.md",
+      "implication": "New file docs/smoke/horizon-28-device-connect-docker-smoke.md with a header of blank Container/Host/Baseline fields, Predictions marked Unproven where they depend on a real host, and an empty Results table."
+    },
+    {
+      "area": "No Docker files yet; ignore files",
+      "finding": "No docker/, Dockerfile, compose file or .dockerignore exists. .gitignore holds node_modules, dist, /dataset/ and .mcp.json (the setup guide cites 'line 6' for .mcp.json). Nothing ignores a Baseline archive, overlay images or an env file.",
+      "filePath": ".gitignore",
+      "implication": "Add docker/.gitignore and docker/.dockerignore inside docker/ (in diff scope) so a signed-in Baseline or overlay can never be committed or sent to the build context; do not edit the root .gitignore."
+    },
+    {
+      "area": "Docs not to contradict",
+      "finding": "docs/onboarding-setup.md section 7 ends with a link to dataset-emulator-setup.md and has no Remote Device mention. skills/app-dataset/SKILL.md, docs/agent-skills.md and docs/emulator_mcp.md have no Remote Device or Docker text. docs/architecture-backlog.md keeps Boot port and Ownership: 'A Device with no Name is never owned'. No root README.",
+      "filePath": "docs/onboarding-setup.md; docs/architecture-backlog.md; skills/app-dataset/SKILL.md",
+      "implication": "Do not edit architecture-backlog.md or the skill (outside diff scope). Ownership amendment must stay consistent with the backlog entry: a Remote Device is simply not owned and the Emulator Process record is not extended."
+    },
+    {
+      "area": "Spec requirements for docker/",
+      "finding": "Spec: docker/ holds a container definition, a compose file with one service per Device, and a README; each container exposes its own adb port; the Baseline is the signed-in AVD in a read-only volume with a copy-on-write overlay per container; Linux x86 host with hardware virtualization; the server stays on the Mac; Docker on the Mac is a smoke test only; one container per Google account at first; reset to Baseline is the rollback path.",
+      "filePath": "docs/spec-new-emulator-and-docker.md",
+      "implication": "Compose publishes a distinct host port per service (5555, 5556, ...) mapped to container adb port 5555; the README warns that adb has no authentication, so bind to a private interface or tunnel."
+    },
+    {
+      "area": "guard g1",
+      "finding": "The lint rule restricts imports in src/** only; docs/, docker/ and GLOSSARY.md are not linted.",
+      "filePath": "eslint.config.js",
+      "implication": "guard g1: does not apply to this horizon's paths."
+    },
+    {
+      "area": "guard g2",
+      "finding": ".gitignore ignores nothing under docker/. Nothing secret may land in tracked files, and a Baseline holds a signed-in Google account.",
+      "filePath": ".gitignore",
+      "implication": "guard g2: phase 1 adds docker/.gitignore ignoring baseline, overlay and env data, and contains no credentials."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "on lint (npm run lint, part of npm run check)",
+      "effect": "blocks",
+      "enforces": "no-restricted-imports rules constrain imports inside src/; docs/, docker/ and GLOSSARY.md are not TypeScript sources and are not linted",
+      "paths": [
+        "src/**"
+      ]
+    },
+    {
+      "id": "g2",
+      "mechanism": "written-rule",
+      "source": ".gitignore",
+      "trigger": "on git add",
+      "effect": "blocks",
+      "enforces": ".mcp.json, /dataset/, dist and node_modules are git-ignored; nothing secret may be placed in tracked files",
+      "paths": []
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "add-remote-device-glossary-entries",
+      "order": 0,
+      "name": "Document Remote Device in glossary",
+      "goal": "Settle the wording of Remote Device and connect in GLOSSARY.md, and make the existing Device, Name, Address, Running, Ownership and Adb entries match shipped horizon-27 behaviour, before the Docker README and smoke checklist reuse the terms.",
+      "rationale": "A Remote Device is a Device reached over the network by host:port through the device_connect Tool, and the glossary has no entry for it while several existing entries now read as wrong. The README and smoke checklist quote these terms, so the wording must be fixed first. This is one small documentation slice across the docs.",
+      "filesAffected": [
+        "GLOSSARY.md"
+      ],
+      "changes": [
+        "Append a 'Remote Device' entry after Handover in the existing format (bold term, one definition paragraph, '_Avoid_:' line): a Device reached by host:port via device_connect; screen, UI and app Tools work; boot and shutdown are refused because its container owns the lifecycle; not owned by this server.",
+        "Append a 'Connect Device' entry for the use case behind device_connect: runs adb connect then adb devices -l and succeeds only when the serial is listed as a device; the connected set lives in memory and is lost on server restart.",
+        "Amend Device, Name, Address, Running and Adb so they cover a Remote Device (Address is host:port and the Name fallback; the Name is read from ro.boot.qemu.avd_name when readable, otherwise the Address is shown; a dropped Remote Device that adb no longer lists is not Running; Adb also knows the connected set).",
+        "Amend Ownership to say a Remote Device is 'not owned'; keep 'managed' in the Avoid line and do not use it as a term, quoting DEVICE_NOT_MANAGED only inside Tool wording.",
+        "Check every new sentence against src/interface/mcp/connect-tools.ts, src/domain/shared/errors.ts and the Adb connector; mark anything unproven (AVD name property, drop-off output) as unproven in the wording; do not re-open recorded decisions or the pending Boot port/Ownership refactoring in docs/architecture-backlog.md."
+      ],
+      "boundedContext": "Project documentation (GLOSSARY.md)",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "src/interface/mcp/connect-tools.ts",
+        "src/domain/shared/errors.ts",
+        "src/infrastructure/android/adb.ts and android-device-catalog.ts",
+        "docs/spec-new-emulator-and-docker.md"
+      ],
+      "expectedResult": "GLOSSARY.md containing new Remote Device and Connect Device entries and amended Device, Name, Address, Running, Ownership and Adb entries that agree with shipped code",
+      "dependsOn": [],
+      "guardNotes": [
+        "g2: GLOSSARY.md is tracked and holds no secrets, addresses are illustrative only (192.168.1.10:5555)",
+        "g1: no file under src/ is touched, so lint boundary rules are not affected"
+      ],
+      "compensation": "Revert the GLOSSARY.md edit with git checkout; nothing else depends on it at runtime.",
+      "rubric": [
+        {
+          "id": "new-entries-format-and-placement",
+          "label": "Remote Device and Connect Device entries in glossary format",
+          "ruleStatement": "GLOSSARY.md gains exactly two new entries, Remote Device and Connect Device, appended after Handover in the existing format (bold term followed by a colon, one definition paragraph, then an '_Avoid_:' line, blank-line separated). 10 means a reader could not ask for more precision and nothing else in the file was reordered; 8 is a competent, complete pair of entries; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -n '^\\*\\*Remote Device\\*\\*:' GLOSSARY.md` and `grep -n '^\\*\\*Connect Device\\*\\*:' GLOSSARY.md` each return exactly one line, and both line numbers are greater than the line number of `grep -n '^\\*\\*Handover\\*\\*:' GLOSSARY.md`.",
+            "Each new entry is followed by a line starting with `_Avoid_:` (check with `grep -c '^_Avoid_:' GLOSSARY.md` rising by 2 versus `git show HEAD:GLOSSARY.md | grep -c '^_Avoid_:'`).",
+            "The Remote Device paragraph states all four facts: reached by host:port through device_connect; screen, UI and app Tools work; device_boot and device_shutdown are refused because its container owns the lifecycle; this server does not own it.",
+            "The Connect Device paragraph states that it runs adb connect then adb devices -l, that success means the serial is listed as a device (not the connect output), and that the connected set is in memory and lost on server restart.",
+            "`git diff -U0 GLOSSARY.md` shows no entry other than Device, Name, Address, Running, Ownership, Adb changed or moved."
+          ],
+          "failureExamples": [
+            "Remote Device entry is inserted alphabetically in the middle of the file instead of appended after Handover, or the _Avoid_ line is omitted.",
+            "Connect Device says 'connects over the network' but never says success is judged by adb devices -l listing the serial, so it reads as if adb connect output decides.",
+            "A careful author writes that the connected set 'persists' or omits restart loss because the Tool description sentence was skimmed.",
+            "The Remote Device entry says lifecycle is 'managed by the container' and thereby introduces the avoided word 'managed' as a term."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "amended-entries-match-shipped-behaviour",
+          "label": "Device, Name, Address, Running, Ownership, Adb amended to cover Remote Device",
+          "ruleStatement": "The six existing entries are amended minimally so they stay true for a Remote Device and agree with shipped code: Address is host:port and the Name fallback; Name is read from ro.boot.qemu.avd_name when readable, else the Address shows; a Remote Device adb no longer lists is not Running; Adb also knows the connected set; Ownership says a Remote Device is not owned. 10 means every amendment is traceable to a line of shipped code and original wording is preserved where still true; 8 is complete and correct; 7 is acceptable.",
+          "passCriteria": [
+            "`git diff GLOSSARY.md` shows changed lines inside each of the six entries named above (Device, Name, Address, Running, Ownership, Adb) and in no other pre-existing entry.",
+            "The Address entry contains the text `host:port` and the Name entry mentions the Address as the fallback when the AVD name cannot be read.",
+            "The Ownership entry contains the words `not owned` for a Remote Device and its `_Avoid_:` line still lists `managed`.",
+            "`grep -n 'DEVICE_NOT_MANAGED' GLOSSARY.md` returns either nothing or only lines inside Tool-wording (a quoted refusal), never a term definition.",
+            "The Running entry says a Remote Device that adb no longer lists is not Running, and the Adb entry mentions the connected set.",
+            "The original sentences of the six entries that are still true (for example 'The identity of a Device that stays the same across boot and shutdown') survive verbatim in the diff context rather than being rewritten wholesale."
+          ],
+          "failureExamples": [
+            "Running is amended to say a dropped Remote Device is 'offline', contradicting shipped behaviour where a listed-but-not-device serial is offline and an unlisted one is not Running.",
+            "Ownership is rewritten to say a Remote Device is 'unmanaged' or deletes 'managed' from the Avoid line, silently reversing the recorded wording rule.",
+            "Amendment touches Ownership by describing an Emulator Process record or a Boot port change, colliding with the pending refactoring in docs/architecture-backlog.md.",
+            "Name entry states flatly that the AVD name is read from ro.boot.qemu.avd_name with no unproven qualifier, though the catalog comment calls it unproven."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "unproven-claims-marked-and-grounded",
+          "label": "Unproven behaviour flagged, wording grounded in code",
+          "ruleStatement": "Every sentence about behaviour no one has seen on a real container (AVD name property, drop-off output) is marked unproven in GLOSSARY.md, and every concrete claim agrees with src/interface/mcp/connect-tools.ts, src/domain/shared/errors.ts and the Adb connector. 10 means all claims verified and all unproven ones labelled in the file; 8 means no claim contradicts code and the two known unproven items are labelled; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -n -i 'unproven' GLOSSARY.md` returns at least one line in the Name entry (AVD name property) and one in an entry covering drop-off or the Running state.",
+            "`grep -n 'ro.boot.qemu.avd_name' src/infrastructure/android/android-device-catalog.ts` matches, and the property name in GLOSSARY.md is spelled identically (`grep -c 'ro.boot.qemu.avd_name' GLOSSARY.md` is at least 1).",
+            "Any address shown in GLOSSARY.md is illustrative (`192.168.1.10:5555` style) and `grep -nE '[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+' GLOSSARY.md` lists no other IP.",
+            "The tool name is spelled `device_connect` exactly (`grep -c 'device_connect' GLOSSARY.md` is at least 1) and every other tool name that appears (for example device_boot, device_shutdown) exists under src/interface/mcp/; no invented name such as `device_attach` appears."
+          ],
+          "failureExamples": [
+            "The author marks AVD name unproven but states drop-off behaviour as fact because the fixture-based test passes.",
+            "The glossary says connect result 'returns the AVD name' although shipped DeviceDto from connect carries the address as name and the AVD name appears only in a later device_list or status.",
+            "A real-looking LAN address or a hostname from a personal setup is pasted as an example."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "scope-limited-to-glossary",
+          "label": "Diff confined to GLOSSARY.md and gates still green",
+          "ruleStatement": "The phase changes GLOSSARY.md only and leaves recorded decisions and the backlog untouched. 10 means the diff is only the planned glossary edits with no whitespace churn; 8 is only the planned edits; 7 is acceptable with trivial trailing-whitespace noise.",
+          "passCriteria": [
+            "`git diff --name-only` (run from the phase's starting commit) lists exactly `GLOSSARY.md` for this phase and nothing under `src/`, and `git diff --name-only -- docs/architecture-backlog.md` is empty.",
+            "`npm run check` exits 0.",
+            "`git diff --stat GLOSSARY.md` shows additions and edits only inside the entries named in this phase; no line outside them is reflowed (`git diff -w --stat` and `git diff --stat` agree within a few lines)."
+          ],
+          "failureExamples": [
+            "Editor auto-formatting rewraps long definition paragraphs across the whole file, producing a diff on unrelated entries.",
+            "The author 'fixes' architecture-backlog.md Ownership wording to match the new glossary text."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely failure is an amendment that over-reaches (offline vs not Running, or dropping 'managed' from Avoid); fix by diffing each of the six entries against git show HEAD:GLOSSARY.md and the Adb connector and restoring original sentences wherever still true."
+    },
+    {
+      "id": "add-docker-folder-for-dataset-emulator",
+      "order": 1,
+      "name": "Add Docker folder for Dataset Emulator",
+      "goal": "Create a root-level docker/ folder that defines the Dataset Emulator container, runs one compose service per Device, and explains it in docker/README.md, which the shipped DEVICE_NOT_MANAGED hints already point to.",
+      "rationale": "A Remote Device is only useful if something runs its emulator; the container and its operating notes do not exist yet, and the shipped boot and shutdown refusals tell the user to 'see docker/README.md'. Everything is written from review only and cannot be run here, so it must be clearly marked untested. This is one small slice across config and docs: the files are only useful together and no other phase consumes them except by wording.",
+      "filesAffected": [
+        "docker/Dockerfile",
+        "docker/compose.yaml",
+        "docker/README.md",
+        "docker/.gitignore",
+        "docker/.dockerignore"
+      ],
+      "changes": [
+        "Write docker/Dockerfile for an x86_64 Android emulator container with headless emulator flags and adb exposed, choosing base image and KVM flags from public examples (budtmo/docker-android, android-emulator-container-scripts) as leads; label the file and every command and flag UNTESTED (written from review only).",
+        "Write docker/compose.yaml with one service per Device, each with its own published adb port, the Baseline mounted read-only, and a per-container copy-on-write Overlay (default: qemu-img backing file, alternative: the emulator read-only AVD option), /dev/kvm passed through; label every command and flag untested and keep the adb port bound to a private interface in the example.",
+        "Write docker/README.md covering: Baseline plus Overlay; start, restart and stop a container (what the boot and shutdown hints point to); reset to Baseline by deleting the Overlay; connecting with device_connect using 192.168.1.10 and port 5555 style examples; a prominent one-container-per-Google-account warning; Linux x86 hardware-virtualization requirement; Apple Silicon is smoke-test only; adb exposure on a LAN needs a private interface or tunnel; a Docker Baseline must be built from an x86_64 image, with a pointer to docs/dataset-emulator-setup.md (#6-save-the-baseline, #7-restore) instead of copied steps; list the open horizon-27 blockers as unproven (overlay vs Google sign-in, base image and flags, Baseline existence).",
+        "Write docker/.gitignore ignoring Baseline archives, overlay images and any env file, and docker/.dockerignore keeping the same out of the build context; do not edit the root .gitignore.",
+        "Use the glossary terms from the previous phase and the exact shipped wording of the refusal message and hints from src/domain/shared/errors.ts."
+      ],
+      "boundedContext": "Docker packaging for the Dataset Emulator (docker/)",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "GLOSSARY.md as amended by the previous phase",
+        "docs/dataset-emulator-setup.md",
+        "src/domain/shared/errors.ts, src/application/boot-device.ts, shutdown-device.ts"
+      ],
+      "expectedResult": "A docker/ folder (Dockerfile, compose.yaml, README.md, .gitignore, .dockerignore) with every command and flag labelled untested",
+      "dependsOn": [
+        "add-remote-device-glossary-entries"
+      ],
+      "guardNotes": [
+        "g2: docker/.gitignore and docker/.dockerignore keep a signed-in Baseline, overlay images and env files untracked; the root .gitignore is not edited and no credentials are written",
+        "g1: nothing under src/ is touched"
+      ],
+      "compensation": "Delete the docker/ directory; the only dangling reference is the shipped hint text, which then points at a missing README again.",
+      "rubric": [
+        {
+          "id": "compose-shape-one-service-per-device",
+          "label": "Compose file matches the one-service-per-Device, read-only Baseline, overlay design",
+          "ruleStatement": "docker/compose.yaml defines at least two Device services, each with its own distinct published host adb port mapped to container 5555, the Baseline mounted read-only, a separate per-container Overlay location, and /dev/kvm passed through, with host port bound to a private interface in the example. 10 means the file is internally consistent and a reader could not ask for more; 8 is complete and consistent; 7 is acceptable.",
+          "passCriteria": [
+            "If `docker` is installed, `docker compose -f docker/compose.yaml config` exits 0; otherwise a read-through is recorded as untested and the file still parses as YAML (`python3 -c 'import yaml,sys; yaml.safe_load(open(\"docker/compose.yaml\"))'` exits 0).",
+            "At least two services exist and their `ports:` entries have different host ports (for example 5555 and 5556) mapped to container port 5555; no two services share a host port (`grep -n 'ports' -A2 docker/compose.yaml`).",
+            "The Baseline volume line ends in `:ro` and appears in every service; each service has a distinct Overlay volume or path (no Overlay path is shared between services).",
+            "`grep -n '/dev/kvm' docker/compose.yaml` matches under every service's devices.",
+            "Every published port line starts with an explicit non-wildcard bind address such as `127.0.0.1:` or a placeholder private IP, never a bare `5555:5555` or `0.0.0.0:`."
+          ],
+          "failureExamples": [
+            "Two services both publish host port 5555 because the second block was copy-pasted and the port edit was forgotten.",
+            "Baseline volume is mounted read-only in service one but the second service omits `:ro`.",
+            "Both services point at the same Overlay directory, so deleting one reset would corrupt the other.",
+            "Ports written as `5555:5555`, which publishes adb unauthenticated on every host interface, though the README warns against it."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "untested-marker-on-every-file-and-command",
+          "label": "Every file and Docker command labelled untested",
+          "ruleStatement": "Nothing in docker/ presents itself as verified: each of Dockerfile, compose.yaml and README.md carries an UNTESTED (written from review only) label near the top, and every shell command or emulator flag block in the README is labelled untested. 10 means the label is unmissable and also lists the open blockers as unproven; 8 means every file and every command block is labelled; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -il 'untested' docker/Dockerfile docker/compose.yaml docker/README.md` prints all three paths.",
+            "In `docker/README.md`, every fenced code block containing `docker `, `qemu-img`, `adb` or `emulator` is preceded within 3 lines by the word `untested` (case-insensitive); count code blocks with `grep -c '^```' docker/README.md` and compare against `grep -ci 'untested' docker/README.md`.",
+            "The README has a section or list naming as unproven at least: overlay versus Google sign-in, base image and flags, and Baseline existence (`grep -n -i 'unproven' docker/README.md` returns lines naming each).",
+            "The README states the base image and KVM flags were chosen from public examples (`grep -n -i 'budtmo\\|android-emulator-container-scripts' docker/README.md docker/Dockerfile` matches) as leads, not as a tested recipe."
+          ],
+          "failureExamples": [
+            "Banner is placed only at the top of README while the Dockerfile and compose file read as authoritative.",
+            "One block of commands is labelled but a later 'reset to Baseline' snippet with rm and qemu-img is not, so it reads as verified.",
+            "The README says the overlay 'keeps the Google sign-in' as a fact rather than an open question."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "readme-required-content",
+          "label": "README covers the operational and safety content",
+          "ruleStatement": "docker/README.md covers: Baseline plus Overlay explained, start/restart/stop a container (what the boot and shutdown hints point to), reset to Baseline by deleting the Overlay, device_connect examples with 192.168.1.10 and 5555, a prominent one-container-per-Google-account warning, the Linux x86 hardware-virtualization requirement, Apple Silicon smoke-test-only, adb exposure on a LAN needing a private interface or tunnel, and that a Docker Baseline must come from an x86_64 image. 10 means each item is findable by a heading and stated unambiguously; 8 is every item present and correct; 7 allows one item thin but present.",
+          "passCriteria": [
+            "`grep -n -i 'start\\|restart\\|stop' docker/README.md` shows a section giving start, restart and stop instructions for one container, matching the two hints 'Start or restart the container instead' and 'Stop the container instead'.",
+            "`grep -n -i 'one container per Google account\\|one container per account' docker/README.md` matches and the line sits in a heading, blockquote or bold text near the top half of the file.",
+            "`grep -n -i 'x86' docker/README.md` matches a statement that the host must be Linux x86 with hardware virtualization, and `grep -n -i 'apple silicon' docker/README.md` matches a statement that it is smoke test only.",
+            "`grep -n '192.168.1.10' docker/README.md` and `grep -n '5555' docker/README.md` match in a device_connect example, and no other real-looking address appears (loopback 127.0.0.1 or a placeholder private bind address is allowed).",
+            "`grep -n -i 'private interface\\|tunnel\\|no authentication' docker/README.md` matches the adb exposure warning.",
+            "The reset section says deleting the Overlay returns the container to the Baseline and names the Overlay path used in compose.yaml (the path string in the README appears in `docker/compose.yaml`)."
+          ],
+          "failureExamples": [
+            "README documents 'docker compose up' but never says how to stop or restart a single container, so the shipped boot and shutdown hints still lead nowhere useful.",
+            "Warning about Google accounts is a footnote at the bottom rather than prominent.",
+            "The reset section names an Overlay path (for example ./overlay-a) that does not match the one in compose.yaml, so following it deletes nothing.",
+            "The README says an arm64 Baseline can be reused, contradicting the x86_64 requirement."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "links-not-duplicates-and-wording-agrees-with-code",
+          "label": "Links the setup guide, no copied build steps, wording agrees with shipped code",
+          "ruleStatement": "The README points to docs/dataset-emulator-setup.md (#6-save-the-baseline, #7-restore) rather than copying its steps, invents no Baseline build procedure, and any quoted Tool or error wording matches src/domain/shared/errors.ts and src/interface/mcp/connect-tools.ts. 10 means every quoted string is byte-identical to the code and no step is duplicated; 8 is no mismatches; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -n 'dataset-emulator-setup.md' docker/README.md` matches and the anchors `#6-save-the-baseline` and `#7-restore` both appear.",
+            "`grep -c 'avdmanager\\|Dataset_Play\\|dataset-baseline' docker/README.md` is 0 or limited to a single pointer sentence; no numbered list reproduces the guide's steps.",
+            "`grep -n 'device_connect' docker/README.md` matches and the tool name is spelled exactly; any other tool name used appears in `src/interface/mcp/`.",
+            "If the README quotes a refusal, `grep -rn` of the quoted string finds it in `src/domain/shared/errors.ts`, `src/application/boot-device.ts` or `src/application/shutdown-device.ts`.",
+            "The README never states that the hint path is anything other than `docker/README.md` and the file exists at that exact path (`test -f docker/README.md`)."
+          ],
+          "failureExamples": [
+            "Author paraphrases the Baseline save procedure into a six-step list that drifts from the shipped guide.",
+            "README names the tool `connect_device` or `device_attach` from memory instead of `device_connect`.",
+            "README claims the server refuses boot with 'DEVICE_NOT_CONNECTED', a code that does not exist in errors.ts."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "secrets-and-diff-scope-guards",
+          "label": "Baseline, overlay and env data cannot be committed; diff confined",
+          "ruleStatement": "docker/.gitignore and docker/.dockerignore keep Baseline archives, overlay images and env files out of git and the build context, the root .gitignore is untouched, and the change touches only docker/. 10 means every path the compose file and README name for these artefacts is verifiably ignored; 8 means the obvious patterns are covered; 7 is acceptable.",
+          "passCriteria": [
+            "`git check-ignore -v docker/baseline.tar.gz docker/overlay-a.qcow2 docker/.env` prints a matching rule from docker/.gitignore for each path (use the actual Baseline and Overlay file names the compose file and README use).",
+            "`grep -n 'baseline\\|overlay\\|\\.env\\|qcow2\\|tar' docker/.dockerignore` shows the same classes of path excluded from the build context.",
+            "`git diff --name-only` for this phase lists only paths beginning with `docker/` and `git diff --name-only -- .gitignore src GLOSSARY.md` is empty.",
+            "`grep -rniE 'password|passwd|secret|token|@gmail' docker/` returns no real credential (placeholders in a warning sentence are acceptable).",
+            "`npm run check` exits 0."
+          ],
+          "failureExamples": [
+            "docker/.gitignore ignores `*.tar.gz` but the compose file mounts the Baseline as a directory such as `docker/baseline/`, which is not ignored.",
+            "Overlay files are named `*.qcow2` in compose but only `*.img` is ignored.",
+            ".dockerignore is written but .gitignore is forgotten, or the author appends to the root .gitignore to be safe, widening the diff."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely failure is a path or port mismatch between compose.yaml and README/ignore files (Overlay path, host ports, Baseline directory); fix by grepping each path and port string across all five docker/ files and making them identical."
+    },
+    {
+      "id": "add-docker-device-connect-smoke-checklist",
+      "order": 2,
+      "name": "Add Docker device_connect smoke checklist",
+      "goal": "Write a manual Docker smoke checklist for device_connect in the existing Predictions/Results layout, with unproven items as predictions and Results left empty.",
+      "rationale": "Nothing here can be run until someone has a Linux x86 host and a Baseline, so the checklist records what should happen and lets that person fill in what did happen. It reuses the layout of earlier smoke files so results are comparable. This is one small slice of documentation.",
+      "filesAffected": [
+        "docs/smoke/horizon-28-device-connect-docker-smoke.md"
+      ],
+      "changes": [
+        "Create the file with the horizon-26 layout: H1 'Horizon 28 — device_connect Docker smoke run', blank Container / Host / Baseline / Date / Server build header lines, a Method section, a Predictions table (# | Source of the expectation | Predicted result) and an empty Results table (# | Call | Raw result), plus empty Verdicts, Corrections and Open questions sections.",
+        "Add prediction rows for: container up and adb port reachable, device_connect (name equals the host:port address, remote true, state booted), screenshot, app install, device_boot and device_shutdown refusals quoting the DEVICE_NOT_MANAGED message and both docker/README.md hints, reset to Baseline by deleting the Overlay, and reconnecting after a server restart.",
+        "Mark rows Unproven where they depend on a real host (real adb connect output, ro.boot.qemu.avd_name, drop-off output, overlay vs Google sign-in, connected-set persistence) and record the offline 'call device_boot first' hint as a predicted known gap, not fixed here.",
+        "Label every Docker command Untested and link docker/README.md and docs/dataset-emulator-setup.md instead of repeating them; state that a booting container listed offline gives DEVICE_UNREACHABLE and the tester should wait for boot complete."
+      ],
+      "boundedContext": "Manual smoke documentation (docs/smoke)",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "docs/smoke/horizon-26-ui-type-secret-smoke.md (layout)",
+        "docker/README.md and docker/compose.yaml from the previous phase",
+        "GLOSSARY.md from the first phase",
+        "src/interface/mcp/connect-tools.ts"
+      ],
+      "expectedResult": "docs/smoke/horizon-28-device-connect-docker-smoke.md with a Predictions table and an empty Results table",
+      "dependsOn": [
+        "add-docker-folder-for-dataset-emulator",
+        "add-remote-device-glossary-entries"
+      ],
+      "guardNotes": [
+        "g2: the file holds blank host fields and illustrative addresses only, no credentials",
+        "g1: nothing under src/ is touched"
+      ],
+      "compensation": "Delete the new smoke file.",
+      "rubric": [
+        {
+          "id": "layout-matches-horizon-26",
+          "label": "Smoke file follows the horizon-26 Predictions/Results layout",
+          "ruleStatement": "docs/smoke/horizon-28-device-connect-docker-smoke.md reproduces the structure of docs/smoke/horizon-26-ui-type-secret-smoke.md: an H1 'Horizon 28 — device_connect Docker smoke run', blank Container / Host / Baseline / Date / Server build header lines, Method, Predictions table (# | Source of the expectation | Predicted result), Results table (# | Call | Raw result) left empty, and empty Verdicts, Corrections, Open questions sections. 10 means the two files' heading and table-header lines are interchangeable; 8 is structurally identical; 7 is acceptable with one cosmetic deviation.",
+          "passCriteria": [
+            "`test -f docs/smoke/horizon-28-device-connect-docker-smoke.md` succeeds and `git diff --name-only` for this phase lists only that path.",
+            "`grep -n '^# Horizon 28 — device_connect Docker smoke run' docs/smoke/horizon-28-device-connect-docker-smoke.md` matches one line.",
+            "`grep -n '^## ' docs/smoke/horizon-28-device-connect-docker-smoke.md` lists Method, Predictions, Results, Verdicts, Corrections and Open questions in that order (compare with `grep -n '^## ' docs/smoke/horizon-26-ui-type-secret-smoke.md`).",
+            "The table header lines `| # | Source of the expectation | Predicted result |` and `| # | Call | Raw result |` each appear exactly once.",
+            "Header lines for Container, Host, Baseline, Date and Server build exist and have no value after the colon (no filled-in hostnames, dates or hashes)."
+          ],
+          "failureExamples": [
+            "The Results table is pre-filled with the 'expected' output in the Raw result column, so a tester cannot tell predictions from observations.",
+            "Header uses the horizon-26 fields (AVD Name, App used) instead of Container / Host / Baseline, or heading levels differ so the files no longer line up.",
+            "Author adds a Date such as 2026-10-05 in the header, implying a run took place."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "prediction-rows-cover-the-scenarios",
+          "label": "Predictions cover every required scenario with correct, code-grounded expectations",
+          "ruleStatement": "The Predictions table has a numbered row for each of: container up and adb port reachable; device_connect (name equal to the host:port address, remote true, state booted); screenshot; app install; device_boot refusal and device_shutdown refusal quoting the DEVICE_NOT_MANAGED message and the matching docker/README.md hint; reset to Baseline by deleting the Overlay; reconnecting after a server restart. 10 means every expectation names its code source and matches the shipped string exactly; 8 is all rows present and correct; 7 allows one row with a vague source.",
+          "passCriteria": [
+            "The Predictions table has at least 8 data rows and each row's first cell is a number; rows exist matching each scenario above (check with `grep -n -i 'screenshot\\|install\\|device_boot\\|device_shutdown\\|reset\\|restart' docs/smoke/horizon-28-device-connect-docker-smoke.md`).",
+            "The connect row predicts name equal to the address (for example `192.168.1.10:5555`), `remote` true and state `booted`, matching src/application/connect-device.ts and src/application/device-dto.ts, not an AVD name.",
+            "`grep -n 'is a Remote Device and is not managed by this server; its lifecycle belongs to its container' docs/smoke/horizon-28-device-connect-docker-smoke.md` matches, and the two hints appear verbatim: `grep -n 'Start or restart the container instead, see docker/README.md.'` and `grep -n 'Stop the container instead, see docker/README.md.'` each match.",
+            "The error code spelled `DEVICE_NOT_MANAGED` matches `grep -n 'DEVICE_NOT_MANAGED' src/domain/shared/errors.ts`, and `DEVICE_UNREACHABLE` for a booting container listed offline is stated with the instruction to wait for boot complete before connecting.",
+            "The restart row states the connection is held in memory and lost on server restart, so device_connect must be called again, consistent with the device_connect description in src/interface/mcp/connect-tools.ts."
+          ],
+          "failureExamples": [
+            "The connect row predicts the AVD name is returned by device_connect, taken from the Tool description rather than the connector, which builds the Device with name undefined.",
+            "Refusal rows paraphrase the message ('not managed by this server') and omit the 'is a Remote Device' or container clause, so a tester cannot string-compare.",
+            "A booting container is predicted to give DEVICE_NOT_BOOTED instead of DEVICE_UNREACHABLE, because adb lists it offline and the connect succeeds only when the serial is listed as a device.",
+            "The reset-to-Baseline row is omitted because it feels like a docker action rather than a Tool call."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "unproven-and-untested-labelling",
+          "label": "Unproven predictions and untested commands are explicitly marked, known gap recorded",
+          "ruleStatement": "Rows that depend on a real host are marked Unproven; every Docker command in the file is labelled Untested; the offline 'call device_boot first' hint is recorded as a predicted known gap, not as fixed behaviour. 10 means a reader can tell proven-by-code from unproven-by-host on every row; 8 means all five named items are marked; 7 allows one missed item.",
+          "passCriteria": [
+            "`grep -c -i 'unproven' docs/smoke/horizon-28-device-connect-docker-smoke.md` is at least 5, with rows naming real adb connect output, ro.boot.qemu.avd_name, drop-off output, overlay versus Google sign-in, and connected-set persistence (grep each term).",
+            "Every line containing `docker ` or `docker compose` inside a code block or inline code has the word `Untested` within the same row or the preceding 2 lines (`grep -n 'docker ' file` and compare to `grep -n -i 'untested' file`).",
+            "A row or note mentions `call device_boot and wait for it to return` (spelling as in src/infrastructure/android/adb.ts) and describes it as a known gap for an offline Remote Device, with no claim that it is fixed (`grep -n -i 'known gap' file` matches).",
+            "The Results table body has zero data rows (the only lines between its header separator and the next `##` heading are blank), and Verdicts, Corrections and Open questions contain no verdict text."
+          ],
+          "failureExamples": [
+            "Author marks the AVD-name row Unproven but writes the drop-off row as a plain prediction, though no real output was ever captured.",
+            "Docker commands in the Method section are untagged because the label was put only in the header note.",
+            "The known-gap row says 'the hint should say start the container', which reads as a fix and implies a code change that is out of scope.",
+            "Results is filled with 'n/a' rows, which a later tester may mistake for recorded runs."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "links-and-no-duplication",
+          "label": "Links to docker/README.md and the setup guide, repeats neither, no secrets",
+          "ruleStatement": "The checklist links docker/README.md and docs/dataset-emulator-setup.md rather than repeating their procedures, and contains only illustrative addresses and no credentials. 10 means link targets resolve and no step is copied; 8 means both links resolve; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -n 'docker/README.md' docs/smoke/horizon-28-device-connect-docker-smoke.md` and `grep -n 'dataset-emulator-setup.md' docs/smoke/horizon-28-device-connect-docker-smoke.md` each match, and both targets exist (`test -f docker/README.md` and `test -f docs/dataset-emulator-setup.md`).",
+            "`grep -c 'avdmanager\\|qemu-img\\|tar -' docs/smoke/horizon-28-device-connect-docker-smoke.md` is 0, so no Baseline or overlay build steps are reproduced.",
+            "`grep -nE '[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+' docs/smoke/horizon-28-device-connect-docker-smoke.md` returns only `192.168.1.10`, and `grep -rniE 'password|secret|@gmail' docs/smoke/horizon-28-device-connect-docker-smoke.md` returns nothing.",
+            "`git diff --name-only -- src GLOSSARY.md docker .gitignore` is empty for this phase and `npm run check` exits 0."
+          ],
+          "failureExamples": [
+            "The reset-to-Baseline row copies the README's rm and qemu-img commands inline, which will drift when the README is corrected.",
+            "The link points to docker/README.md#reset, an anchor the README does not define.",
+            "The tester's Google account email is used as an example in the header or a prediction row."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely failure is a prediction that quotes the Tool description instead of the shipped code behaviour (name equals address on connect, DEVICE_UNREACHABLE for an offline listing) or a refusal string that is not byte-identical; fix by copying each string from src/domain/shared/errors.ts and src/application/connect-device.ts."
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) docker/ exists at repo root with a container definition, a compose file (one service per Device, own adb port each, Baseline mounted read-only, per-container copy-on-write overlay) and a README covering Baseline plus overlay, reset-to-Baseline, one-container-per-Google-account warning, Linux x86 hardware-virtualization requirement and Apple Silicon smoke-only caveat; (2) GLOSSARY.md has Remote Device and connect entries and the Device, Address, Running, Ownership and Adb entries are amended to match shipped behaviour; (3) docs/smoke holds a Docker smoke checklist in the horizon-26 Predictions/Results layout (container up, device_connect, screenshot, app install, boot/shutdown refusal, reset to Baseline) with unproven items as predictions and empty Results; (4) every Docker command and flag is labelled untested and the README links docs/dataset-emulator-setup.md instead of duplicating it; (5) names, ports, tool names and error wording agree with src/interface/mcp/connect-tools.ts, the Adb connector and src/domain/shared/errors.ts; (6) git diff touches only docs/, docker/ and GLOSSARY.md and repo gates stay green; (7) recorded decisions are not re-opened and open horizon-27 blockers stay open.",
+    "Document Remote Device in glossary: GLOSSARY.md containing new Remote Device and Connect Device entries and amended Device, Name, Address, Running, Ownership and Adb entries that agree with shipped code",
+    "Add Docker folder for Dataset Emulator: A docker/ folder (Dockerfile, compose.yaml, README.md, .gitignore, .dockerignore) with every command and flag labelled untested",
+    "Add Docker device_connect smoke checklist: docs/smoke/horizon-28-device-connect-docker-smoke.md with a Predictions table and an empty Results table"
+  ],
+  "deferred": [
+    "Running or verifying any Docker image or the smoke checklist: no Linux x86 KVM host or Baseline known.",
+    "Any TypeScript change including the 'call device_boot first' hint and AVD-name lookup: documentation/config only.",
+    "Capturing real adb connect or drop-off output and fixing fixtures: needs a reachable endpoint.",
+    "TOTP as a mode of ui_type_secret: orphan decision, separate work.",
+    "Persistence of the connected set across restarts: deferred pending evidence.",
+    "Boot port and Ownership refactoring: binding decision keeps it separate.",
+    "Snapshot Tools: snapshots stay manual, Docker reset is the rollback path.",
+    "Parallel use of one Google account across containers: spec defers it.",
+    "Making Docker emulators performant on Apple Silicon: spec non-goal.",
+    "Automated or CI tests for the Docker path: manual smoke only.",
+    "Rewriting docs/dataset-emulator-setup.md: shipped in horizon 27, linked not duplicated.",
+    "Capture real adb connect and drop-off output and correct the hand-written fixtures: needs a reachable Linux x86 host and Baseline not known to exist; stays an open horizon-27 blocker.",
+    "Fix the 'call device_boot and wait for it to return' hint for an offline Remote Device: a TypeScript change, out of scope for a documentation horizon; recorded as a smoke prediction.",
+    "Link the Docker guide from docs/dataset-emulator-setup.md or onboarding-setup.md: not required by the task.",
+    "A Baseline build procedure inside docker/: would duplicate docs/dataset-emulator-setup.md and cannot be verified.",
+    "Edits to root .gitignore, skills/ and docs/architecture-backlog.md: excluded by the task."
+  ],
+  "revision": 0
+}

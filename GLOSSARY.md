@@ -5,19 +5,19 @@ Lets an agent drive Android emulators (iOS simulators to follow): list, boot and
 ## Language
 
 **Device**:
-An emulator or simulator an agent can act on, known by its Name and, while Running, its Address.
+An emulator or simulator an agent can act on, known by its Name and, while Running, its Address. A Device is either local, started by this server on this machine, or a Remote Device.
 _Avoid_: Target, instance
 
 **Name**:
-The identity of a Device that stays the same across boot and shutdown. A Running Device's Name can be briefly unknown while it starts.
+The identity of a Device that stays the same across boot and shutdown. A Running Device's Name can be briefly unknown while it starts. A Remote Device's Name is read from the ro.boot.qemu.avd_name property when that is readable (unproven against a real container); otherwise its Address is shown.
 _Avoid_: Id, AVD name (outside Android infrastructure)
 
 **Address**:
-The handle commands are sent to; a Device has one only while it is Running.
+The handle commands are sent to; a Device has one only while it is Running. For a Remote Device it is host:port, for example 192.168.1.10:5555.
 _Avoid_: Serial (outside Android infrastructure), id, handle
 
 **Running**:
-A Device the platform currently lists, so it has an Address. A Running Device is either Booted or offline.
+A Device the platform currently lists, so it has an Address. A Running Device is either Booted or offline. A Remote Device that adb no longer lists is not Running (unproven: what adb prints for a dropped connection has not been captured).
 _Avoid_: Booted (for this meaning), online, started
 
 **Booted**:
@@ -41,11 +41,11 @@ The operating-system process of an Android emulator that this server started.
 _Avoid_: Child process, emulator instance
 
 **Ownership**:
-Whether this server started the emulator behind a Device. Owned emulators are stopped when the server exits; others are touched only when an agent names them.
+Whether this server started the emulator behind a Device. Owned emulators are stopped when the server exits; others are touched only when an agent names them. A Remote Device is not owned.
 _Avoid_: Tracking, managed
 
 **Adb**:
-The single point of contact with the Android Debug Bridge: the one place that knows which emulators it lists and when a Device is not ready to take a command.
+The single point of contact with the Android Debug Bridge: the one place that knows which emulators it lists and when a Device is not ready to take a command. It also knows the connected set, the Remote Devices this server has connected to.
 _Avoid_: Adb Client, Device Bridge, adb helper, adb wrapper
 
 **Clear App Data**:
@@ -247,3 +247,11 @@ _Avoid_: credential, password (a Secret is the stored value, not the field it is
 **Handover**:
 The point where the agent stops and asks the user to act by hand, then waits until the user says they are done; used for logins and one-time codes the server holds no Secret for, and for payments.
 _Avoid_: pause, manual step
+
+**Remote Device**:
+A Device reached over the network by host:port through device_connect rather than started by this server. Screen, UI and app Tools work on it; device_boot and device_shutdown are refused because its container owns the lifecycle, and this server does not own it.
+_Avoid_: Network device, attached device
+
+**Connect Device**:
+The use case behind device_connect: it runs adb connect, then adb devices -l, and succeeds only when the serial is listed as a device, never on the connect output. The connected set lives in memory and is lost when the server restarts.
+_Avoid_: Attach, pair
