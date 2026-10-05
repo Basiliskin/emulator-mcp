@@ -69,6 +69,8 @@ describe('AndroidUiTreeReader.read', () => {
       text: 'Tap me',
       type: 'android.widget.Button',
       id: expect.any(String) as string,
+      focused: false,
+      password: false,
     });
   });
 

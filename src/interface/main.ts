@@ -20,6 +20,7 @@ import { TapElement } from '../application/tap-element.js';
 import { TapScreen } from '../application/tap-screen.js';
 import { TakeScreenshot } from '../application/take-screenshot.js';
 import { TerminateApp } from '../application/terminate-app.js';
+import { TypeSecret } from '../application/type-secret.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
 import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
@@ -47,12 +48,14 @@ import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-sh
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
+import { EnvironmentSecretStore } from '../infrastructure/environment/environment-secret-store.js';
 import { appTools } from './mcp/app-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
 import { dumpTools } from './mcp/dump-tools.js';
 import { elementTools } from './mcp/element-tools.js';
 import { gestureTools } from './mcp/gesture-tools.js';
 import { permissionTools } from './mcp/permission-tools.js';
+import { secretTools } from './mcp/secret-tools.js';
 import { screenInfoTools } from './mcp/screen-info-tools.js';
 import { screenTools } from './mcp/screen-tools.js';
 import { createServer } from './mcp/server.js';
@@ -131,6 +134,7 @@ async function main(): Promise<void> {
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),
+    ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

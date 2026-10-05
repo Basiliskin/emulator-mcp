@@ -39,6 +39,8 @@ export function parseUiTree(xml: string): UiTreeOutcome {
       text: tag.attributes["text"] ?? "",
       type: tag.attributes["class"] ?? "",
       id: tag.attributes["resource-id"] ?? "",
+      focused: tag.attributes["focused"] === "true",
+      password: tag.attributes["password"] === "true",
     });
   });
 

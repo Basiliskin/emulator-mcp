@@ -1,0 +1,78 @@
+import type { DeviceCatalog } from '../domain/device/device-catalog.js';
+import { AppId } from '../domain/app/app-id.js';
+import type { TextTyper } from '../domain/input/text-typer.js';
+import { TypedText, TYPED_TEXT_RULE } from '../domain/input/typed-text.js';
+import { SecretKey } from '../domain/secret/secret-key.js';
+import type { SecretStore } from '../domain/secret/secret-store.js';
+import type { ForegroundAppReader } from '../domain/screen/foreground-app-reader.js';
+import { DomainError } from '../domain/shared/errors.js';
+import type { UiElement } from '../domain/ui/ui-tree.js';
+import type { UiTreeReader } from '../domain/ui/ui-tree-reader.js';
+import { lookUpBootedDevice } from './device-lookup.js';
+
+export interface TypeSecretInput {
+  readonly device: string;
+  readonly appId: string;
+  readonly kind: string;
+}
+
+export interface TypeSecretResult {
+  readonly ok: true;
+  readonly length: number;
+}
+
+const isEditable = (element: UiElement): boolean => element.password === true || element.type.includes('EditText');
+
+export class TypeSecret {
+  constructor(
+    private readonly catalogs: readonly DeviceCatalog[],
+    private readonly uiTreeReader: UiTreeReader,
+    private readonly foregroundAppReader: ForegroundAppReader,
+    private readonly secrets: SecretStore,
+    private readonly typer: TextTyper,
+  ) {}
+
+  async execute(input: TypeSecretInput): Promise<TypeSecretResult> {
+    const device = await lookUpBootedDevice(this.catalogs, input.device);
+    const appId = AppId.parse(input.appId);
+    const key = SecretKey.of(appId, input.kind);
+    const value = this.secrets.read(key);
+    if (value === undefined) {
+      throw new DomainError('SECRET_NOT_SET', `Secret ${key} is not set`, `Set the environment variable ${key} for the emulator-mcp server and restart it.`);
+    }
+    const text = this.parseValue(key, value);
+
+    const foreground = await this.foregroundAppReader.read(device);
+    if (foreground?.package !== appId) {
+      throw new DomainError(
+        'WRONG_FOREGROUND_APP',
+        `${appId} is not the app in the foreground (it is ${foreground?.package ?? 'unknown'}), so nothing was typed`,
+        'Launch the app and open its sign-in screen first.',
+      );
+    }
+
+    const focused = (await this.uiTreeReader.read(device)).elements.filter((element) => element.focused === true);
+    if (focused.length !== 1 || !isEditable(focused[0] as UiElement)) {
+      throw new DomainError(
+        'FIELD_NOT_READY',
+        `Expected exactly one focused editable field, found ${String(focused.length)} focused element(s)${focused.length === 1 ? ' that is not editable' : ''}, so nothing was typed`,
+        'Tap the sign-in field with ui_tap_element or ui_tap, then call ui_type_secret again.',
+      );
+    }
+
+    try {
+      await this.typer.type(device, text);
+    } catch {
+      throw new DomainError('COMMAND_FAILED', 'The device could not type the Secret', 'Check the device and the focused field, then try again.');
+    }
+    return { ok: true, length: text.length };
+  }
+
+  private parseValue(key: SecretKey, value: string): TypedText {
+    try {
+      return TypedText.parse(value);
+    } catch {
+      throw new DomainError('INVALID_ARGUMENT', `The value of ${key} cannot be typed`, `Use ${TYPED_TEXT_RULE}.`);
+    }
+  }
+}

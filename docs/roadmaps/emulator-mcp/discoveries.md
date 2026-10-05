@@ -341,3 +341,5 @@
 - 2026-10-04 | horizon 25 | tooling | SDK 1.31.0 McpServer accepts `instructions` and client.getInstructions() reads it back [src/interface/mcp/server.ts] → test via in-memory Client
 - 2026-10-04 | horizon 25 | docs | tsconfig, vitest and eslint ignore a top-level skills/ folder [eslint.config.js] → no config change needed
 - 2026-10-04 | horizon 25 | tooling | ui_tap_element fails UI_DUMP_FAILED while screen_wait_for_change polls (both run uiautomator dump); ui_tap with a wait works [docs/smoke/horizon-25-server-instructions-dataset-skill-smoke.md] → serialise dumps per device later
+- 2026-10-04 | horizon 26 | typing | AndroidTextTyper puts first adb stderr line in COMMAND_FAILED and TypedText.parse echoes raw text; Secret path needs own fixed errors [src/infrastructure/android/android-text-typer.ts]
+- 2026-10-04 | horizon 26 | ui-tree | UiElement has no focused/password flags though uiautomator XML carries them [src/domain/ui/ui-tree.ts] → add flags, DumpUi strips them so ui_dump is unchanged

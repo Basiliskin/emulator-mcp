@@ -243,3 +243,7 @@
 - 2026-10-04 | horizon 24 | Icon delivery pipeline (store, shrinker, adaptive icons) is deferred until the probe shows an adb-only icon route; the user confirms the delivery form first — because it would widen a small slice
 - 2026-10-04 | horizon 24 | app_info ships versionName (null=>omitted) and versionCode from dumpsys package; label and icon unsupported adb-only (resource ids) — because text/bytes sit in resources.arsc — see horizon-24 probe doc
 - 2026-10-04 | horizon 25 | The dataset skill is a repo Markdown file at skills/app-dataset/SKILL.md; the server only returns short cross-Tool instructions — because format and exploration rules are agent guidance, not server behaviour
+- 2026-10-04 | horizon 26 | App logins use a Secret read from server env (APP_USER_/APP_PASS_<package>), typed by one new Tool ui_type_secret; the model never sees the value — because chat or transcript copies leak
+- 2026-10-04 | horizon 26 | Secrets only for the app named in the run; Google account sign-in and SMS/email codes stay a Handover; ui_type_secret returns only {ok,length} and refuses non-editable focused fields
+- 2026-10-04 | horizon 26 | Dataset records a login screen before typing only; skill forbids screenshots between ui_type_secret and the sign-in tap; dataset root is per-run path, default ./dataset, git-ignored
+- 2026-10-04 | horizon 27 | TOTP is a mode of ui_type_secret: a *_TOTP env var is a seed and the Tool types the current RFC 6238 code; no second Tool

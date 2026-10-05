@@ -13,7 +13,10 @@ export type ErrorCode =
   | 'UI_DUMP_FAILED'
   | 'ELEMENT_NOT_FOUND'
   | 'ELEMENT_NOT_UNIQUE'
-  | 'URL_NOT_HANDLED';
+  | 'URL_NOT_HANDLED'
+  | 'SECRET_NOT_SET'
+  | 'WRONG_FOREGROUND_APP'
+  | 'FIELD_NOT_READY';
 
 export class DomainError extends Error {
   readonly code: ErrorCode;

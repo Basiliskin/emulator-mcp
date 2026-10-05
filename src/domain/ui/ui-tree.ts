@@ -10,6 +10,8 @@ export interface UiElement {
   readonly text: string;
   readonly type: string;
   readonly id: string;
+  readonly focused?: boolean;
+  readonly password?: boolean;
 }
 
 export interface UiTree {

@@ -48,6 +48,14 @@ describe('DumpUi', () => {
     expect(reader.calls).toEqual([SERIAL]);
   });
 
+  it('leaves the focused and password flags out of every element', async () => {
+    const flagged: UiTree = { ...tree, elements: tree.elements.map((element) => ({ ...element, focused: true, password: true })) };
+    const result = await new DumpUi([catalog([device('booted')])], fakeReader(flagged)).execute({ device: SERIAL });
+
+    expect(result).toEqual(tree);
+    for (const element of result.elements) expect(Object.keys(element).sort()).toEqual(['bounds', 'id', 'text', 'type']);
+  });
+
   it('reports an unknown Device as DEVICE_NOT_FOUND and never reads', async () => {
     const reader = fakeReader();
     await expect(new DumpUi([catalog([device('booted')])], reader).execute({ device: 'Other' })).rejects.toMatchObject({

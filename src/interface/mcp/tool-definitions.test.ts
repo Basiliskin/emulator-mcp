@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { DeviceDto } from '../../application/device-dto.js';
@@ -12,6 +13,7 @@ import { elementTools } from './element-tools.js';
 import { gestureTools } from './gesture-tools.js';
 import { SERVER_INSTRUCTIONS } from './server-instructions.js';
 import { permissionTools } from './permission-tools.js';
+import { secretTools } from './secret-tools.js';
 import { screenInfoTools } from './screen-info-tools.js';
 import { screenTools } from './screen-tools.js';
 import { textTools } from './text-tools.js';
@@ -52,6 +54,7 @@ function realDefinitions() {
   const openUrl = { execute: vi.fn((input: { device: string; url: string }) => Promise.resolve({ url: input.url })) };
   const waitForScreenChange = { execute: vi.fn(() => Promise.resolve({ changed: false, waited_ms: 10_000 })) };
   const getScreenInfo = { execute: vi.fn(() => Promise.resolve({ package: 'com.example.testapp', activity: 'com.example.testapp.MainActivity', screen_signal: 'ab12' })) };
+  const typeSecret = { execute: vi.fn(() => Promise.resolve({ ok: true as const, length: 12 })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -65,8 +68,9 @@ function realDefinitions() {
     ...urlTools({ openUrl }),
     ...waitTools({ waitForScreenChange }),
     ...screenInfoTools({ getScreenInfo }),
+    ...secretTools({ typeSecret }),
   ];
-  return { definitions, bootDevice, getAppInfo, installApp, openUrl, pressKey, setPermission, tapElement, typeText, waitForScreenChange, getScreenInfo };
+  return { definitions, bootDevice, getAppInfo, installApp, openUrl, pressKey, setPermission, tapElement, typeText, typeSecret, waitForScreenChange, getScreenInfo };
 }
 
 function byName(definitions: ToolDefinition[], name: string): ToolDefinition {
@@ -92,10 +96,32 @@ describe('Server instructions', () => {
     for (const name of mentioned) expect(registered.has(name), name).toBe(true);
     expect(SERVER_INSTRUCTIONS).not.toContain('device_demo_mode');
   });
+
+  it('name ui_type_secret exactly once', () => {
+    expect(SERVER_INSTRUCTIONS.match(/ui_type_secret/g)).toHaveLength(1);
+  });
+});
+
+describe('App dataset skill', () => {
+  const skill = readFileSync(new URL('../../../skills/app-dataset/SKILL.md', import.meta.url), 'utf8');
+
+  it('mentions only registered Tools', () => {
+    const registered = new Set(realDefinitions().definitions.map((definition) => definition.name));
+    const notTools = new Set(['screen_signal', 'screen_width', 'screen_height', 'app_id', 'device_demo_mode', 'app_switch', 'volume_up', 'volume_down']);
+    const mentioned = [...skill.matchAll(/`((?:device|app|ui|screen)_[a-z_]+|open_url|set_permission)`/g)].map((match) => match[1]!).filter((name) => !notTools.has(name));
+    for (const name of mentioned) expect(registered.has(name), name).toBe(true);
+    expect(mentioned).toContain('ui_type_secret');
+  });
+
+  it('keeps the Secret naming rule and the screenshot rule', () => {
+    expect(skill).toContain('APP_USER_COM_EXAMPLE_APP');
+    expect(skill).toContain('APP_PASS_COM_EXAMPLE_APP');
+    expect(skill).toMatch(/no `screen_screenshot` between/i);
+  });
 });
 
 describe('Tool definitions', () => {
-  it('lists the twenty-one Tools in the order agents see them', () => {
+  it('lists the twenty-two Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -118,6 +144,7 @@ describe('Tool definitions', () => {
       'open_url',
       'screen_wait_for_change',
       'screen_info',
+      'ui_type_secret',
     ]);
   });
 
@@ -134,6 +161,7 @@ describe('Tool definitions', () => {
     expect(requiredArguments(byName(definitions, 'ui_press_key'))).toEqual(['device', 'key']);
     expect(requiredArguments(byName(definitions, 'set_permission'))).toEqual(['device', 'appId', 'permission', 'action']);
     expect(requiredArguments(byName(definitions, 'ui_type'))).toEqual(['device', 'text']);
+    expect(requiredArguments(byName(definitions, 'ui_type_secret'))).toEqual(['device', 'app_id', 'kind']);
     expect(requiredArguments(byName(definitions, 'screen_screenshot'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_dump'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_tap_element'))).toEqual(['device']);
@@ -159,6 +187,7 @@ describe('Tool definitions', () => {
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
+    ['ui_type_secret', ['never the value', 'APP_PASS_', 'APP_USER_', 'foreground', 'focused', 'process list', 'SECRET_NOT_SET', 'WRONG_FOREGROUND_APP', 'FIELD_NOT_READY', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png', 'max_width', 'shownSize', 'screenSize']],
     ['ui_tap', ['screen_screenshot', 'shownSize', 'screenSize', 'image_width', 'screen_width', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
     ['ui_swipe', ['screen_screenshot', 'shownSize', 'screenSize', 'start_x', 'end_y', 'duration_ms', '300', '5000', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
@@ -229,6 +258,19 @@ describe('Tool definitions', () => {
     const result = await byName(definitions, 'ui_type').run({ device: 'Pixel_9', text: 'user@example.com' }, { signal: undefined });
     expect(typeText.execute).toHaveBeenCalledWith({ device: 'Pixel_9', text: 'user@example.com' });
     expect(result).toEqual({ text: 'user@example.com' });
+  });
+
+  it('hands ui_type_secret its device, app_id and kind and returns only ok and length', async () => {
+    const { definitions, typeSecret } = realDefinitions();
+    const result = await byName(definitions, 'ui_type_secret').run({ device: 'Pixel_9', app_id: 'com.example.app', kind: 'password' }, { signal: undefined });
+    expect(typeSecret.execute).toHaveBeenCalledWith({ device: 'Pixel_9', appId: 'com.example.app', kind: 'password' });
+    expect(result).toStrictEqual({ ok: true, length: 12 });
+  });
+
+  it('rejects an unknown kind for ui_type_secret before any use case runs', () => {
+    const { definitions, typeSecret } = realDefinitions();
+    expect(() => byName(definitions, 'ui_type_secret').run({ device: 'Pixel_9', app_id: 'com.example.app', kind: 'token' }, { signal: undefined })).toThrow();
+    expect(typeSecret.execute).not.toHaveBeenCalled();
   });
 
   it('hands screen_screenshot its device and optional max_width', async () => {

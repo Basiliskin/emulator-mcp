@@ -16,6 +16,9 @@ export class DumpUi {
   async execute(input: DumpUiInput): Promise<UiTree> {
     const device = await lookUpBootedDevice(this.catalogs, input.device);
     const { screenSize, elements } = await this.reader.read(device);
-    return { screenSize, elements };
+    return {
+      screenSize,
+      elements: elements.map(({ bounds, text, type, id }) => ({ bounds, text, type, id })),
+    };
   }
 }

@@ -57,7 +57,7 @@ describe("parseUiTree on recorded Captures", () => {
     expect(tapTarget.elements[0]?.type).toBe("android.widget.FrameLayout");
   });
 
-  it("gives every element exactly bounds, text, type and id, with whole-number bounds", () => {
+  it("gives every element exactly bounds, text, type, id, focused and password, with whole-number bounds", () => {
     for (const screen of [
       "success-tap-target",
       "success-settings",
@@ -67,7 +67,9 @@ describe("parseUiTree on recorded Captures", () => {
       for (const element of treeOf(capture(screen)).elements) {
         expect(Object.keys(element).sort()).toEqual([
           "bounds",
+          "focused",
           "id",
+          "password",
           "text",
           "type",
         ]);
@@ -164,7 +166,16 @@ describe("parseUiTree text decoding", () => {
       text: "",
       type: "",
       id: "",
+      focused: false,
+      password: false,
     });
+  });
+
+  it("reads the focused and password flags (synthetic)", () => {
+    const flagged = onlyElement(hierarchy(rootNode, node('bounds="[0,0][1,1]" focused="true" password="true"')));
+    expect(flagged).toMatchObject({ focused: true, password: true });
+    const plain = onlyElement(hierarchy(rootNode, node('bounds="[0,0][1,1]" focused="false" password="false"')));
+    expect(plain).toMatchObject({ focused: false, password: false });
   });
 });
 

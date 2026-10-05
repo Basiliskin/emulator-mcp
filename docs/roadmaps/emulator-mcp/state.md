@@ -51,3 +51,5 @@
 - 2026-10-04 | horizon 24 | completed | 3 phases done; app_info now returns versionCode and versionName (null omitted); label and icon recorded as adb-only gaps, icon pipeline deferred; smoke on emulator matched
 - 2026-10-04 | horizon 25 | planned | 3 phases (server instructions + test; app dataset skill; real-emulator smoke); lite path; critic gate not run — see horizon-25 roadmap.md
 - 2026-10-04 | horizon 25 | completed | 3 phases done; server instructions + test, skills/app-dataset/SKILL.md, smoke; found ui_tap_element collides with an armed screen_wait_for_change (fixed in docs)
+- 2026-10-04 | horizon 26 | planned | 4 phases (secret lookup; ui_type_secret Tool; skill + instructions sign-in flow; real-emulator smoke); critic gate not run — see horizon-26 roadmap.md
+- 2026-10-05 | horizon 26 | completed | 4 phases done; ui_type_secret smoke on emulator found ui_dump shows typed text, rule widened to no ui_dump either — see horizon-26 roadmap.md

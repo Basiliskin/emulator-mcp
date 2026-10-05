@@ -1,0 +1,32 @@
+import { z } from 'zod';
+import type { TypeSecret } from '../../application/type-secret.js';
+import { SECRET_KINDS } from '../../domain/secret/secret-key.js';
+import { TYPED_TEXT_RULE } from '../../domain/input/typed-text.js';
+import { defineTool, type ToolDefinition } from './tool-definition.js';
+
+const UI_TYPE_SECRET_DESCRIPTION =
+  'Types a stored login Secret into the field that is already focused on a booted Android device, so the value ' +
+  'never passes through this conversation. `device` is the AVD name or adb serial; `app_id` is the package name of ' +
+  'the app being signed in to; `kind` is `user` or `password`. The server reads the value from its own environment ' +
+  'variable APP_USER_<PACKAGE> or APP_PASS_<PACKAGE> (package upper-cased, dots as underscores; an app id with an ' +
+  `underscore is refused) and the value must follow the ui_type rule: ${TYPED_TEXT_RULE}. It types only when ` +
+  '`app_id` is the app in the foreground and exactly one editable field is focused; focus the field first with ui_tap_element. ' +
+  'Returns `{ ok, length }` and never the value. The value appears in the host process list while it is typed. ' +
+  'Do not take a screenshot or ui_dump between typing a Secret and tapping sign-in: both can show the typed text. Errors: SECRET_NOT_SET (names only the variable), ' +
+  'WRONG_FOREGROUND_APP, FIELD_NOT_READY, INVALID_ARGUMENT, COMMAND_FAILED, DEVICE_NOT_FOUND, UI_DUMP_FAILED, ' +
+  'and DEVICE_NOT_BOOTED on a shut-down or still-booting device — call device_boot, then retry.';
+
+export interface SecretToolUseCases {
+  readonly typeSecret: Pick<TypeSecret, 'execute'>;
+}
+
+export function secretTools(useCases: SecretToolUseCases): ToolDefinition[] {
+  return [
+    defineTool({
+      name: 'ui_type_secret',
+      description: UI_TYPE_SECRET_DESCRIPTION,
+      inputShape: { device: z.string(), app_id: z.string(), kind: z.enum(SECRET_KINDS) },
+      run: (input) => useCases.typeSecret.execute({ device: input.device, appId: input.app_id, kind: input.kind }),
+    }),
+  ];
+}

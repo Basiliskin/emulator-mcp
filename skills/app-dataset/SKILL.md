@@ -16,7 +16,7 @@ You collect the screens of one Android app into a folder of files you write your
 ## Get the app
 
 1. `app_info` with the package. If `installed` is false, `open_url` with `market://details?id=<package>` to reach its Play Store screen.
-2. Read the screen with `screen_info`, `screen_screenshot` (with `max_width`) and `ui_dump`, then `ui_tap_element` on the Install button. Tapping Install is the one purchase-free action you do on the user's behalf; if the screen asks for payment, sign-in or a code, hand over (see below).
+2. Read the screen with `screen_info`, `screen_screenshot` (with `max_width`) and `ui_dump`, then `ui_tap_element` on the Install button. Tapping Install is the one purchase-free action you do on the user's behalf; if the screen asks for payment, Google sign-in or a code, hand over (see below).
 3. After tapping Install, poll `ui_dump` every few seconds until the Install button is replaced by Open, then `app_info` again to read `versionCode` and `versionName`. `app_info` returns no display name; take it from the Play Store screen.
 4. `app_launch` the package.
 
@@ -29,15 +29,29 @@ Per screen:
 3. `ui_dump` returns the Trimmed Dump: Screen Size plus UI Elements with Bounds, text, type and id.
 4. Record the screen (layout below), then pick one UI Element to act on. Prefer `ui_tap_element` (by text or id). If you must use `ui_tap`, give `x`, `y` in the Inline Image plus `image_width`, `image_height` (the screenshot result's `shownSize`) and `screen_width`, `screen_height` (its `screenSize`); Bounds from `ui_dump` are already real screen pixels.
 5. Changing the screen: with `ui_tap`, `ui_swipe` or `ui_press_key`, call `screen_wait_for_change` BEFORE the action (start it, then act). With `ui_tap_element`, do not: it dumps the screen itself and the wait's own dumps make it fail with `UI_DUMP_FAILED` (seen in the smoke). Tap first, then compare `screen_signal` from `screen_info` with the one you recorded. `changed: false` after a timeout is a result: the action did not change the screen.
-6. `ui_press_key` with key `back` goes back (keys: back, home, enter, delete, app_switch, power, volume_up, volume_down). Use `ui_swipe` and `ui_type` for scrolling and non-secret text fields.
+6. `ui_press_key` with key `back` goes back (keys: back, home, enter, delete, app_switch, power, volume_up, volume_down). Use `ui_swipe` and `ui_type` for scrolling and non-secret text fields; logins use `ui_type_secret` (next section).
 
 Visit each distinct screen once. Follow the app's main navigation first, then one level into each section. Stop when the user's scope is covered or you have recorded the number of screens they asked for.
+
+## Sign in to the app
+
+Only for the app you were asked to capture, and only when the user has provided its Secrets. A Secret is a stored username or password the server reads from its own environment and types for you; you never see the value.
+
+The user provides them as environment variables of the emulator-mcp server: `APP_USER_<PACKAGE>` and `APP_PASS_<PACKAGE>`, where `<PACKAGE>` is the package upper-cased with dots as underscores. For `com.example.app`: `APP_USER_COM_EXAMPLE_APP` and `APP_PASS_COM_EXAMPLE_APP`. A package with an underscore in it is refused. If `ui_type_secret` fails with `SECRET_NOT_SET`, the variable is missing: hand over.
+
+1. Record the login screen first (layout below), as for any screen.
+2. `ui_tap_element` on the username field so it is focused, then `ui_type_secret` with `app_id` the package and `kind` `user`. The app must be in the foreground and exactly one editable field focused, or it fails with `WRONG_FOREGROUND_APP` or `FIELD_NOT_READY`.
+3. `ui_tap_element` on the password field, then `ui_type_secret` with `kind` `password`.
+4. `ui_tap_element` on the sign-in button.
+5. Take no `screen_screenshot` between the first `ui_type_secret` and the sign-in tap, and no `ui_dump` either: a screenshot or the dump can show the typed value (the dump returned a Wi-Fi password field's text unmasked). Never pass a username or password as an argument to any Tool.
+6. After signing in, run `screen_info` and record the next screen as usual.
 
 ## Hand over to the user
 
 Stop and ask the user to act, then wait until they say they are done, at:
 
-- login or account creation,
+- Google account sign-in, or an app login with no Secret set,
+- account creation,
 - a one-time code (SMS, email, authenticator),
 - a payment or purchase.
 
