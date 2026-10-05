@@ -364,7 +364,9 @@
 - [landed] 2026-10-05 | horizon 27 | GLOSSARY.md | Entries are '**Term**:' then a one-line definition then optional '_Avoid_:'. Device: 'An emulator or simulator an agent can act on...'; Address: 'The handle commands are — see horizon-27 roadmap.md
 - [landed] 2026-10-05 | horizon 27 | Docs and smoke conventions | docs/ has adr/, roadmaps/, smoke/, agent-skills.md, architecture-backlog.md, emulator_mcp.md, onboarding-setup.md. No docker/ at repo root. Smoke files — see horizon-27 roadmap.md
 - [landed] 2026-10-05 | horizon 27 | .mcp.json hygiene | `git check-ignore -v .mcp.json` reports .gitignore:6:.mcp.json; `git ls-files .mcp.json` is empty: ignored and not tracked.
-- 2026-10-05 | horizon 28 | The shipped DEVICE_NOT_MANAGED boot and shutdown hints say 'see docker/README.md', so that file must exist and cover start, restart and stop of a container — see horizon-28 roadmap.md
-- 2026-10-05 | horizon 28 | device_connect returns the host:port address as the Device Name; the AVD name (ro.boot.qemu.avd_name, unproven) shows only in a later device_list or status — see horizon-28 roadmap.md
-- 2026-10-05 | horizon 28 | A booting container that adb lists as offline gives DEVICE_UNREACHABLE at connect; an offline Remote Device gets the misleading 'call device_boot' hint — see horizon-28 roadmap.md
-- 2026-10-05 | horizon 28 | The setup guide's default image is arm64-v8a; a Docker Baseline needs an x86_64 image. Root .gitignore ignores nothing under docker/ — see horizon-28 roadmap.md
+- [landed] 2026-10-05 | horizon 28 | The shipped DEVICE_NOT_MANAGED boot and shutdown hints say 'see docker/README.md', so that file must exist and cover start, restart and stop of a container — see horizon-28 roadmap.md
+- [landed] 2026-10-05 | horizon 28 | device_connect returns the host:port address as the Device Name; the AVD name (ro.boot.qemu.avd_name, unproven) shows only in a later device_list or status — see horizon-28 roadmap.md
+- [landed] 2026-10-05 | horizon 28 | A booting container that adb lists as offline gives DEVICE_UNREACHABLE at connect; an offline Remote Device gets the misleading 'call device_boot' hint — see horizon-28 roadmap.md
+- [landed] 2026-10-05 | horizon 28 | The setup guide's default image is arm64-v8a; a Docker Baseline needs an x86_64 image. Root .gitignore ignores nothing under docker/ — see horizon-28 roadmap.md
+- 2026-10-05 | horizon 29 | Secret kinds | Tool enum is z.enum(SECRET_KINDS) so a new kind updates the schema; TypeSecret gets sleep/now injected like WaitForScreenChange [src/domain/secret/secret-key.ts]
+- 2026-10-05 | horizon 29 | Domain crypto | src/domain/screen/screen-signal.ts imports node:crypto and lint bans only fs/child_process in domain, so HMAC lives in domain [eslint.config.js]

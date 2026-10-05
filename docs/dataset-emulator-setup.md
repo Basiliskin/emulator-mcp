@@ -8,7 +8,7 @@ Assumes the Android SDK is installed and `ANDROID_HOME`, `platform-tools`, `emul
 
 ## Rules that apply to every step
 
-- **Google credentials never go through emulator-mcp.** Not through `ui_type_secret`, not through `ui_type`, not as a Tool argument, not in chat, not in `.mcp.json` env. `ui_type_secret` is scoped to one app's `APP_USER_*` / `APP_PASS_*` variables; no Tool is added for Google. Signup and sign-in are manual.
+- **Google credentials never go through emulator-mcp.** Not through `ui_type_secret`, not through `ui_type`, not as a Tool argument, not in chat, not in `.mcp.json` env. `ui_type_secret` is scoped to one app's `APP_USER_*` / `APP_PASS_*` / `APP_TOTP_*` variables; no Tool is added for Google. Signup and sign-in are manual.
 - **A screenshot or `ui_dump` taken right after typing a secret can show it unmasked.** Take neither between typing a secret and submitting it.
 - **`ui_type` is ASCII-only with a cap of 40 characters** (`TYPED_TEXT_MAX_LENGTH` in `src/domain/input/typed-text.ts`), so a long password or code is pasted, not typed.
 - **The existing test AVD is untouched.** This guide creates a new AVD named `Dataset_Play`. Never reuse the name of your existing test AVD (for example `Medium_Phone_API_36.1`), and do not run experiments in `Dataset_Play`.
@@ -48,6 +48,10 @@ If the check fails, stop here: the password in step 4 depends on it.
 ## 3. Create a dedicated Google account
 
 Create a new account that is **not your main identity**, so a lock or ban does not hit your personal account. Record its recovery details (recovery email, phone, backup codes) in your **password manager** immediately.
+
+## Two-factor codes for the app being captured
+
+For an app that asks for a one-time code, set `APP_TOTP_<PACKAGE>` (for example `APP_TOTP_COM_EXAMPLE_APP`) in the emulator-mcp server's environment to the base32 seed. It is the text key a service shows under "can't scan the QR code" when you set up two-factor sign-in; use a test account's seed only, since the seed generates every future code. `ui_type_secret` with `kind` `totp` then types the current 6-digit code (SHA-1, 30 s steps only). The host clock must be accurate to a few seconds. This covers the captured app only: Google account credentials and codes still never go through the server, and SMS and email codes stay a handover.
 
 ## 4. Sign in by hand
 

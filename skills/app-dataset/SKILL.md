@@ -35,15 +35,16 @@ Visit each distinct screen once. Follow the app's main navigation first, then on
 
 ## Sign in to the app
 
-Only for the app you were asked to capture, and only when the user has provided its Secrets. A Secret is a stored username or password the server reads from its own environment and types for you; you never see the value.
+Only for the app you were asked to capture, and only when the user has provided its Secrets. A Secret is a stored username, password or one-time-code seed the server reads from its own environment and types for you; you never see the value.
 
-The user provides them as environment variables of the emulator-mcp server: `APP_USER_<PACKAGE>` and `APP_PASS_<PACKAGE>`, where `<PACKAGE>` is the package upper-cased with dots as underscores. For `com.example.app`: `APP_USER_COM_EXAMPLE_APP` and `APP_PASS_COM_EXAMPLE_APP`. A package with an underscore in it is refused. If `ui_type_secret` fails with `SECRET_NOT_SET`, the variable is missing: hand over.
+The user provides them as environment variables of the emulator-mcp server: `APP_USER_<PACKAGE>` and `APP_PASS_<PACKAGE>`, where `<PACKAGE>` is the package upper-cased with dots as underscores. For `com.example.app`: `APP_USER_COM_EXAMPLE_APP` and `APP_PASS_COM_EXAMPLE_APP`. For a two-factor code the user may also set `APP_TOTP_<PACKAGE>` (for `com.example.app`: `APP_TOTP_COM_EXAMPLE_APP`) to the base32 seed from the service's setup screen. A package with an underscore in it is refused. If `ui_type_secret` fails with `SECRET_NOT_SET`, the variable is missing: hand over.
 
 1. Record the login screen first (layout below), as for any screen.
 2. `ui_tap_element` on the username field so it is focused, then `ui_type_secret` with `app_id` the package and `kind` `user`. The app must be in the foreground and exactly one editable field focused, or it fails with `WRONG_FOREGROUND_APP` or `FIELD_NOT_READY`.
 3. `ui_tap_element` on the password field, then `ui_type_secret` with `kind` `password`.
 4. `ui_tap_element` on the sign-in button.
-5. Take no `screen_screenshot` between the first `ui_type_secret` and the sign-in tap, and no `ui_dump` either: a screenshot or the dump can show the typed value (the dump returned a Wi-Fi password field's text unmasked). Never pass a username or password as an argument to any Tool.
+4b. If a code screen follows and a `totp` Secret is configured: `ui_tap_element` on the code field, `ui_type_secret` with `kind` `totp` (it may wait up to about 3 seconds for a fresh code), then `ui_tap_element` on confirm. `SECRET_NOT_SET` or `INVALID_ARGUMENT` on `totp` means hand over; never guess a code.
+5. Take no `screen_screenshot` between the first `ui_type_secret` and the sign-in or confirm tap, and no `ui_dump` either: a screenshot or the dump can show the typed value or the code (the dump returned a Wi-Fi password field's text unmasked). Never pass a username, password or seed as an argument to any Tool.
 6. After signing in, run `screen_info` and record the next screen as usual.
 
 ## Hand over to the user
@@ -52,7 +53,7 @@ Stop and ask the user to act, then wait until they say they are done, at:
 
 - Google account sign-in, or an app login with no Secret set,
 - account creation,
-- a one-time code (SMS, email, authenticator),
+- a one-time code (SMS, email, authenticator) when no `totp` Secret is set; SMS and email codes always,
 - a payment or purchase.
 
 Never ask for credentials in chat and never type them with `ui_type`. After the handover, run `screen_info` again and continue; record the screen the user left you on as a new screen.

@@ -139,7 +139,7 @@ async function main(): Promise<void> {
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),
-    ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper) }),
+    ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper, sleep, now) }),
     ...connectTools({ connectDevice: new ConnectDevice(new AndroidDeviceConnector(adb, connectedNetworkDevices)) }),
   ]);
   await server.connect(new StdioServerTransport());

@@ -12,6 +12,10 @@ describe('SecretKey.of', () => {
     expect(SecretKey.of(AppId.parse('com.example.app'), 'user')).toBe('APP_USER_COM_EXAMPLE_APP');
   });
 
+  it('derives the totp variable name from the app id', () => {
+    expect(SecretKey.of(AppId.parse('com.example.app'), 'totp')).toBe('APP_TOTP_COM_EXAMPLE_APP');
+  });
+
   it('keeps digits and upper-cases letters', () => {
     expect(SecretKey.of(AppId.parse('com.app2.Foo9'), 'user')).toBe('APP_USER_COM_APP2_FOO9');
   });

@@ -120,4 +120,4 @@
 - 2026-10-05 | horizon 27 | Which Linux x86 host with hardware virtualization will run the containers, and how will the Mac reach it (LAN, VPN, SSH tunnel)?
 - 2026-10-05 | horizon 27 | Does the user already have a built Dataset Emulator Baseline? The docker/ README depends on it.
 - 2026-10-05 | horizon 27 | Does the in-memory connected set cause confusing DEVICE_NOT_FOUND after a server restart often enough to revisit persistence?
-- 2026-10-05 | horizon 27 | What is the status of the orphan 'horizon 27' decision in decisions.md (TOTP as a mode of ui_type_secret, no roadmap)? Wanted before Docker work, or stale?
+- 2026-10-05 | horizon 27 | What is the status of the orphan 'horizon 27' decision in decisions.md (TOTP as a mode of ui_type_secret, no roadmap)? Wanted before Docker work, or stale? — resolved by decision 2026-10-05 (horizon 29 plans it)

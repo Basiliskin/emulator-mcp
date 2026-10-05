@@ -57,3 +57,5 @@
 - 2026-10-05 | horizon 27 | completed | 7 phases done, no amendments or overrides; device_connect is the 23rd Tool
 - 2026-10-05 | horizon 28 | planned | 3 phases (Remote Device glossary; docker/ folder; Docker device_connect smoke checklist); lite path; gate: 0 blockers, 0 majors; all docs/config, Docker written untested — see horizon-28 roadmap.md
 - 2026-10-05 | horizon 28 | completed | 3 phases
+- 2026-10-05 | horizon 29 | planned | 3 phases (TOTP code generator; totp kind in ui_type_secret; docs + emulator smoke); lite path; critic gate not run, stages done inline — see horizon-29 roadmap.md
+- 2026-10-05 | horizon 29 | completed | 3 phases | ui_type_secret totp mode shipped; emulator smoke confirmed against independent generator

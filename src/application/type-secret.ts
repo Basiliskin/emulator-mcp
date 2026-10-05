@@ -4,6 +4,7 @@ import type { TextTyper } from '../domain/input/text-typer.js';
 import { TypedText, TYPED_TEXT_RULE } from '../domain/input/typed-text.js';
 import { SecretKey } from '../domain/secret/secret-key.js';
 import type { SecretStore } from '../domain/secret/secret-store.js';
+import { TotpSeed } from '../domain/secret/totp-seed.js';
 import type { ForegroundAppReader } from '../domain/screen/foreground-app-reader.js';
 import { DomainError } from '../domain/shared/errors.js';
 import type { UiElement } from '../domain/ui/ui-tree.js';
@@ -21,6 +22,9 @@ export interface TypeSecretResult {
   readonly length: number;
 }
 
+const TOTP_MIN_REMAINING_MS = 3000;
+const TOTP_STEP_MARGIN_MS = 50;
+
 const isEditable = (element: UiElement): boolean => element.password === true || element.type.includes('EditText');
 
 export class TypeSecret {
@@ -30,6 +34,8 @@ export class TypeSecret {
     private readonly foregroundAppReader: ForegroundAppReader,
     private readonly secrets: SecretStore,
     private readonly typer: TextTyper,
+    private readonly sleep: (ms: number) => Promise<void>,
+    private readonly now: () => number,
   ) {}
 
   async execute(input: TypeSecretInput): Promise<TypeSecretResult> {
@@ -40,7 +46,8 @@ export class TypeSecret {
     if (value === undefined) {
       throw new DomainError('SECRET_NOT_SET', `Secret ${key} is not set`, `Set the environment variable ${key} for the emulator-mcp server and restart it.`);
     }
-    const text = this.parseValue(key, value);
+    const totpSeed = input.kind === 'totp' ? this.parseSeed(key, value) : undefined;
+    const typedValue = totpSeed === undefined ? this.parseValue(key, value) : undefined;
 
     const foreground = await this.foregroundAppReader.read(device);
     if (foreground?.package !== appId) {
@@ -60,12 +67,33 @@ export class TypeSecret {
       );
     }
 
+    const text = totpSeed === undefined ? (typedValue as TypedText) : await this.freshCode(totpSeed);
     try {
       await this.typer.type(device, text);
     } catch {
       throw new DomainError('COMMAND_FAILED', 'The device could not type the Secret', 'Check the device and the focused field, then try again.');
     }
     return { ok: true, length: text.length };
+  }
+
+  private parseSeed(key: SecretKey, value: string): TotpSeed {
+    try {
+      return TotpSeed.parse(value);
+    } catch {
+      throw new DomainError(
+        'INVALID_ARGUMENT',
+        `The value of ${key} is not a valid TOTP seed`,
+        "Use the base32 text key from the service's two-factor setup screen.",
+      );
+    }
+  }
+
+  private async freshCode(seed: TotpSeed): Promise<TypedText> {
+    const remaining = TotpSeed.msUntilNextStep(this.now());
+    if (remaining < TOTP_MIN_REMAINING_MS) {
+      await this.sleep(remaining + TOTP_STEP_MARGIN_MS);
+    }
+    return TypedText.parse(TotpSeed.codeAt(seed, this.now()));
   }
 
   private parseValue(key: SecretKey, value: string): TypedText {

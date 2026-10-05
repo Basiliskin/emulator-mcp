@@ -1,11 +1,15 @@
 import type { AppId } from '../app/app-id.js';
 import { DomainError } from '../shared/errors.js';
 
-export const SECRET_KINDS = ['user', 'password'] as const;
+export const SECRET_KINDS = ['user', 'password', 'totp'] as const;
 
 export type SecretKind = (typeof SECRET_KINDS)[number];
 
-const PREFIX: Record<SecretKind, string> = { user: 'APP_USER_', password: 'APP_PASS_' };
+const PREFIX: Record<SecretKind, string> = {
+  user: 'APP_USER_',
+  password: 'APP_PASS_',
+  totp: 'APP_TOTP_',
+};
 const MAX_ECHOED_LENGTH = 80;
 
 declare const secretKeyBrand: unique symbol;

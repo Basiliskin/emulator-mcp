@@ -253,3 +253,5 @@
 - 2026-10-05 | horizon 27 | Google account credentials never go through the server or ui_type_secret; Dataset Emulator signup is a Handover with paste for the password — because secrets must stay out of chat and config
 - 2026-10-05 | horizon 28 | docker/ files and the Docker smoke checklist are written from review only and labelled untested; no Linux x86 host or Baseline is assumed — because nothing here can verify them
 - 2026-10-05 | horizon 28 | Baseline and Overlay ignore rules live in docker/.gitignore and docker/.dockerignore, not the root .gitignore — because the diff stays inside docker/
+- 2026-10-05 | horizon 29 | TOTP kind `totp` reads a base32 seed from APP_TOTP_<PACKAGE>; SHA-1, 6 digits, 30 s fixed, no otpauth URI — because every other setting is YAGNI
+- 2026-10-05 | horizon 29 | ui_type_secret totp computes the code after the focus checks and waits for the next step if under 3 s remain; returns only {ok,length} — because a stale code fails

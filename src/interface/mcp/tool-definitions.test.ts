@@ -103,6 +103,10 @@ describe('Server instructions', () => {
     expect(SERVER_INSTRUCTIONS).not.toContain('device_demo_mode');
   });
 
+  it('tells the agent to use the totp kind for a configured one-time-code field', () => {
+    expect(SERVER_INSTRUCTIONS).toContain('`totp` for a configured code field');
+  });
+
   it('name ui_type_secret exactly once', () => {
     expect(SERVER_INSTRUCTIONS.match(/ui_type_secret/g)).toHaveLength(1);
   });
@@ -195,7 +199,7 @@ describe('Tool definitions', () => {
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
-    ['ui_type_secret', ['never the value', 'APP_PASS_', 'APP_USER_', 'foreground', 'focused', 'process list', 'SECRET_NOT_SET', 'WRONG_FOREGROUND_APP', 'FIELD_NOT_READY', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['ui_type_secret', ['never the value', 'APP_PASS_', 'APP_USER_', 'APP_TOTP_', 'totp', 'foreground', 'focused', 'process list', 'SECRET_NOT_SET', 'WRONG_FOREGROUND_APP', 'FIELD_NOT_READY', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['device_connect', [HOST_RULE, PORT_RULE, 'explicitly', 'screen, UI and app Tools', 'device_boot and device_shutdown do not apply', 'DEVICE_NOT_MANAGED', 'DEVICE_UNREACHABLE', 'INVALID_ARGUMENT']],
     ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png', 'max_width', 'shownSize', 'screenSize']],
     ['ui_tap', ['screen_screenshot', 'shownSize', 'screenSize', 'image_width', 'screen_width', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],

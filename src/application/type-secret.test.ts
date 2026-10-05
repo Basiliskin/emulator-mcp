@@ -4,6 +4,7 @@ import { DeviceId } from '../domain/device/device-id.js';
 import type { Device } from '../domain/device/device.js';
 import type { TextTyper } from '../domain/input/text-typer.js';
 import type { SecretStore } from '../domain/secret/secret-store.js';
+import { TotpSeed } from '../domain/secret/totp-seed.js';
 import type { ForegroundApp, ForegroundAppReader } from '../domain/screen/foreground-app-reader.js';
 import { DomainError } from '../domain/shared/errors.js';
 import type { UiElement, UiTree } from '../domain/ui/ui-tree.js';
@@ -26,6 +27,7 @@ interface Setup {
   readonly foreground?: ForegroundApp;
   readonly tree?: UiTree;
   readonly typerError?: Error;
+  readonly nowMs?: number;
 }
 
 function build(setup: Setup = {}) {
@@ -39,7 +41,14 @@ function build(setup: Setup = {}) {
       return setup.typerError ? Promise.reject(setup.typerError) : Promise.resolve();
     },
   };
-  return { typed, useCase: new TypeSecret([catalog], reader, foreground, store, typer) };
+  const sleeps: number[] = [];
+  let clock = setup.nowMs ?? 0;
+  const sleep = (ms: number): Promise<void> => {
+    sleeps.push(ms);
+    clock += ms;
+    return Promise.resolve();
+  };
+  return { typed, sleeps, useCase: new TypeSecret([catalog], reader, foreground, store, typer, sleep, () => clock) };
 }
 
 const run = (setup: Setup = {}, kind = 'password') => {
@@ -122,5 +131,79 @@ describe('TypeSecret', () => {
     expect((await refusal({}, 'token')).code).toBe('INVALID_ARGUMENT');
     const { useCase } = build();
     await expect(useCase.execute({ device: SERIAL, appId: 'com.my_app', kind: 'user' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+  });
+
+  describe('totp kind', () => {
+    const SEED_TEXT = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+    const SEED = TotpSeed.parse(SEED_TEXT);
+    const STEP_START = 1_111_111_080_000;
+
+    const totp = (setup: Setup = {}) => {
+      const { typed, sleeps, useCase } = build({ value: SEED_TEXT, ...setup });
+      const promise = useCase.execute({ device: SERIAL, appId: APP, kind: 'totp' });
+      return { typed, sleeps, promise };
+    };
+
+    it('types the code for the current time without waiting and returns only ok and length', async () => {
+      const nowMs = STEP_START + 10_000;
+      const { typed, sleeps, promise } = totp({ nowMs });
+      const result = await promise;
+      expect(typed).toEqual([TotpSeed.codeAt(SEED, nowMs)]);
+      expect(sleeps).toEqual([]);
+      expect(JSON.stringify(result)).toBe('{"ok":true,"length":6}');
+      expect(JSON.stringify(result)).not.toContain(typed[0]!);
+    });
+
+    it('waits for the next step when under 3 seconds remain and types that step\'s code', async () => {
+      const nowMs = STEP_START + 28_000;
+      const { typed, sleeps, promise } = totp({ nowMs });
+      await promise;
+      expect(sleeps).toEqual([2050]);
+      expect(typed).toEqual([TotpSeed.codeAt(SEED, STEP_START + 30_050)]);
+      expect(typed[0]).not.toBe(TotpSeed.codeAt(SEED, nowMs));
+    });
+
+    it('does not wait when exactly 3 seconds remain', async () => {
+      const { sleeps, promise } = totp({ nowMs: STEP_START + 27_000 });
+      await promise;
+      expect(sleeps).toEqual([]);
+    });
+
+    it('refuses a missing variable naming APP_TOTP_ only', async () => {
+      const { typed, promise } = totp({ value: undefined });
+      const error = await promise.then(() => undefined, (e: unknown) => e);
+      expect((error as DomainError).code).toBe('SECRET_NOT_SET');
+      expect((error as DomainError).message).toContain('APP_TOTP_COM_EXAMPLE_APP');
+      expect(typed).toEqual([]);
+    });
+
+    it('refuses an invalid seed without typing, waiting or echoing it', async () => {
+      const bad = 'not-a-seed-1089';
+      const { typed, sleeps, promise } = totp({ value: bad, nowMs: STEP_START + 29_000 });
+      const error = await promise.then(() => undefined, (e: unknown) => e);
+      expect((error as DomainError).code).toBe('INVALID_ARGUMENT');
+      expect((error as DomainError).message).toContain('APP_TOTP_COM_EXAMPLE_APP');
+      expect(JSON.stringify(error)).not.toContain(bad);
+      expect(typed).toEqual([]);
+      expect(sleeps).toEqual([]);
+    });
+
+    it.each([
+      ['wrong foreground app', { foreground: { package: 'com.android.launcher', activity: 'Home' } }, 'WRONG_FOREGROUND_APP'],
+      ['no focused field', { tree: treeOf(element({ focused: false })) }, 'FIELD_NOT_READY'],
+    ] as const)('types nothing and does not wait on %s', async (_name, setup, code) => {
+      const { typed, sleeps, promise } = totp({ ...setup, nowMs: STEP_START + 29_000 });
+      await expect(promise).rejects.toMatchObject({ code });
+      expect(typed).toEqual([]);
+      expect(sleeps).toEqual([]);
+    });
+
+    it('never puts the seed or the code in a typing failure', async () => {
+      const { promise } = totp({ nowMs: STEP_START, typerError: new DomainError('COMMAND_FAILED', `adb: ${SEED_TEXT}`) });
+      const error = await promise.then(() => undefined, (e: unknown) => e);
+      expect((error as DomainError).code).toBe('COMMAND_FAILED');
+      expect(JSON.stringify(error)).not.toContain(SEED_TEXT);
+      expect(JSON.stringify(error)).not.toContain(TotpSeed.codeAt(SEED, STEP_START));
+    });
   });
 });
