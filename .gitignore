@@ -3,3 +3,4 @@ dist
 
 # app dataset output
 /dataset/
+.mcp.json
