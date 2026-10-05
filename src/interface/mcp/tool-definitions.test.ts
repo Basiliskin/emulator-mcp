@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { DeviceDto } from '../../application/device-dto.js';
 import type { AppInfo } from '../../application/get-app-info.js';
+import { ConnectDevice } from '../../application/connect-device.js';
+import { HOST_RULE } from '../../domain/device/remote-host.js';
+import { PORT_RULE } from '../../domain/device/remote-port.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { SELECTOR_RULE } from '../../domain/ui/selector.js';
 import { URL_RULE } from '../../domain/url/url.js';
 import { appTools } from './app-tools.js';
+import { connectTools } from './connect-tools.js';
 import { deviceTools } from './device-tools.js';
 import { dumpTools } from './dump-tools.js';
 import { elementTools } from './element-tools.js';
@@ -55,6 +59,7 @@ function realDefinitions() {
   const waitForScreenChange = { execute: vi.fn(() => Promise.resolve({ changed: false, waited_ms: 10_000 })) };
   const getScreenInfo = { execute: vi.fn(() => Promise.resolve({ package: 'com.example.testapp', activity: 'com.example.testapp.MainActivity', screen_signal: 'ab12' })) };
   const typeSecret = { execute: vi.fn(() => Promise.resolve({ ok: true as const, length: 12 })) };
+  const connectDevice = { execute: vi.fn((input: { host: string; port: number | string }) => Promise.resolve({ device: { ...device, id: `${input.host}:${input.port}`, remote: true as const } })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
     ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
@@ -69,8 +74,9 @@ function realDefinitions() {
     ...waitTools({ waitForScreenChange }),
     ...screenInfoTools({ getScreenInfo }),
     ...secretTools({ typeSecret }),
+    ...connectTools({ connectDevice }),
   ];
-  return { definitions, bootDevice, getAppInfo, installApp, openUrl, pressKey, setPermission, tapElement, typeText, typeSecret, waitForScreenChange, getScreenInfo };
+  return { definitions, bootDevice, getAppInfo, installApp, openUrl, pressKey, setPermission, tapElement, typeText, typeSecret, waitForScreenChange, getScreenInfo, connectDevice };
 }
 
 function byName(definitions: ToolDefinition[], name: string): ToolDefinition {
@@ -121,7 +127,7 @@ describe('App dataset skill', () => {
 });
 
 describe('Tool definitions', () => {
-  it('lists the twenty-two Tools in the order agents see them', () => {
+  it('lists the twenty-three Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -145,6 +151,7 @@ describe('Tool definitions', () => {
       'screen_wait_for_change',
       'screen_info',
       'ui_type_secret',
+      'device_connect',
     ]);
   });
 
@@ -162,6 +169,7 @@ describe('Tool definitions', () => {
     expect(requiredArguments(byName(definitions, 'set_permission'))).toEqual(['device', 'appId', 'permission', 'action']);
     expect(requiredArguments(byName(definitions, 'ui_type'))).toEqual(['device', 'text']);
     expect(requiredArguments(byName(definitions, 'ui_type_secret'))).toEqual(['device', 'app_id', 'kind']);
+    expect(requiredArguments(byName(definitions, 'device_connect'))).toEqual(['host', 'port']);
     expect(requiredArguments(byName(definitions, 'screen_screenshot'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_dump'))).toEqual(['device']);
     expect(requiredArguments(byName(definitions, 'ui_tap_element'))).toEqual(['device']);
@@ -188,6 +196,7 @@ describe('Tool definitions', () => {
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
     ['ui_type_secret', ['never the value', 'APP_PASS_', 'APP_USER_', 'foreground', 'focused', 'process list', 'SECRET_NOT_SET', 'WRONG_FOREGROUND_APP', 'FIELD_NOT_READY', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['device_connect', [HOST_RULE, PORT_RULE, 'explicitly', 'screen, UI and app Tools', 'device_boot and device_shutdown do not apply', 'DEVICE_NOT_MANAGED', 'DEVICE_UNREACHABLE', 'INVALID_ARGUMENT']],
     ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png', 'max_width', 'shownSize', 'screenSize']],
     ['ui_tap', ['screen_screenshot', 'shownSize', 'screenSize', 'image_width', 'screen_width', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
     ['ui_swipe', ['screen_screenshot', 'shownSize', 'screenSize', 'start_x', 'end_y', 'duration_ms', '300', '5000', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
@@ -324,6 +333,36 @@ describe('Tool definitions', () => {
     await definition.run({ device: 'Pixel_9', text: 'Notifications', id: 'android:id/title' }, { signal: undefined });
     expect(tapElement.execute).toHaveBeenLastCalledWith({ device: 'Pixel_9', text: 'Notifications', id: 'android:id/title' });
     expect(tapElement.execute).toHaveBeenCalledTimes(4);
+  });
+
+  it('hands device_connect its host and port and returns the Device', async () => {
+    const { definitions, connectDevice } = realDefinitions();
+    const result = await byName(definitions, 'device_connect').run({ host: 'emu.example.com', port: 5555 }, { signal: undefined });
+    expect(connectDevice.execute).toHaveBeenCalledWith({ host: 'emu.example.com', port: 5555 });
+    expect(result).toMatchObject({ device: { id: 'emu.example.com:5555', remote: true } });
+  });
+
+  it('rejects a device_connect call without a host', () => {
+    const { definitions, connectDevice } = realDefinitions();
+    expect(() => byName(definitions, 'device_connect').run({ port: 5555 }, { signal: undefined })).toThrow();
+    expect(connectDevice.execute).not.toHaveBeenCalled();
+  });
+
+  it('lets a DomainError from device_connect propagate unchanged', async () => {
+    const unreachable = new DomainError('DEVICE_UNREACHABLE', 'cannot reach emu:5555', 'Check the container is running');
+    const connectDevice = { execute: vi.fn(() => Promise.reject(unreachable)) };
+    const [definition] = connectTools({ connectDevice });
+    await expect(definition!.run({ host: 'emu', port: 5555 }, { signal: undefined })).rejects.toBe(unreachable);
+  });
+
+  it('refuses an invalid device_connect host with INVALID_ARGUMENT and a hint', async () => {
+    const connect = vi.fn();
+    const [definition] = connectTools({ connectDevice: new ConnectDevice({ connect }) });
+    const refusal = await definition!.run({ host: 'bad host;', port: 5555 }, { signal: undefined }).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(DomainError);
+    expect(refusal).toMatchObject({ code: 'INVALID_ARGUMENT' });
+    expect((refusal as DomainError).hint).toContain('hostname');
+    expect(connect).not.toHaveBeenCalled();
   });
 
   it('lets a DomainError from ui_tap_element propagate unchanged', async () => {

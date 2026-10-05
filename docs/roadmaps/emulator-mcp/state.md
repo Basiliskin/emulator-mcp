@@ -53,3 +53,5 @@
 - 2026-10-04 | horizon 25 | completed | 3 phases done; server instructions + test, skills/app-dataset/SKILL.md, smoke; found ui_tap_element collides with an armed screen_wait_for_change (fixed in docs)
 - 2026-10-04 | horizon 26 | planned | 4 phases (secret lookup; ui_type_secret Tool; skill + instructions sign-in flow; real-emulator smoke); critic gate not run — see horizon-26 roadmap.md
 - 2026-10-05 | horizon 26 | completed | 4 phases done; ui_type_secret smoke on emulator found ui_dump shows typed text, rule widened to no ui_dump either — see horizon-26 roadmap.md
+- 2026-10-05 | horizon 27 | planned | 7 phases (setup guide; Remote Device domain types; Adb connect + network listing; catalog listing + Name fallback; connect use case; boot/shutdown refusal; device_connect Tool); full path; gate: 0
+- 2026-10-05 | horizon 27 | completed | 7 phases done, no amendments or overrides; device_connect is the 23rd Tool

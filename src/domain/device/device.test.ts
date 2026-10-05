@@ -5,6 +5,7 @@ import {
   bootedAt,
   canTakeAppCommands,
   isNameKnown,
+  isRemote,
   isRunning,
   shutDown,
   type Device,
@@ -79,6 +80,18 @@ describe('Device rules', () => {
 
   it('keeps an unknown Name unknown when booting', () => {
     expect(bootedAt(unnamedDevice, ADDRESS).name).toBeUndefined();
+  });
+
+  it('reports a Device as remote only when it is Running with the remote flag', () => {
+    expect(isRemote({ ...bootedDevice, remote: true })).toBe(true);
+    expect(isRemote(bootedDevice)).toBe(false);
+    expect(isRemote(shutdownDevice)).toBe(false);
+  });
+
+  it('keeps the remote flag when a remote Device is booted again', () => {
+    const remote: RunningDevice = { ...offlineDevice, remote: true };
+    expect(bootedAt(remote, OTHER_ADDRESS)).toEqual({ ...kind, name: NAME, address: OTHER_ADDRESS, state: 'booted', remote: true });
+    expect('remote' in bootedAt(offlineDevice, OTHER_ADDRESS)).toBe(false);
   });
 
   it('shuts a Device down by dropping its Address and keeping its Name', () => {

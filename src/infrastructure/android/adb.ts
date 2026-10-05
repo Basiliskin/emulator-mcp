@@ -1,9 +1,12 @@
 import type { AppId } from '../../domain/app/app-id.js';
 import type { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
+import type { Host } from '../../domain/device/remote-host.js';
+import { remoteAddress, type Port } from '../../domain/device/remote-port.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { CommandNotFoundError, type CommandOutput, type CommandRunner } from '../command/command-runner.js';
 import type { CommandBytesOutput } from '../command/command-runner.js';
+import { ConnectedNetworkDevices } from './connected-network-devices.js';
 
 export interface AdbConfig {
   readonly adbPath: string;
@@ -24,14 +27,34 @@ export class Adb {
   constructor(
     private readonly runner: CommandRunner,
     private readonly config: AdbConfig,
+    private readonly connected: ConnectedNetworkDevices = new ConnectedNetworkDevices(),
   ) {}
 
   async listEmulators(): Promise<ListedEmulator[]> {
+    return (await this.listRows())
+      .filter((row) => row.serial.startsWith('emulator-') || this.connected.has(row.serial))
+      .map((row) => ({ serial: DeviceId.parse(row.serial), adbState: row.adbState }));
+  }
+
+  /** Success is judged by the serial reaching the listing as `device`, never by what `adb connect` prints. */
+  async connect(host: Host, port: Port): Promise<ListedEmulator> {
+    const address = remoteAddress(host, port);
+    await this.run(['connect', address]);
+    const row = (await this.listRows()).find((listed) => listed.serial === address);
+    if (row?.adbState !== 'device') {
+      throw new DomainError(
+        'DEVICE_UNREACHABLE',
+        `Could not reach ${address}: adb does not list it as a device`,
+        'Check that the host is up, the port is the container adb port, and the Mac can reach it, then call device_connect again.',
+      );
+    }
+    return { serial: DeviceId.parse(row.serial), adbState: row.adbState };
+  }
+
+  private async listRows(): Promise<{ serial: string; adbState: string }[]> {
     const output = await this.run(['devices', '-l']);
     if (output.exitCode !== 0) throw this.commandFailed('adb devices -l', output);
-    return parseAdbDevices(output.stdout)
-      .filter((row) => row.serial.startsWith('emulator-'))
-      .map((row) => ({ serial: DeviceId.parse(row.serial), adbState: row.adbState }));
+    return parseAdbDevices(output.stdout);
   }
 
   async shell(serial: DeviceId, args: readonly string[]): Promise<CommandOutput> {

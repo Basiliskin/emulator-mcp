@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { BootDevice } from '../application/boot-device.js';
+import { ConnectDevice } from '../application/connect-device.js';
 import { ClearAppData } from '../application/clear-app-data.js';
 import { DumpUi } from '../application/dump-ui.js';
 import { GetAppInfo } from '../application/get-app-info.js';
@@ -31,7 +32,9 @@ import { AndroidAppInstaller } from '../infrastructure/android/android-app-insta
 import { AndroidAppLauncher } from '../infrastructure/android/android-app-launcher.js';
 import { AndroidAppTerminator } from '../infrastructure/android/android-app-terminator.js';
 import { AndroidAppUninstaller } from '../infrastructure/android/android-app-uninstaller.js';
+import { AndroidDeviceConnector } from '../infrastructure/android/android-device-connector.js';
 import { AndroidDeviceCatalog } from '../infrastructure/android/android-device-catalog.js';
+import { ConnectedNetworkDevices } from '../infrastructure/android/connected-network-devices.js';
 import { AndroidEmulatorBooter } from '../infrastructure/android/android-emulator-booter.js';
 import { AndroidEmulatorStopper } from '../infrastructure/android/android-emulator-stopper.js';
 import { AndroidForegroundAppReader } from '../infrastructure/android/android-foreground-app-reader.js';
@@ -50,6 +53,7 @@ import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-proc
 import { installExitCleanup } from './exit-cleanup.js';
 import { EnvironmentSecretStore } from '../infrastructure/environment/environment-secret-store.js';
 import { appTools } from './mcp/app-tools.js';
+import { connectTools } from './mcp/connect-tools.js';
 import { deviceTools } from './mcp/device-tools.js';
 import { dumpTools } from './mcp/dump-tools.js';
 import { elementTools } from './mcp/element-tools.js';
@@ -70,11 +74,12 @@ async function main(): Promise<void> {
   const runner = new NodeCommandRunner();
   const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
   const now = (): number => Date.now();
-  const adb = new Adb(runner, { adbPath: 'adb', commandTimeoutMs: 30_000 });
+  const connectedNetworkDevices = new ConnectedNetworkDevices();
+  const adb = new Adb(runner, { adbPath: 'adb', commandTimeoutMs: 30_000 }, connectedNetworkDevices);
   const catalog = new AndroidDeviceCatalog(runner, adb, {
     emulatorPath: 'emulator',
     commandTimeoutMs: 30_000,
-  });
+  }, connectedNetworkDevices);
   const booter = new AndroidEmulatorBooter({
     adb,
     registry,
@@ -135,6 +140,7 @@ async function main(): Promise<void> {
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),
     ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper) }),
+    ...connectTools({ connectDevice: new ConnectDevice(new AndroidDeviceConnector(adb, connectedNetworkDevices)) }),
   ]);
   await server.connect(new StdioServerTransport());
   console.error('emulator-mcp: listening on stdio');

@@ -1,49 +1,40 @@
-# Planning brief for the next horizon (horizon 21)
+# Planning brief for the next horizon (horizon 28)
 
-Written by horizon 20's planning run. A scope hint and a list of open questions — not a phase list.
+Written by horizon 27's planning run. A scope hint and a list of open questions — not a phase list.
 
 ## Recommended scope
 
-Horizon 21 should deliver `screen_wait_for_change` as one Tool and nothing else, following the agreed build order (then `screen_info`, then `device_demo_mode`, one Tool per horizon). First check that horizon 20 finished and read its smoke record. Then keep it small: a short probe of how stable the chosen screen signal is on an idle screen, a domain and application slice, the Android adapter, Tool registration and a real-emulator smoke. Settle the signal, the timeout result and the baseline choice in the decisions below before writing code, and build a screen-changing test variant only if the smoke cannot prove both outcomes without one. This is not a repeat of an earlier horizon, so it needs an ordinary planning run, not `plan --like`. Hold off on iOS, on `screen_info` and `device_demo_mode`, and on unrelated older open questions.
-
-## Agreed work not yet delivered (read before planning)
-
-- docs/architecture-backlog.md holds the refactorings settled with the user in the 2026-10-02 architecture review. **Boot port and Ownership** remains, due at the opening of the horizon that next touches device lifecycle and at the latest before the first iOS Booter adapter. A planning run schedules it; it does not reopen it.
-- Until then Boot Device passes the Address in the Booter's name argument when the Name is unknown.
-- docs/adr/0001-booter-and-stopper-stay-separate.md records why the two lifecycle adapters are not merged.
-- Keep this section in the brief written for the following horizon until each entry has been delivered and removed from docs/architecture-backlog.md.
+Finish the Remote Device story with the deferred non-code deliverables: the `docker/` folder at the repo root (container definition, compose file with one service per Device, README with a read-only Baseline plus per-container overlay, reset procedure, one-container-per-account warning and the Apple Silicon smoke-only caveat), the Docker smoke checklist in docs/smoke, and the GLOSSARY.md additions and amendments (Remote Device, connect, Device, Address, Running, Ownership, Adb). Keep it to 3 phases or fewer, and write every Docker command as untested unless a Linux x86 KVM host and a built Baseline exist. If such a host is available, add a small capture and fix-up step for the unproven connect output, the AVD name property and the drop-off hint. Leave TOTP, persistence of the connected set and the Boot port refactoring for separate work, unless the planner finds the host is unavailable and has to pick another horizon.
 
 ## Unknowns
 
-- Did horizon 20 complete, and what did docs/smoke/horizon-20-open-url-smoke.md record: did ui_dump read the URL back byte for byte, which characters survived the quoting probe, any prediction mismatch?
-- Did the user accept the choices horizon 20's plan fixed without asking: the name open_url, the input { device, url }, the new no-handler ErrorCode (or COMMAND_FAILED), and the whitelist URL rule (or strict rejection if no quoting form worked)?
-- What does wait-for-change mean for an agent: which signal counts as the screen changing (screenshot pixel difference, ui_dump tree difference, or both), and how are animations, clocks and blinking cursors kept from counting?
-- Is there a cheap, deterministic way to produce a screen change on a test app so a wait that times out and a wait that succeeds can both be proven on a real emulator? No tools/test-apk variant changes its own screen on a timer.
-- What are sensible default and maximum timeouts and poll intervals, given Adb.shell's 30 s default timeout and the MCP client's own request timeout?
-- Does open_url return before the target app has drawn anything, so that open_url then screen_wait_for_change is the real sequence? The horizon 20 smoke may show this.
-- Does the Boot port and Ownership refactoring touch screen_wait_for_change at all? Probably not (it reads a booted Device), but nobody has checked.
-- Still unobserved: do the root node bounds equal the Screen Size under rotation, a wm size override or cutouts, and does the MCP client rescale the Inline Image?
-- Older questions still open, untouched: ui_type clipboard paste; adb uninstall refusal text; real .apk install timing; monkey exit 137; logcat output; configurable artifacts_dir; partial .png after a failed write.
+- What does real `adb connect host:port` output and exit code look like for connected, already connected, refused and timed-out cases? Horizon 27 used hand-written fixtures marked unproven.
+- Does the AVD name property (ro.boot.qemu.avd_name, a guess) exist inside the Docker emulator? If not, every Remote Device shows its Address as its Name.
+- What does adb print when a host:port serial drops off (not found, offline, connecting)? Does Adb's not-found mapping fire, and does it wrongly say 'call device_boot'?
+- Which container base image, KVM and headless flags and adb port exposure boot a signed-in Play Store AVD? Nothing on this Apple Silicon Mac can verify this.
+- Does a read-only Baseline with a per-container overlay (qemu-img backing file or the emulator's -read-only flag) keep the Google sign-in? How does Google react to a copied AVD's device identity?
+- Which Linux x86 host with hardware virtualization will run the containers, and how will the Mac reach it (LAN, VPN, SSH tunnel)?
+- Does the user already have a built Dataset Emulator Baseline? The docker/ README depends on it.
+- Does the in-memory connected set cause confusing DEVICE_NOT_FOUND after a server restart often enough to revisit persistence?
+- What is the status of the orphan 'horizon 27' decision in decisions.md (TOTP as a mode of ui_type_secret, no roadmap)? Wanted before Docker work, or stale?
 
 ## Decisions the next horizon cannot avoid
 
-- What signal screen_wait_for_change compares (ui_dump tree, screenshot bytes or pixels, or both), and how volatile parts such as the status bar clock are excluded.
-- What the Tool returns on timeout: a structured error, or a normal result with changed false; and whether it returns the new screen or only a changed flag.
-- Whether the wait takes a baseline from the agent (e.g. a hash from an earlier call) or takes its own when the call starts, which decides whether a change between two calls can be missed.
-- Default and maximum timeout and poll interval, and whether they are Tool arguments or fixed constants.
-- Whether a new test-apk variant that changes its own screen after a delay is built.
-- Whether the Boot port and Ownership refactoring opens this horizon or waits for the first horizon that really changes device lifecycle (it must land before the first iOS Booter adapter).
-- Whether an eslint rule should forbid image-library, XML-library and node:zlib imports outside src/infrastructure (still a grep check).
+- Whether docker/ README and compose file are written from review only and marked untested, or wait for a real Linux x86 host run.
+- Whether the capture stays a smoke checklist item only, or a short capture phase is added if a reachable endpoint appears.
+- The overlay mechanism for the Baseline: qemu-img backing files versus the emulator's read-only AVD option.
+- Whether to fix the 'call device_boot first' hint for offline Remote Devices now or after the smoke run.
+- Whether the glossary phase is separate or folded into the docker/ phase.
+- Whether the next horizon includes the TOTP orphan decision or the Boot port and Ownership refactoring (docs/architecture-backlog.md; the binding decision says not to fold it in).
 
 ## Research to do first
 
-- Read state.md, decisions.md, blockers.md and discoveries.md under docs/roadmaps/emulator-mcp/, the horizon 20 smoke record, and am-start-view-quoted-probe.json. Confirm `git for-each-ref refs/baselines` shows horizon-20 and no horizon-21.
-- Read the spec text for screen_wait_for_change in docs/emulator_mcp.md and its error codes in section 25.
-- Read the existing screenshot and ui_dump code to see what can be reused to compare two screens; measure on the emulator how long one screenshot and one ui_dump take.
-- Probe how stable a ui_dump tree and a screenshot are across consecutive reads of an idle screen (clock, cursor blink), in the horizon 12 probe shape: a control, then the candidates.
-- Check how the MCP server handles a long-running tool call (progress, cancellation, client timeout) before choosing a timeout ceiling.
-- Read docs/architecture-backlog.md and docs/adr/0001-booter-and-stopper-stay-separate.md to decide whether this horizon touches device lifecycle.
+- Re-read horizon 27's state and decisions: which phases were verified, and whether the hand-written fixtures were marked unproven.
+- Skim docs/smoke/horizon-26-ui-type-secret-smoke.md for the Predictions/Results layout; list the unproven items as predictions.
+- Check the user's environment: Linux x86 KVM host, Docker version, whether the Baseline exists.
+- Look at public Android-emulator-in-Docker examples (budtmo/docker-android, android-emulator-container-scripts) as leads only; mark anything unverified as untested.
+- Read GLOSSARY.md entries for Device, Address, Running, Ownership and Adb against the shipped wording.
 
 ## Artifacts to inspect
 
-docs/smoke/horizon-20-open-url-smoke.md and horizon-19's (the shape to copy); docs/emulator_mcp.md; src/application/type-text.ts and src/infrastructure/android/android-text-typer.ts (slice pattern); src/interface/main.ts and src/interface/mcp/tool-definitions.test.ts (Tool count becomes twenty if horizon 20 registered open_url); src/domain/shared/errors.ts; tools/test-apk/build.sh and src-url-view/MainActivity.java; horizon-12 roadmap (probe template); eslint.config.js.
+docs/spec-new-emulator-and-docker.md (stories 35-43, Docker layout, Hosting, Account policy); docs/dataset-emulator-setup.md; docs/roadmaps/emulator-mcp/decisions.md and discoveries.md; src/infrastructure/android/adb.ts, android-device-connector.ts and android-device-catalog.ts; src/domain/shared/errors.ts; src/interface/mcp/connect-tools.ts; docs/smoke/horizon-26-ui-type-secret-smoke.md; docs/onboarding-setup.md section 7; skills/app-dataset/SKILL.md; GLOSSARY.md lines 7-49; docs/architecture-backlog.md.

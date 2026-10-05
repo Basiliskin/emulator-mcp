@@ -67,4 +67,12 @@ describe('ListDevices', () => {
       await expect(new ListDevices(catalogs).execute()).rejects.toMatchObject({ code: 'COMMAND_TIMEOUT' });
     }
   });
+
+  it('marks only a Remote Device with remote: true', async () => {
+    const remote: Device = { ...unnamedDevice, address: DeviceId.parse('10.0.0.5:5555'), state: 'booted', remote: true };
+    const result = await new ListDevices([catalogOf(device('emulator-5554', 'Pixel'), remote)]).execute();
+
+    expect(result.devices[0]).not.toHaveProperty('remote');
+    expect(result.devices[1]).toEqual({ id: '10.0.0.5:5555', platform: 'android', name: '10.0.0.5:5555', state: 'booted', type: 'emulator', remote: true });
+  });
 });

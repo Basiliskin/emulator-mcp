@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FakeCommandRunner } from '../command/fake-command-runner.js';
+import { DeviceId } from '../../domain/device/device-id.js';
 import { Adb } from './adb.js';
 import { AndroidDeviceCatalog } from './android-device-catalog.js';
 import { parseAvdList, parseAvdName } from './avd-name-parser.js';
+import { ConnectedNetworkDevices } from './connected-network-devices.js';
 
 const fixture = (name: string): string =>
   readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), 'utf8');
@@ -134,5 +136,83 @@ describe('AndroidDeviceCatalog', () => {
     await expect(catalogOver(runner).listDevices()).rejects.toMatchObject({
       code: 'COMMAND_TIMEOUT',
     });
+  });
+});
+
+describe('AndroidDeviceCatalog with connected network devices', () => {
+  const REMOTE = '10.0.0.5:5555';
+  const NAME_PROPERTY_ARGS = ['-s', REMOTE, 'shell', 'getprop', 'ro.boot.qemu.avd_name'];
+  // Hand-written, unproven: no capture of a real container's AVD-name property exists.
+  const listing = (remoteState: string): string =>
+    `List of devices attached\nemulator-5554\tdevice\n${REMOTE}\t${remoteState}\n10.0.0.6:5555\tdevice\n`;
+
+  const remoteScenario = (devicesStdout: string, respond: (runner: FakeCommandRunner) => FakeCommandRunner) => {
+    const runner = respond(
+      new FakeCommandRunner()
+        .respondWith('adb', ['devices', '-l'], { stdout: devicesStdout })
+        .respondWith('emulator', ['-list-avds'], { stdout: '' })
+        .respondWith('adb', ['-s', SERIAL, 'emu', 'avd', 'name'], { stdout: fixture('adb-emu-avd-name.txt') }),
+    );
+    const connected = new ConnectedNetworkDevices();
+    connected.add(DeviceId.parse(REMOTE));
+    const adb = new Adb(runner, { adbPath: 'adb', commandTimeoutMs: 1234 }, connected);
+    return { runner, catalog: new AndroidDeviceCatalog(runner, adb, config, connected) };
+  };
+
+  it('lists a registered serial as a remote booted Device named by the property, leaving the local row unchanged', async () => {
+    const { catalog, runner } = remoteScenario(listing('device'), (r) =>
+      r.respondWith('adb', NAME_PROPERTY_ARGS, { stdout: 'Pixel_Dataset\r\n' }),
+    );
+    expect(await catalog.listDevices()).toEqual([
+      { platform: 'android', type: 'emulator', name: AVD, address: SERIAL, state: 'booted' },
+      { platform: 'android', type: 'emulator', name: 'Pixel_Dataset', address: REMOTE, state: 'booted', remote: true },
+    ]);
+    const consoleCalls = runner.calls.filter((call) => call.args.includes('emu'));
+    expect(consoleCalls.map((call) => call.args[1])).toEqual([SERIAL]);
+  });
+
+  it('identifies the Device by its Address when the property is empty or whitespace', async () => {
+    const { catalog } = remoteScenario(listing('device'), (r) =>
+      r.respondWith('adb', NAME_PROPERTY_ARGS, { stdout: '  \r\n' }),
+    );
+    const remote = (await catalog.listDevices()).find((d) => 'address' in d && d.address === REMOTE);
+    expect(remote).toEqual({ platform: 'android', type: 'emulator', name: undefined, address: REMOTE, state: 'booted', remote: true });
+  });
+
+  it('keeps the Device listed with no Name when the property read exits nonzero', async () => {
+    const { catalog } = remoteScenario(listing('device'), (r) =>
+      r.respondWith('adb', NAME_PROPERTY_ARGS, { exitCode: 1, stdout: '', stderr: 'error\n' }),
+    );
+    const remote = (await catalog.listDevices()).find((d) => 'address' in d && d.address === REMOTE);
+    expect(remote).toMatchObject({ name: undefined, address: REMOTE, remote: true });
+  });
+
+  it('keeps every Device listed when the property read times out', async () => {
+    const { catalog } = remoteScenario(listing('device'), (r) => r.failTimeout('adb', NAME_PROPERTY_ARGS));
+    const devices = await catalog.listDevices();
+    expect(devices.map((d) => ('address' in d ? d.address : d.name))).toEqual([SERIAL, REMOTE]);
+    expect(devices[1]).toMatchObject({ name: undefined, remote: true });
+  });
+
+  it('does not list an unregistered network serial', async () => {
+    const { catalog } = remoteScenario(listing('device'), (r) =>
+      r.respondWith('adb', NAME_PROPERTY_ARGS, { stdout: 'Pixel_Dataset\n' }),
+    );
+    const addresses = (await catalog.listDevices()).map((d) => ('address' in d ? d.address : undefined));
+    expect(addresses).not.toContain('10.0.0.6:5555');
+  });
+
+  it('does not report a registered serial that adb shows offline as booted', async () => {
+    const { catalog } = remoteScenario(listing('offline'), (r) =>
+      r.respondWith('adb', NAME_PROPERTY_ARGS, { stdout: '' }),
+    );
+    const remote = (await catalog.listDevices()).find((d) => 'address' in d && d.address === REMOTE);
+    expect(remote).toMatchObject({ state: 'offline', remote: true });
+  });
+
+  it('does not list a registered serial that left the adb output', async () => {
+    const { catalog } = remoteScenario('List of devices attached\nemulator-5554\tdevice\n', (r) => r);
+    const addresses = (await catalog.listDevices()).map((d) => ('address' in d ? d.address : undefined));
+    expect(addresses).toEqual([SERIAL]);
   });
 });

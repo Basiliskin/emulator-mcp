@@ -3,9 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { AppId } from '../../domain/app/app-id.js';
 import { AppPackageFile } from '../../domain/app/app-package-file.js';
 import { DeviceId } from '../../domain/device/device-id.js';
+import { Host } from '../../domain/device/remote-host.js';
+import { Port } from '../../domain/device/remote-port.js';
 import { DomainError } from '../../domain/shared/errors.js';
 import { FakeCommandRunner } from '../command/fake-command-runner.js';
 import { Adb } from './adb.js';
+import { ConnectedNetworkDevices } from './connected-network-devices.js';
 
 const fixture = (file: string): string => readFileSync(new URL(`./__fixtures__/${file}`, import.meta.url), 'utf8');
 
@@ -100,6 +103,16 @@ describe('Adb.shell and Adb.console', () => {
     expect(runner.calls).toEqual([
       { command: ADB, args: ['-s', SERIAL, 'shell', 'getprop', 'x'], timeoutMs: TIMEOUT_MS },
       { command: ADB, args: ['-s', SERIAL, 'emu', 'avd', 'name'], timeoutMs: TIMEOUT_MS },
+    ]);
+  });
+
+  it('targets a network serial with -s and the AVD-name property as separate arguments', async () => {
+    const { runner, adb } = setup();
+    const remote = DeviceId.parse('10.0.0.5:5555');
+    runner.respondWith(ADB, ['-s', '10.0.0.5:5555', 'shell', 'getprop', 'ro.boot.qemu.avd_name'], { stdout: 'Pixel\n' });
+    await adb.shell(remote, ['getprop', 'ro.boot.qemu.avd_name']);
+    expect(runner.calls).toEqual([
+      { command: ADB, args: ['-s', '10.0.0.5:5555', 'shell', 'getprop', 'ro.boot.qemu.avd_name'], timeoutMs: TIMEOUT_MS },
     ]);
   });
 
@@ -382,5 +395,82 @@ describe('Adb.execOut', () => {
     const { runner, adb } = setup();
     runner.failTimeout(ADB, ARGV);
     expect((await rejection(adb.execOut(serial, SCREENCAP))).code).toBe('COMMAND_TIMEOUT');
+  });
+});
+
+// Fixtures below are unproven, hand-written, no real capture of adb connect output.
+const CONNECT_OK = { stdout: 'connected to 10.0.0.5:5555\n' };
+const CONNECT_ALREADY = { stdout: 'already connected to 10.0.0.5:5555\n' };
+const CONNECT_REFUSED = { stdout: 'failed to connect to 10.0.0.5:5555\n' };
+const LISTED = 'List of devices attached\n10.0.0.5:5555\tdevice product:x\n';
+const host = Host.parse('10.0.0.5');
+const port = Port.parse(5555);
+
+describe('Adb.connect', () => {
+  const CONNECT = ['connect', '10.0.0.5:5555'];
+  const DEVICES = ['devices', '-l'];
+
+  it('runs adb connect as an argument array and returns the listed serial', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, CONNECT, CONNECT_OK).respondWith(ADB, DEVICES, { stdout: LISTED });
+    expect(await adb.connect(host, port)).toEqual({ serial: '10.0.0.5:5555', adbState: 'device' });
+    expect(runner.calls).toEqual([
+      { command: ADB, args: CONNECT, timeoutMs: TIMEOUT_MS },
+      { command: ADB, args: DEVICES, timeoutMs: TIMEOUT_MS },
+    ]);
+  });
+
+  it('succeeds on an already connected answer', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, CONNECT, CONNECT_ALREADY).respondWith(ADB, DEVICES, { stdout: LISTED });
+    expect((await adb.connect(host, port)).adbState).toBe('device');
+  });
+
+  it('trusts the listing over odd connect output', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, CONNECT, CONNECT_REFUSED).respondWith(ADB, DEVICES, { stdout: LISTED });
+    expect((await adb.connect(host, port)).serial).toBe('10.0.0.5:5555');
+  });
+
+  it('fails with DEVICE_UNREACHABLE when connect says connected but the listing lacks the serial', async () => {
+    const { runner, adb } = setup();
+    runner.respondWith(ADB, CONNECT, CONNECT_OK).respondWith(ADB, DEVICES, { stdout: 'List of devices attached\n\n' });
+    const error = await rejection(adb.connect(host, port));
+    expect(error.code).toBe('DEVICE_UNREACHABLE');
+    expect(error.hint).not.toBe('');
+  });
+
+  it('fails with DEVICE_UNREACHABLE when the serial is listed offline', async () => {
+    const { runner, adb } = setup();
+    runner
+      .respondWith(ADB, CONNECT, CONNECT_OK)
+      .respondWith(ADB, DEVICES, { stdout: 'List of devices attached\n10.0.0.5:5555\toffline\n' });
+    expect((await rejection(adb.connect(host, port))).code).toBe('DEVICE_UNREACHABLE');
+  });
+
+  it('lets a timeout through as COMMAND_TIMEOUT, distinct from unreachable', async () => {
+    const { runner, adb } = setup();
+    runner.failTimeout(ADB, CONNECT);
+    expect((await rejection(adb.connect(host, port))).code).toBe('COMMAND_TIMEOUT');
+  });
+
+  it('raises ADB_NOT_FOUND when adb is missing', async () => {
+    const { runner, adb } = setup();
+    runner.failNotFound(ADB, CONNECT);
+    expect((await rejection(adb.connect(host, port))).code).toBe('ADB_NOT_FOUND');
+  });
+});
+
+describe('Adb.listEmulators with connected network devices', () => {
+  it('surfaces emulators and registered network serials only', async () => {
+    const runner = new FakeCommandRunner();
+    const connected = new ConnectedNetworkDevices();
+    connected.add(DeviceId.parse('10.0.0.5:5555'));
+    const adb = new Adb(runner, { adbPath: ADB, commandTimeoutMs: TIMEOUT_MS }, connected);
+    runner.respondWith(ADB, ['devices', '-l'], {
+      stdout:
+        'List of devices attached\nemulator-5554\tdevice\n10.0.0.5:5555\tdevice\n10.0.0.6:5555\tdevice\nR58M123ABC\tdevice usb:1\n',
+    });
+    expect((await adb.listEmulators()).map((row) => row.serial)).toEqual(['emulator-5554', '10.0.0.5:5555']);
   });
 });

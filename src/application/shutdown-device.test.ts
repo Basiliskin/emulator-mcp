@@ -74,6 +74,18 @@ describe('ShutdownDevice', () => {
     expect(stopper.calls).toEqual([]);
   });
 
+  it.each(['booted', 'offline'] as const)('refuses a %s Remote Device before any stopper call', async (state) => {
+    const remote: Device = { ...(device(state) as RunningDevice), address: DeviceId.parse('10.0.0.5:5555'), remote: true };
+    const stopper = fakeStopper();
+
+    await expect(new ShutdownDevice([catalog([remote])], stopper).execute({ device: '10.0.0.5:5555' })).rejects.toMatchObject({
+      code: 'DEVICE_NOT_MANAGED',
+      message: expect.stringContaining('not managed by this server') as unknown,
+      hint: expect.stringContaining('docker/README.md') as unknown,
+    });
+    expect(stopper.calls).toEqual([]);
+  });
+
   it('returns DEVICE_NOT_FOUND for an unknown device', async () => {
     const stopper = fakeStopper();
     await expect(new ShutdownDevice([catalog([device('booted')])], stopper).execute({ device: 'Other_AVD' })).rejects.toMatchObject({ code: 'DEVICE_NOT_FOUND' });

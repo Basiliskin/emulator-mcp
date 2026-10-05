@@ -247,3 +247,7 @@
 - 2026-10-04 | horizon 26 | Secrets only for the app named in the run; Google account sign-in and SMS/email codes stay a Handover; ui_type_secret returns only {ok,length} and refuses non-editable focused fields
 - 2026-10-04 | horizon 26 | Dataset records a login screen before typing only; skill forbids screenshots between ui_type_secret and the sign-in tap; dataset root is per-run path, default ./dataset, git-ignored
 - 2026-10-04 | horizon 27 | TOTP is a mode of ui_type_secret: a *_TOTP env var is a seed and the Tool types the current RFC 6238 code; no second Tool
+- 2026-10-05 | horizon 27 | Listing filter amended: emulators plus explicitly connected network Devices (set filled only by device_connect); unregistered host:port and USB serials stay out — because physical phones must not appear
+- 2026-10-05 | horizon 27 | Remote Device boot and shutdown are refused in the use cases (DEVICE_NOT_MANAGED, before any port call); local behavior unchanged; Docker owns remote lifecycle — because the server did not start it
+- 2026-10-05 | horizon 27 | device_connect lives in a new group file spread last (23rd Tool); DeviceDto remote key only for remote Devices; success of connect is judged by the adb listing, not output text — because no real capture exists
+- 2026-10-05 | horizon 27 | Google account credentials never go through the server or ui_type_secret; Dataset Emulator signup is a Handover with paste for the password — because secrets must stay out of chat and config

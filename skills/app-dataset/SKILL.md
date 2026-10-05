@@ -10,7 +10,7 @@ You collect the screens of one Android app into a folder of files you write your
 ## Prerequisites
 
 - A booted Android emulator (`device_list`, then `device_boot` if none is booted).
-- The user has signed in to Google in the emulator once by hand, so the Play Store can install apps.
+- The user has signed in to Google in the emulator once by hand, so the Play Store can install apps (setup and restore: [docs/dataset-emulator-setup.md](../../docs/dataset-emulator-setup.md)).
 - The app's package name, for example `com.example.app`. Ask the user if you were not given it.
 
 ## Get the app

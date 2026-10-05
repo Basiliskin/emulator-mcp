@@ -236,6 +236,8 @@ Check:
 flutter devices
 ```
 
+For a dedicated Play Store emulator used for dataset work, see [dataset-emulator-setup.md](dataset-emulator-setup.md).
+
 ---
 
 # 8. Create your first Flutter project

@@ -1,0 +1,238 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-27-remote-device-connect-tool-roadmap.json",
+  "roadmapTask": "Plan the next horizon of emulator-mcp from docs/spec-new-emulator-and-docker.md: Dataset Emulator setup docs; Remote Devices (device_connect host:port Tool, Remote Device usable by all screen/UI/app Tools, boot/shutdown refused for them); docker/ folder; glossary + smoke checklist.",
+  "createdAt": "2026-10-05T05:23:27.871Z",
+  "updatedAt": "2026-10-05T05:48:19Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "document-dataset-emulator-setup",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "43e107e7e6397aa0a41f932db22705d15f0d5a51",
+      "baseDirty": true,
+      "startedAt": "2026-10-05T05:23:27.871Z",
+      "notes": "Already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,discoveries,next-horizon-brief,state}.md; untracked horizon-27 roadmap json+md and docs/spec-new-emulator-and-docker.md | Changed: docs/dataset-emulator-setup.md (new), docs/onboarding-setup.md, skills/app-dataset/SKILL.md. Adds the Dataset Emulator setup guide and links it.",
+      "completedAt": "2026-10-05T05:24:26.829Z",
+      "gateRun": "npm run check: pass; git check-ignore .mcp.json: ignored; git ls-files .mcp.json: empty",
+      "gradeResult": {
+        "phaseId": "document-dataset-emulator-setup",
+        "dimensions": [
+          {
+            "dimensionId": "setup-steps-complete-and-ordered",
+            "score": 9,
+            "minScore": 7,
+            "passed": true
+          },
+          {
+            "dimensionId": "baseline-two-forms-with-restore",
+            "score": 9,
+            "minScore": 7,
+            "passed": true
+          },
+          {
+            "dimensionId": "secret-handling-warnings-accurate",
+            "score": 9,
+            "minScore": 8,
+            "passed": true
+          },
+          {
+            "dimensionId": "links-and-mcp-json-evidence",
+            "score": 9,
+            "minScore": 7,
+            "passed": true
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-remote-device-domain-model",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-05T05:27:49.321447Z",
+      "baseRef": "43e107e7e6397aa0a41f932db22705d15f0d5a51",
+      "baseDirty": true,
+      "notes": "Changed: src/domain/device/{device.ts,device.test.ts} (modified); remote-host.ts, remote-port.ts, device-connector.ts, remote-host.test.ts, remote-port.test.ts (new). Adds optional remote flag + isRemote, Host/Port value objects, remoteAddress, DeviceConnector port. shutDown result has no flag (stopped type excludes it). Already-dirty paths at start: docs and skills files plus horizon-27 files.",
+      "gradeResult": {
+        "phaseId": "add-remote-device-domain-model",
+        "dimensions": [
+          {
+            "dimensionId": "host-port-validation-boundary",
+            "score": 9,
+            "evidence": "All listed Host/Port boundaries tested, anchored label regex, strict digits for port strings; no test at exactly 253 chars, no IPv4 octet range check."
+          },
+          {
+            "dimensionId": "remote-flag-preserved-and-backward-compatible",
+            "score": 9,
+            "evidence": "remote? only on RunningDevice, isRemote false for stopped, bootedAt keeps flag; shutDown not asserted."
+          },
+          {
+            "dimensionId": "connector-port-shape",
+            "score": 9,
+            "evidence": "Interface-only connect(Host, Port): Promise<RunningDevice>, domain-pure imports, errors.ts unchanged."
+          }
+        ],
+        "overallPass": true,
+        "healerHint": null
+      },
+      "completedAt": "2026-10-05T05:28:20.442875+00:00",
+      "gateRun": "npm run check: pass"
+    },
+    {
+      "phaseId": "add-adb-connect-and-network-listing",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "43e107e7e6397aa0a41f932db22705d15f0d5a51",
+      "baseDirty": true,
+      "startedAt": "2026-10-05T05:30:06.836812+00:00",
+      "notes": "Already dirty at start: docs/*, skills/app-dataset/SKILL.md, memory files, src/domain/device/{device.ts,device.test.ts,remote-host*,remote-port*,device-connector.ts} | Changed: src/infrastructure/android/{adb.ts,adb.test.ts} (modified), connected-network-devices.ts, android-device-connector.ts, android-device-connector.test.ts (new); src/domain/shared/errors.ts (DEVICE_UNREACHABLE); src/interface/main.ts (set shared with Adb). Adb.connect + listing widened by set; connector wiring in main.ts deferred to the use-case phase because an unused const fails lint. decisions.md amendment line already present from PLAN.",
+      "unplannedFiles": [
+        "src/infrastructure/android/android-device-connector.test.ts"
+      ],
+      "completedAt": "2026-10-05T05:31:20.455548+00:00",
+      "gateRun": "npm run check: pass (tsc, eslint, vitest)",
+      "compensationInvoked": false,
+      "gradeResult": {
+        "phaseId": "add-adb-connect-and-network-listing",
+        "dimensionScores": [
+          {
+            "dimensionId": "connect-argv-and-success-by-listing",
+            "score": 9,
+            "pass": true,
+            "evidence": "argv array, listing-based success, timeout distinct; timeout test asserts no hint"
+          },
+          {
+            "dimensionId": "listing-filter-widened-narrowly",
+            "score": 9,
+            "pass": true,
+            "evidence": "emulator- or registered set; 4-serial test; per-instance set, no fs"
+          },
+          {
+            "dimensionId": "device-unreachable-error-and-infra-boundary",
+            "score": 7,
+            "pass": true,
+            "evidence": "code+hint tested; connector not constructed in main.ts (lint unused-const), deferred to use-case phase"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-catalog-remote-device-listing",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-05T05:35:21Z",
+      "baseRef": "43e107e7e6397aa0a41f932db22705d15f0d5a51",
+      "baseDirty": true,
+      "notes": "Already dirty at start: docs/*, skills/app-dataset/SKILL.md, memory files, horizon-27 files, src/domain/device/*, src/infrastructure/android/{adb*,connected-network-devices.ts,android-device-connector*}, src/domain/shared/errors.ts, src/interface/main.ts | Changed: src/infrastructure/android/android-device-catalog.ts + .test.ts (remote listing, getprop name, fallback to Address, remote flag), adb.test.ts (getprop shell test), main.ts (shares ConnectedNetworkDevices with the catalog). Catalog takes the connected set as 4th ctor arg (defaulted). adb.ts unchanged this phase.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-05T05:36:43Z",
+      "gradeResult": {
+        "phaseId": "add-catalog-remote-device-listing",
+        "dimensionScores": [
+          {
+            "dimensionId": "remote-device-listed-with-flag",
+            "score": 10,
+            "pass": true,
+            "evidence": "flag, address, state, console-call log and unchanged local row all asserted"
+          },
+          {
+            "dimensionId": "name-fallback-chain",
+            "score": 10,
+            "pass": true,
+            "evidence": "property, empty, nonzero and timeout all tested; argv asserted; fixture marked unproven"
+          },
+          {
+            "dimensionId": "dropped-serial-not-running",
+            "score": 10,
+            "pass": true,
+            "evidence": "offline and absent both tested; doc comment updated"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-connect-device-use-case",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-05T05:42:26Z",
+      "baseRef": "43e107e7e6397aa0a41f932db22705d15f0d5a51",
+      "baseDirty": true,
+      "notes": "Changed: src/application/connect-device.ts (+test), device-dto.ts (remote key only when remote), device-lookup.test.ts, list-devices.test.ts. Adds ConnectDevice use case and Remote Device lookup/screen/UI/app tests. Already dirty at start: all earlier horizon-27 work.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-05T05:43:37Z",
+      "gradeResult": {
+        "phaseId": "add-connect-device-use-case",
+        "dimensionScores": [
+          {
+            "dimensionId": "connect-use-case-agent-visible-results",
+            "score": 9,
+            "pass": true,
+            "evidence": "all outcomes asserted by result/code/hint"
+          },
+          {
+            "dimensionId": "remote-key-omitted-for-local",
+            "score": 9,
+            "pass": true,
+            "evidence": "conditional spread; local has no remote key"
+          },
+          {
+            "dimensionId": "remote-device-through-lookup-and-tools",
+            "score": 9,
+            "pass": true,
+            "evidence": "lookup by Name/Address and screenshot/tap/launch on remote fake"
+          },
+          {
+            "dimensionId": "application-layer-purity",
+            "score": 9,
+            "pass": true,
+            "evidence": "imports only domain port and device-dto"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "refuse-remote-device-boot-and-shutdown",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-05T05:47:23Z",
+      "baseRef": "43e107e7e6397aa0a41f932db22705d15f0d5a51",
+      "baseDirty": true,
+      "notes": "Already dirty at start: all uncommitted horizon-27 work (phases 1-5) and docs. | Changed: src/domain/shared/errors.ts (DEVICE_NOT_MANAGED), src/application/{boot-device,shutdown-device}.ts (refuse Remote Device right after lookUpDevice), boot-device.test.ts, shutdown-device.test.ts (added cases only).",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-05T05:48:19Z",
+      "gradeResult": {
+        "phaseId": "refuse-remote-device-boot-and-shutdown",
+        "dimensionScores": [
+          {
+            "dimensionId": "refusal-before-any-side-effect",
+            "score": 9,
+            "pass": true,
+            "evidence": "Guard right after lookUpDevice in both use cases; tests assert zero booter/stopper calls for booted and offline Remote Devices."
+          },
+          {
+            "dimensionId": "local-behavior-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "Test diffs add lines only; isRemote tests remote===true; local boot test added."
+          },
+          {
+            "dimensionId": "device-not-managed-error-code",
+            "score": 8,
+            "pass": true,
+            "evidence": "Code in union, no imports added, own code not INVALID_ARGUMENT, check green."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "add-device-connect-tool",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

@@ -10,6 +10,8 @@ export type RunningDevice = DeviceKind & {
   readonly name: DeviceId | undefined;
   readonly address: DeviceId;
   readonly state: 'booted' | 'offline';
+  /** Reached over the network rather than started by this server; boot and shutdown do not apply. */
+  readonly remote?: true;
 };
 
 export type ShutDownDevice = DeviceKind & {
@@ -25,6 +27,10 @@ export function isRunning(device: Device): device is RunningDevice {
   return 'address' in device;
 }
 
+export function isRemote(device: Device): boolean {
+  return isRunning(device) && device.remote === true;
+}
+
 export function canTakeAppCommands(device: Device): device is BootedDevice {
   return device.state === 'booted';
 }
@@ -34,7 +40,8 @@ export function isNameKnown(device: Device): device is ShutDownDevice | NamedRun
 }
 
 export function bootedAt(device: Device, address: DeviceId): BootedDevice {
-  return { platform: device.platform, type: device.type, name: device.name, address, state: 'booted' };
+  const booted: BootedDevice = { platform: device.platform, type: device.type, name: device.name, address, state: 'booted' };
+  return isRemote(device) ? { ...booted, remote: true } : booted;
 }
 
 export function shutDown(device: NamedRunningDevice): ShutDownDevice {

@@ -112,3 +112,12 @@
 - 2026-10-04 | horizon 20 | Which signal makes screen_wait_for_change fire (ui_dump tree, pixels or both), and how are clock and cursor blink kept from counting? — see horizon-20 roadmap.md
 - 2026-10-04 | horizon 20 | Can a test variant change its own screen on a timer so a wait that times out and one that succeeds are both provable? — see horizon-20 roadmap.md
 - 2026-10-04 | horizon 20 | Defaults and ceiling for screen_wait_for_change timeout and poll interval versus the 30 s Adb timeout and client limit? — see horizon-20 roadmap.md
+- 2026-10-05 | horizon 27 | What does real `adb connect host:port` output and exit code look like for connected, already connected, refused and timed-out cases? Horizon 27 used hand-written fixtures marked unproven.
+- 2026-10-05 | horizon 27 | Does the AVD name property (ro.boot.qemu.avd_name, a guess) exist inside the Docker emulator? If not, every Remote Device shows its Address as its Name.
+- 2026-10-05 | horizon 27 | What does adb print when a host:port serial drops off (not found, offline, connecting)? Does Adb's not-found mapping fire, and does it wrongly say 'call device_boot'?
+- 2026-10-05 | horizon 27 | Which container base image, KVM and headless flags and adb port exposure boot a signed-in Play Store AVD? Nothing on this Apple Silicon Mac can verify this.
+- 2026-10-05 | horizon 27 | Does a read-only Baseline with a per-container overlay (qemu-img backing file or the emulator's -read-only flag) keep the Google sign-in? How does Google react to a copied AVD's device identity?
+- 2026-10-05 | horizon 27 | Which Linux x86 host with hardware virtualization will run the containers, and how will the Mac reach it (LAN, VPN, SSH tunnel)?
+- 2026-10-05 | horizon 27 | Does the user already have a built Dataset Emulator Baseline? The docker/ README depends on it.
+- 2026-10-05 | horizon 27 | Does the in-memory connected set cause confusing DEVICE_NOT_FOUND after a server restart often enough to revisit persistence?
+- 2026-10-05 | horizon 27 | What is the status of the orphan 'horizon 27' decision in decisions.md (TOTP as a mode of ui_type_secret, no roadmap)? Wanted before Docker work, or stale?

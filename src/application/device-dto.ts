@@ -1,5 +1,5 @@
 import type { DeviceId } from '../domain/device/device-id.js';
-import { isRunning, type Device } from '../domain/device/device.js';
+import { isRemote, isRunning, type Device } from '../domain/device/device.js';
 
 export type DeviceDto = {
   readonly id: string;
@@ -7,6 +7,7 @@ export type DeviceDto = {
   readonly name: string;
   readonly state: Device['state'];
   readonly type: Device['type'];
+  readonly remote?: true;
 };
 
 export function nameOrAddress(device: Device): DeviceId {
@@ -20,5 +21,6 @@ export function toDeviceDto(device: Device): DeviceDto {
     name: String(nameOrAddress(device)),
     state: device.state,
     type: device.type,
+    ...(isRemote(device) && { remote: true as const }),
   };
 }

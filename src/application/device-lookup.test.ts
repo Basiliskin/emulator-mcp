@@ -12,6 +12,9 @@ const kind = { platform: 'android', type: 'emulator' } as const;
 const shutdownDevice: Device = { ...kind, name: NAME, state: 'shutdown' };
 const offlineDevice: Device = { ...kind, name: NAME, address: ADDRESS, state: 'offline' };
 const bootedDevice: Device = { ...kind, name: NAME, address: ADDRESS, state: 'booted' };
+const REMOTE_ADDRESS = DeviceId.parse('10.0.0.5:5555');
+const remoteDevice: Device = { ...kind, name: NAME, address: REMOTE_ADDRESS, state: 'booted', remote: true };
+const unnamedRemoteDevice: Device = { ...kind, name: undefined, address: REMOTE_ADDRESS, state: 'booted', remote: true };
 const unnamedDevice: Device = { ...kind, name: undefined, address: ADDRESS, state: 'offline' };
 
 function catalog(...devices: Device[]): DeviceCatalog & { calls: number } {
@@ -91,5 +94,27 @@ describe('lookUpBootedDevice', () => {
 
   it('returns a Booted Device', async () => {
     expect(await lookUpBootedDevice([catalog(bootedDevice)], NAME)).toBe(bootedDevice);
+  });
+});
+
+describe('Remote Device lookup', () => {
+  it.each([NAME, REMOTE_ADDRESS])('finds a Remote Device by %s, with and without the Booted requirement', async (id) => {
+    const devices = [catalog(remoteDevice)];
+
+    expect(await lookUpDevice(devices, id)).toBe(remoteDevice);
+    expect(await lookUpBootedDevice(devices, id)).toBe(remoteDevice);
+  });
+
+  it('finds a Remote Device whose Name is unknown by its Address, with and without the Booted requirement', async () => {
+    const devices = [catalog(unnamedRemoteDevice)];
+
+    expect(await lookUpDevice(devices, REMOTE_ADDRESS)).toBe(unnamedRemoteDevice);
+    expect(await lookUpBootedDevice(devices, REMOTE_ADDRESS)).toBe(unnamedRemoteDevice);
+  });
+
+  it('still reports DEVICE_NOT_FOUND for an address no catalog lists', async () => {
+    const error = await failure(lookUpDevice([catalog(remoteDevice)], '10.0.0.6:5555'));
+
+    expect(error.code).toBe('DEVICE_NOT_FOUND');
   });
 });

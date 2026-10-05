@@ -5,6 +5,9 @@ import { DomainError } from '../../domain/shared/errors.js';
 import { CommandNotFoundError, type CommandOutput, type CommandRunner } from '../command/command-runner.js';
 import type { Adb } from './adb.js';
 import { parseAvdList, parseAvdName } from './avd-name-parser.js';
+import { ConnectedNetworkDevices } from './connected-network-devices.js';
+
+const AVD_NAME_PROPERTY = 'ro.boot.qemu.avd_name';
 
 export interface AndroidDeviceCatalogConfig {
   readonly emulatorPath: string;
@@ -12,15 +15,17 @@ export interface AndroidDeviceCatalogConfig {
 }
 
 /**
- * Lists Android emulators. A running emulator has an Address (its adb serial) and a Name (its AVD
- * name) that is absent while the AVD name cannot be read; a shut-down AVD has only a Name. Physical
- * devices (serials not starting with `emulator-`) are out of scope and skipped.
+ * Lists Android emulators and explicitly connected network devices. A running device has an Address
+ * (its adb serial) and a Name (its AVD name) that is absent while the AVD name cannot be read; a
+ * shut-down AVD has only a Name. A network device's Name comes from an AVD-name property, which is
+ * unproven against a real container. Other physical devices are out of scope and skipped.
  */
 export class AndroidDeviceCatalog implements DeviceCatalog {
   constructor(
     private readonly runner: CommandRunner,
     private readonly adb: Adb,
     private readonly config: AndroidDeviceCatalogConfig,
+    private readonly connected: ConnectedNetworkDevices = new ConnectedNetworkDevices(),
   ) {}
 
   async listDevices(): Promise<Device[]> {
@@ -37,13 +42,17 @@ export class AndroidDeviceCatalog implements DeviceCatalog {
     const rows = await this.adb.listEmulators();
     return Promise.all(
       rows.map(
-        async (row): Promise<RunningDevice> => ({
-          platform: 'android',
-          type: 'emulator',
-          name: await this.resolveAvdName(row.serial),
-          address: row.serial,
-          state: row.adbState === 'device' ? 'booted' : 'offline',
-        }),
+        async (row): Promise<RunningDevice> => {
+          const remote = this.connected.has(row.serial);
+          return {
+            platform: 'android',
+            type: 'emulator',
+            name: remote ? await this.readAvdNameProperty(row.serial) : await this.resolveAvdName(row.serial),
+            address: row.serial,
+            state: row.adbState === 'device' ? 'booted' : 'offline',
+            ...(remote ? { remote: true } : {}),
+          };
+        },
       ),
     );
   }
@@ -53,6 +62,17 @@ export class AndroidDeviceCatalog implements DeviceCatalog {
       const output = await this.adb.console(serial, ['avd', 'name']);
       const name = output.exitCode === 0 ? parseAvdName(output.stdout) : undefined;
       return name === undefined ? undefined : DeviceId.parse(name);
+    } catch (error) {
+      if (error instanceof DomainError && error.code === 'COMMAND_TIMEOUT') return undefined;
+      throw error;
+    }
+  }
+
+  private async readAvdNameProperty(serial: DeviceId): Promise<DeviceId | undefined> {
+    try {
+      const output = await this.adb.shell(serial, ['getprop', AVD_NAME_PROPERTY]);
+      const name = output.exitCode === 0 ? output.stdout.trim() : '';
+      return name === '' ? undefined : DeviceId.parse(name);
     } catch (error) {
       if (error instanceof DomainError && error.code === 'COMMAND_TIMEOUT') return undefined;
       throw error;

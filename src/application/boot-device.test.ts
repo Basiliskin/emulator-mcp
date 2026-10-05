@@ -109,6 +109,24 @@ describe('BootDevice', () => {
     await expect(new BootDevice([catalog([device('shutdown')])], booter).execute({ device: NAME })).rejects.toMatchObject({ code: 'COMMAND_FAILED', message: 'emulator exited early' });
   });
 
+  it.each(['booted', 'offline'] as const)('refuses a %s Remote Device before any booter call', async (state) => {
+    const remote: Device = { ...(device(state) as RunningDevice), address: DeviceId.parse('10.0.0.5:5555'), remote: true };
+    const booter = fakeBooter();
+
+    await expect(new BootDevice([catalog([remote])], booter).execute({ device: '10.0.0.5:5555' })).rejects.toMatchObject({
+      code: 'DEVICE_NOT_MANAGED',
+      message: expect.stringContaining('not managed by this server') as unknown,
+      hint: expect.stringContaining('docker/README.md') as unknown,
+    });
+    expect(booter.calls).toEqual([]);
+  });
+
+  it('still boots a local Device with the remote flag unset', async () => {
+    const booter = fakeBooter();
+    await new BootDevice([catalog([device('booted')])], booter).execute({ device: NAME });
+    expect(booter.calls).toHaveLength(1);
+  });
+
   it('carries a catalog failure and lets an unexpected throw propagate', async () => {
     const booter = fakeBooter();
     const missing = new BootDevice([catalog(new DomainError('ADB_NOT_FOUND', 'no adb'))], booter);

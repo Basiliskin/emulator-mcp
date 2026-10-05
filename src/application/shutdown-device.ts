@@ -1,8 +1,8 @@
 import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import type { DeviceStopper } from '../domain/device/device-stopper.js';
-import { isNameKnown, isRunning, shutDown } from '../domain/device/device.js';
+import { isNameKnown, isRemote, isRunning, shutDown } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
-import { toDeviceDto, type DeviceDto } from './device-dto.js';
+import { nameOrAddress, toDeviceDto, type DeviceDto } from './device-dto.js';
 import { lookUpDevice } from './device-lookup.js';
 
 export class ShutdownDevice {
@@ -13,6 +13,13 @@ export class ShutdownDevice {
 
   async execute(input: { readonly device: string }): Promise<{ device: DeviceDto }> {
     const found = await lookUpDevice(this.catalogs, input.device);
+    if (isRemote(found)) {
+      throw new DomainError(
+        'DEVICE_NOT_MANAGED',
+        `${nameOrAddress(found)} is a Remote Device and is not managed by this server; its lifecycle belongs to its container`,
+        'Stop the container instead, see docker/README.md.',
+      );
+    }
     if (!isRunning(found)) {
       return { device: toDeviceDto(found) };
     }
