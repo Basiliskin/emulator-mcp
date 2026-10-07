@@ -35,13 +35,13 @@ security find-identity -v -p codesigning
 3. On the phone: **Settings → Privacy & Security → Developer Mode → On**. The phone restarts and asks you to confirm. (The switch appears only after step 2.)
 4. On the phone: **Settings → Display & Brightness → Auto-Lock → Never**, for the time the proof runs.
 
-Read the phone's UDID. Use `xctrace`: the identifier `devicectl` prints is a different value and Appium does not accept it.
+Read the phone's UDID:
 
 ```bash
-xcrun xctrace list devices
+xcrun devicectl list devices
 ```
 
-The phone is listed under `== Devices ==` as `<name> (<iOS version>) (<UDID>)`.
+The phone is the row whose Reality column says `physical`; its Identifier is the UDID, and State must be `connected`. (On Xcode 27 this matches what `xcrun xctrace list devices` prints.)
 
 ## 3. Install Appium
 
