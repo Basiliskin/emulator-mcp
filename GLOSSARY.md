@@ -1,27 +1,31 @@
 # Device Automation
 
-Lets an agent drive Android emulators (iOS simulators to follow): list, boot and shut down Devices and manage the apps on them.
+Lets an agent drive Android emulators (physical iPhones to follow): list, boot and shut down Devices and manage the apps on them.
 
 ## Language
 
 **Device**:
-An emulator or simulator an agent can act on, known by its Name and, while Running, its Address. A Device is either local, started by this server on this machine, or a Remote Device.
+An emulator or Physical Device an agent can act on, known by its Name and, while Running, its Address. A Device is either local, started by this server on this machine, a Remote Device, or a Physical Device.
 _Avoid_: Target, instance
 
+**Physical Device**:
+A real phone connected to the machine running the server, carrying its user's real accounts and data. This server does not own it and never powers it on, reboots it, or erases or resets it.
+_Avoid_: Real device, hardware device, handset
+
 **Name**:
-The identity of a Device that stays the same across boot and shutdown. A Running Device's Name can be briefly unknown while it starts. A Remote Device's Name is read from the ro.boot.qemu.avd_name property when that is readable (unproven against a real container); otherwise its Address is shown.
+The identity of a Device that stays the same across boot and shutdown. A Running Device's Name can be briefly unknown while it starts. A Remote Device's Name is read from the ro.boot.qemu.avd_name property when that is readable (unproven against a real container); otherwise its Address is shown. A Physical Device's Name is the name its user gave the phone.
 _Avoid_: Id, AVD name (outside Android infrastructure)
 
 **Address**:
-The handle commands are sent to; a Device has one only while it is Running. For a Remote Device it is host:port, for example 192.168.1.10:5555.
+The handle commands are sent to; a Device has one only while it is Running. For a Remote Device it is host:port, for example 192.168.1.10:5555. For a Physical Device it is the phone's UDID.
 _Avoid_: Serial (outside Android infrastructure), id, handle
 
 **Running**:
-A Device the platform currently lists, so it has an Address. A Running Device is either Booted or offline. A Remote Device that adb no longer lists is not Running (unproven: what adb prints for a dropped connection has not been captured).
+A Device the platform currently lists, so it has an Address. A Running Device is either Booted or offline. A Physical Device is Running while it is connected and listed. A Remote Device that adb no longer lists is not Running (unproven: what adb prints for a dropped connection has not been captured).
 _Avoid_: Booted (for this meaning), online, started
 
 **Booted**:
-A Running Device that is ready to take app commands.
+A Running Device that is ready to take app commands. A locked Physical Device is Running but not Booted; unlocking it is a Handover.
 _Avoid_: Running (for this meaning), ready
 
 **Device lookup**:
@@ -93,7 +97,7 @@ The cheap Foreground App read run each poll cycle before the full UI Tree dump; 
 _Avoid_: focus check, window poll
 
 **Key**:
-A validated hardware or navigation key an agent may press on a Device, one of eight fixed names.
+A validated hardware or navigation key an agent may press on a Device, one of eight fixed names. A Physical Device has only some of them; the rest are refused, never imitated.
 _Avoid_: key code, keyevent, button
 
 **Press Key**:
@@ -101,7 +105,7 @@ Sending one Key to a Booted Device.
 _Avoid_: send keyevent, key input
 
 **Typed Text**:
-Text an agent asks to type into the focused field of a Device, checked against a fixed character list and a maximum length before any command is built.
+Text an agent asks to type into the focused field of a Device, checked against a fixed character list and a maximum length before any command is built. On a Physical Device any character is allowed and only the maximum length applies.
 _Avoid_: input text, string, payload
 
 **Type Text**:
