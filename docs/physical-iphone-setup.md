@@ -4,7 +4,7 @@ How to prove, by hand and before any code is written, that this Mac can take a s
 
 Terms: a **Physical Device** is a real phone connected to the Mac (see [GLOSSARY.md](../GLOSSARY.md)). **Appium** is a separate server that drives the phone. **WebDriverAgent** is the small helper app Appium builds, signs and installs on the phone; it is the only thing this setup adds to the phone.
 
-**Status: not yet run.** These steps were written on 2026-10-07 without a phone connected and have not been tried against Xcode 27 or iOS 27. Record what happened in [Result](#7-result) at the end.
+**Status: passed on 2026-10-07** (see [Result](#7-result)). The decision that followed is [ADR 0002](adr/0002-appium-drives-the-physical-iphone.md).
 
 ## Rules that apply to every step
 
@@ -16,17 +16,14 @@ Terms: a **Physical Device** is a real phone connected to the Mac (see [GLOSSARY
 ## 1. Sign in to Xcode and find your Team ID
 
 1. **Xcode → Settings → Accounts → +** → Apple Account, and sign in. A free Apple ID gives you a team named "Your Name (Personal Team)".
-2. Find the 10-character Team ID. With a free Apple ID it is not shown in Accounts; the reliable way is to create any throwaway iOS app project, pick the Personal Team under **Signing & Capabilities**, and read `DEVELOPMENT_TEAM`:
+2. Create a signing certificate: on the same screen click **Manage Certificates… → + → Apple Development → Done**.
+3. Read the 10-character Team ID from the certificate; with a free Apple ID Xcode does not show it. It is the value after `OU =`, not the code in brackets after your email:
 
 ```bash
-grep -m1 DEVELOPMENT_TEAM /path/to/Throwaway.xcodeproj/project.pbxproj
+security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject
 ```
 
-Check that a signing identity now exists (it printed `0 valid identities found` on 2026-10-07):
-
-```bash
-security find-identity -v -p codesigning
-```
+`security find-identity -v -p codesigning` may still print `0 valid identities found` after this. It did on 2026-10-07 and signing worked anyway.
 
 ## 2. Prepare the phone
 
@@ -84,7 +81,7 @@ curl -s -X POST http://127.0.0.1:4723/session -H 'Content-Type: application/json
 
 `updatedWDABundleId` must be your own unique id: a free Apple ID cannot sign the default `com.facebook.WebDriverAgentRunner`.
 
-The first call builds WebDriverAgent and can take a few minutes. It is expected to fail once at this point with an untrusted-developer error; go to step 5 and then run it again.
+The first call builds WebDriverAgent and can take a few minutes. It is expected to fail once at this point (on 2026-10-07 the error was `xcodebuild failed with code 65`); go to step 5 and then run it again.
 
 On success the reply contains `"sessionId"`. Keep it:
 
@@ -108,7 +105,7 @@ open iphone-proof.png
 
 The image must show what the phone shows.
 
-Tap (pick a point on a home-screen icon you do not mind opening; x and y are in points, not pixels):
+Tap (pick something harmless such as a back button; x and y are in points, not pixels: on an iPhone 13 Pro the screen is 320 x 693 points while the screenshot is 960 x 2078 pixels, and `GET /session/$SESSION/window/rect` returns the size in points):
 
 ```bash
 curl -s -X POST http://127.0.0.1:4723/session/$SESSION/execute/sync -H 'Content-Type: application/json' \
@@ -125,14 +122,12 @@ curl -s -X DELETE http://127.0.0.1:4723/session/$SESSION
 
 ## 7. Result
 
-Fill in after running:
+- Date: 2026-10-07
+- iPhone model and iOS version: iPhone 13 Pro, iOS 26.7.1
+- Xcode version: 27.0 (27A266a), free Apple ID (Personal Team)
+- Appium and xcuitest driver versions: Appium 3.8.0, xcuitest 12.15.1
+- Screenshot worked: yes
+- Tap worked: yes (the back button in Settings; a second screenshot showed the previous screen)
+- Differences from this document: none after the corrections above. The first session attempt failed with `xcodebuild failed with code 65` until the helper app was trusted in step 5.
 
-- Date:
-- iPhone model and iOS version:
-- Xcode version:
-- Appium and xcuitest driver versions (`appium -v`, `appium driver list --installed`):
-- Screenshot worked: yes / no
-- Tap worked: yes / no
-- Any step that differed from this document, with the exact error text:
-
-If both worked, the Appium decision is written up as `docs/adr/0002` and the first horizon (`device_list` and `device_status` for a Physical Device) can be planned. If Appium could not start a session on this Xcode, the fallback is to drive WebDriverAgent directly, and this document is rewritten for that.
+The Appium decision is recorded in [ADR 0002](adr/0002-appium-drives-the-physical-iphone.md). The first horizon to plan is `device_list` and `device_status` for a Physical Device.
