@@ -25,6 +25,7 @@ import { TypeSecret } from '../application/type-secret.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
 import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
+import { IosAppUninstaller } from '../infrastructure/ios/ios-app-uninstaller.js';
 import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
@@ -62,6 +63,7 @@ import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.j
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
 import { PlatformAppLauncher } from '../infrastructure/app/platform-app-launcher.js';
+import { PlatformAppUninstaller } from '../infrastructure/app/platform-app-uninstaller.js';
 import { PlatformUrlOpener } from '../infrastructure/url/platform-url-opener.js';
 import { PlatformAppInspector } from '../infrastructure/app/platform-app-inspector.js';
 import { IosAppInspector } from '../infrastructure/ios/ios-app-inspector.js';
@@ -128,6 +130,7 @@ async function main(): Promise<void> {
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
   const appiumSession = new AppiumSession(fetch, () => readAppiumSettings(process.env));
+  const platformUninstaller = new PlatformAppUninstaller(new IosAppUninstaller(appiumSession), uninstaller);
   const inspector = new PlatformAppInspector(new IosAppInspector(appiumSession), new AndroidAppInspector(adb));
   const terminator = new PlatformAppTerminator(new IosAppTerminator(appiumSession), new AndroidAppTerminator(adb));
   const launcher = new PlatformAppLauncher(new IosAppLauncher(appiumSession), new AndroidAppLauncher(adb));
@@ -158,7 +161,7 @@ async function main(): Promise<void> {
       terminateApp: new TerminateApp([catalog, iosCatalog], terminator),
       installApp: new InstallApp([catalog, iosCatalog], installer),
       clearAppData: new ClearAppData([catalog, iosCatalog], clearer),
-      uninstallApp: new UninstallApp([catalog], uninstaller),
+      uninstallApp: new UninstallApp([catalog, iosCatalog], platformUninstaller),
     }),
     ...uiTools({ pressKey: new PressKey([catalog, iosCatalog], keyPresser) }),
     ...permissionTools({ setPermission: new SetPermission([catalog, iosCatalog], permissionSetter) }),

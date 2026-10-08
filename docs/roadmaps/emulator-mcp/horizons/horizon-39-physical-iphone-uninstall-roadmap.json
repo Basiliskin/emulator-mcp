@@ -1,0 +1,311 @@
+{
+  "task": "Plan horizon 39: app_uninstall on the Physical iPhone",
+  "analysis": {
+    "objective": "Make app_uninstall work on the USB-connected Physical iPhone through Appium, reusing the AppUninstaller port, UninstallApp use case and Appium session, with every reply first recorded by hand on a throwaway app, and with the permanent-deletion risk stated to agents.",
+    "successDefinition": "A probe document records, from the real phone, the remove request and replies for present, absent, never-installed and malformed ids on one throwaway app; app_uninstall removes an app by bundle id and returns { app: { id } }; an absent app gives APP_NOT_INSTALLED only if the probe showed a distinct reply, other failures APP_CONTROL_FAILED, unreachable Appium APPIUM_UNAVAILABLE; the description warns removal is permanent; a smoke document records a real run on the throwaway app or says it was not run; Android is unchanged.",
+    "assumptions": [
+      "Planned from horizon 38 (physical-iphone-open-url) as a template (plan --like)",
+      "The Appium remove command and its replies are not recorded anywhere; the probe records them first",
+      "The probe and smoke remove only a throwaway app the person names; protected apps are deliberately not tried",
+      "The tool itself has no allowlist: once built, an agent can remove any app whose bundle id it passes; the user accepted this and relies on the description warning",
+      "Items were proposed by the skill from the agreed build order, not requested; the user asked that nothing existing be uninstalled accidentally, which shaped the probe/smoke rules"
+    ],
+    "risks": [
+      "Removal is destructive; the wrong bundle id deletes an app and its data",
+      "The phone must be online, unlocked, Appium running; otherwise cases are blocked or not run",
+      "Appium may report an absent app only in free text or as success",
+      "The first call on a fresh session took 22.7 s against a 30 s limit",
+      "AppiumSession is edited again; existing requests must stay byte-identical",
+      "SERVER_INSTRUCTIONS has a 1500-character limit"
+    ],
+    "outOfScope": [
+      "Dataset skill and agent rules for the iPhone",
+      "Any allowlist or confirmation setting for removal (declined by the user for this horizon)",
+      "app_install, app_clear_data and set_permission on the iPhone",
+      "Dismissing iOS confirmation dialogs; removing system or protected apps",
+      "Starting Appium for the user; any reset of the phone",
+      "Changing any Android adapter, command or JSON shape"
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same bounded context as horizons 30-38: devices, app control and the per-platform capability matrix.",
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "meaning": "The real iPhone connected by USB, driven through Appium."
+      },
+      {
+        "term": "AppId",
+        "meaning": "The bundle id passed to app_uninstall, validated by the one AppId rule."
+      },
+      {
+        "term": "Throwaway App",
+        "meaning": "An app the person installs only so the probe and smoke can remove it; the only app those runs may remove."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "Routing pattern",
+      "finding": "Horizons 34 to 38 routed gestures, keys, the foreground reader, app commands and open_url with an Ios adapter, a Platform router on isPhysical(device), a routing test with calls equal [] on the unused side and wiring in main.ts.",
+      "filePath": "src/infrastructure/url/platform-url-opener.ts",
+      "implication": "IosAppUninstaller and PlatformAppUninstaller follow the same shape, in src/infrastructure/app."
+    },
+    {
+      "area": "Existing app_uninstall",
+      "finding": "UninstallApp takes a catalog list and an AppUninstaller port; main.ts builds it with [catalog] and AndroidAppUninstaller, so the phone gets DEVICE_NOT_FOUND today.",
+      "filePath": "src/application/uninstall-app.ts",
+      "implication": "Only the catalog list and the uninstaller change in wiring."
+    },
+    {
+      "area": "Appium session",
+      "finding": "AppiumSession wraps every request in withSession: cached session, one lost-session retry, APPIUM_UNAVAILABLE for an unreachable server.",
+      "filePath": "src/infrastructure/ios/appium-session.ts",
+      "implication": "removeApp is added on the same path with existing requests untouched."
+    },
+    {
+      "area": "Existing error codes",
+      "finding": "APP_NOT_INSTALLED, APP_CONTROL_FAILED, APPIUM_UNAVAILABLE and UNSUPPORTED_ON_PHYSICAL_DEVICE exist; a code is added only by the first tool that emits it.",
+      "filePath": "src/domain/shared/errors.ts",
+      "implication": "No new code is planned."
+    },
+    {
+      "area": "Android uninstall precedent",
+      "finding": "Android app_uninstall on an absent app returns APP_NOT_INSTALLED (horizon 9).",
+      "filePath": "src/infrastructure/android/android-app-uninstaller.ts",
+      "implication": "The iPhone follows only if the probe shows a distinct reply."
+    },
+    {
+      "area": "Instructions size limit",
+      "finding": "SERVER_INSTRUCTIONS line 12 lists the Tools the iPhone supports, is pinned by tool-definitions.test.ts and has a 1500-character cap that horizons 37 and 38 trimmed for.",
+      "filePath": "src/interface/mcp/server-instructions.ts",
+      "implication": "Check the length when adding app_uninstall."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "ios-uninstall-probe",
+      "order": 0,
+      "name": "Record how the iPhone removes an app",
+      "goal": "Capture, from the real phone, the Appium command that removes an app and its replies for a present, absent, never-installed and malformed bundle id, and whether the app is still listed afterwards, before any code assumes them.",
+      "rationale": "Nothing is recorded about removing an app through Appium on the phone; writing code from a guess is how horizon 33 nearly shipped a wrong mapper, so the real replies are recorded first, as in horizons 37 and 38. Removal is destructive, so this probe touches one throwaway app only. One small slice built on an established pattern.",
+      "filesAffected": [
+        "docs/smoke/horizon-39-ios-uninstall-probe.md (new)"
+      ],
+      "changes": [
+        "Safety first: ask the person to install one throwaway app and type its bundle id; write that bundle id at the top of the document, and list the installed apps before any removal. Only the throwaway app the person named may be removed; no system app and no app of the person's is ever attempted. The protected-app case is recorded as 'not run \u2014 deliberately, to protect the phone' with no attempt",
+        "Start Appium and a session as in docs/physical-iphone-setup.md",
+        "By hand (curl to the session) try the candidate commands for removing the throwaway app (mobile: removeApp, and any other Appium remove command the driver offers); record each request body, Appium's reply verbatim, the elapsed time and whether the app is still listed afterwards (as in docs/smoke/horizon-37-ios-app-control-probe.md)",
+        "Record, one row each: removal of the present throwaway app; removal of the same app again (absent); removal of a made-up never-installed id (com.example.emulatormcp.notinstalled); an empty string; a malformed bundle id; whether iOS showed a confirmation dialog (read from the page source); the Appium-stopped case, or not run with the reason",
+        "State at the end, in one Decisions section: the one command for removing an app; the exact reply signature for an absent app (or that there is none); whether a success reply proves the removal; the gaps, including that protected apps were not tried"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "The phone online and unlocked, USB, Appium running (docs/physical-iphone-setup.md), and a throwaway app named by the person",
+        "docs/smoke/horizon-38-ios-open-url-probe.md as the pattern",
+        "docs/smoke/horizon-37-ios-app-control-probe.md for reading app state"
+      ],
+      "expectedResult": "docs/smoke/horizon-39-ios-uninstall-probe.md exists with, for each case, the request sent, Appium's real reply, elapsed time and the app state afterwards, plus a Decisions section",
+      "dependsOn": [],
+      "rubric": [
+        {
+          "id": "only-throwaway-removed",
+          "label": "Only the throwaway app is removed",
+          "ruleStatement": "No app other than the one the person named is removed or attempted.",
+          "passCriteria": [
+            "The throwaway bundle id is written at the top of the document before the first removal call",
+            "Every removal request in the document uses that bundle id, a made-up never-installed id, an empty string or a malformed string \u2014 checked by listing every bundleId in the requests",
+            "The installed-apps list before the run is recorded",
+            "The protected-app case is marked not run \u2014 deliberately, with no request"
+          ],
+          "failureExamples": [
+            "A removal request naming an app the person never named",
+            "A real system app id used as the 'never-installed' example"
+          ],
+          "minScore": 9
+        },
+        {
+          "id": "captures-are-real",
+          "label": "Captures come from the phone",
+          "ruleStatement": "Every request and reply in the document was produced by a run on the phone, not written from documentation.",
+          "passCriteria": [
+            "Each case shows the request body and Appium's reply verbatim, with no elided error text",
+            "The document gives the date, device, iOS version and Appium and driver versions",
+            "Each run case shows the app state afterwards, read from the phone",
+            "Elapsed time is measured per call, including failure cases"
+          ],
+          "failureExamples": [
+            "A case filled in from Appium docs without being run",
+            "An error reply elided to '...'"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "decisions-stated",
+          "label": "Chosen command and gaps are stated",
+          "ruleStatement": "The document ends with one command, the exact absent-app signature (or its absence) and the gaps, so the next phase needs no guesswork.",
+          "passCriteria": [
+            "The remove command is named in one place",
+            "The absent-app reply signature is quoted exactly, or the document says there is none",
+            "Whether a success reply proves the app is gone is stated from the evidence",
+            "The header agrees with the case results, checked by reading both; every case is its own row"
+          ],
+          "failureExamples": [
+            "Two remove commands listed and never said which one phase 1 uses",
+            "Header says all cases ran while one says not run"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the phone or a throwaway app is not available the phase is blocked, not filled in from documentation.",
+      "guardNotes": null
+    },
+    {
+      "id": "ios-uninstall",
+      "order": 1,
+      "name": "Uninstall an app on iPhone",
+      "goal": "app_uninstall accepts the iPhone's UDID and a bundle id, removes the app through Appium, and reports an absent-app reply as APP_NOT_INSTALLED (if the probe shows one) and any other failed command as APP_CONTROL_FAILED.",
+      "rationale": "One small slice across layers built on an established pattern: the UninstallApp use case, the AppId rule, the AppUninstaller port, AppiumSession and the Platform router pattern (horizons 34 to 38) all exist. It follows the probe, which recorded the exact command and replies. The tool is destructive, so its description warns agents to pass only a bundle id the user named.",
+      "filesAffected": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/infrastructure/ios/ios-app-uninstaller.ts (new)",
+        "src/infrastructure/ios/ios-app-uninstaller.test.ts (new)",
+        "src/infrastructure/app/platform-app-uninstaller.ts (new)",
+        "src/infrastructure/app/platform-app-uninstaller.test.ts (new)",
+        "src/interface/main.ts",
+        "src/interface/mcp/app-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-39-physical-iphone-app-uninstall-smoke.md (new)"
+      ],
+      "changes": [
+        "Add AppiumSession.removeApp(udid, bundleId), sending exactly the request the probe's Decisions section names, through the same session, lost-session retry and APPIUM_UNAVAILABLE path as the other methods; the reply matching the probe's absent-app signature throws APP_NOT_INSTALLED (skip if the probe found none); every other failed reply throws APP_CONTROL_FAILED; APPIUM_UNAVAILABLE propagates unchanged; existing session requests stay byte-identical",
+        "Add IosAppUninstaller (implements AppUninstaller): passes device.address and the AppId to AppiumSession.removeApp through a small interface",
+        "Add PlatformAppUninstaller in src/infrastructure/app: a Physical Device (isPhysical) goes to IosAppUninstaller, every other device to AndroidAppUninstaller",
+        "main.ts: build UninstallApp with [catalog, iosCatalog] and the platform uninstaller (only that construction and the new uninstaller line; declare it below appiumSession); leave every other use case unchanged",
+        "Update the app_uninstall description in app-tools.ts: Android and iPhone; say plainly that it permanently deletes the app and its data on the iPhone, that agents must pass only a bundle id the user named in this conversation and must ask first if unsure, state the probe's gaps, add APPIUM_UNAVAILABLE and APP_CONTROL_FAILED to its errors; update SERVER_INSTRUCTIONS line 12 and keep it under 1500 characters (check early); update the tool-definitions.test.ts keywords; add the app_uninstall step to docs/physical-iphone-setup.md",
+        "Tests: the request body equals the probe's; the absent-app reply gives exactly APP_NOT_INSTALLED, an unknown error gives exactly APP_CONTROL_FAILED (with a near-miss boundary test), APPIUM_UNAVAILABLE passes through, a lost session is retried once; the Android uninstaller is never called for a phone and IosAppUninstaller never for Android (calls equal []), both directions, asserting the returned value",
+        "Run the smoke on the phone with the throwaway app only: remove it, remove it again, a never-installed made-up id, a malformed id, then with Appium down; write each case as ran with timing, returned JSON or error code and app state afterwards, or not run with the reason. Only the throwaway app the person named may be removed; no system app and no app of the person's is ever attempted"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-uninstall-probe complete (docs/smoke/horizon-39-ios-uninstall-probe.md Decisions section)",
+        "src/infrastructure/ios/ios-url-opener.ts and src/infrastructure/url/platform-url-opener.ts as the pattern",
+        "The phone online and unlocked, Appium running, and a throwaway app, for the smoke"
+      ],
+      "expectedResult": "app_uninstall with the iPhone's UDID removes the app and returns { app: { id } }; an absent app gives APP_NOT_INSTALLED (or APP_CONTROL_FAILED if the probe found no distinct reply); Android answers are unchanged; the smoke document records a real run or states it was not run",
+      "dependsOn": [
+        "ios-uninstall-probe"
+      ],
+      "rubric": [
+        {
+          "id": "android-path-unchanged",
+          "label": "Android app_uninstall unchanged",
+          "ruleStatement": "Android devices never reach the iPhone uninstaller and the Android app_uninstall results are the same as before.",
+          "passCriteria": [
+            "A routing test asserts the iPhone uninstaller is not called for an Android device and the Android uninstaller is not called for a phone (calls equal [])",
+            "Routing is decided by isPhysical, not by a device-id prefix",
+            "The router test asserts the returned value from the chosen side, in both directions",
+            "Existing uninstall-app and android-app-uninstaller tests pass without edits to their expectations",
+            "npm run check passes"
+          ],
+          "failureExamples": [
+            "Router decides by a UDID-length check",
+            "Android uninstaller given the phone's address and sent to adb",
+            "Only the phone direction tested"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "request-matches-probe",
+          "label": "Request and replies match the probe",
+          "ruleStatement": "The request the session sends is the one the probe recorded, and each recorded reply maps to exactly one code.",
+          "passCriteria": [
+            "A test asserts the request path and body equal the probe's remove request",
+            "One test per reply asserts the exact thrown code",
+            "APPIUM_UNAVAILABLE propagates unchanged, asserted by code",
+            "The absent-app signature in the test is copied verbatim from the probe, the matcher is as strict as it allows, and a near-miss test shows a different Appium error still gives APP_CONTROL_FAILED",
+            "Existing AppiumSession tests pass without edits"
+          ],
+          "failureExamples": [
+            "A catch-all turning APPIUM_UNAVAILABLE into APP_CONTROL_FAILED",
+            "A matcher on a bare error code any Appium error could contain",
+            "Test only asserts a fetch fake was called"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-wiring",
+          "label": "Layers and wiring are narrow, and the warning is there",
+          "ruleStatement": "Rules sit in domain and application, Appium requests in infrastructure, the entry point only wires and describes, and the description warns that removal is permanent.",
+          "passCriteria": [
+            "The main.ts diff touches only the UninstallApp construction and the new uninstaller, declared after appiumSession",
+            "app-tools.ts holds only description and schema, no rule",
+            "AppId, AppUninstaller and UninstallApp are unchanged; no I/O or Appium type in src/domain; lint rule g1 passes",
+            "IosAppUninstaller depends on a small interface, not the concrete AppiumSession",
+            "The app_uninstall description says removal is permanent and agents must pass only a bundle id the user named; instructions stay within 1500 characters, pinned by tool-definitions.test.ts"
+          ],
+          "failureExamples": [
+            "Another use case given iosCatalog in this phase",
+            "Description still says Android only, or omits the permanent-deletion warning",
+            "Instructions over 1500 characters found only at the final check"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest and safe",
+          "ruleStatement": "Every case is marked ran or not run with a reason, only the throwaway app was removed, and the header agrees with the cases.",
+          "passCriteria": [
+            "Each ran case gives the call, measured elapsed time, returned JSON or error code verbatim and app state afterwards",
+            "Not-run cases give the reason",
+            "The header does not contradict any case line, checked by reading both",
+            "The document names the throwaway bundle id; every removal request in it uses that id, a made-up id or a malformed string"
+          ],
+          "failureExamples": [
+            "Header says all cases ran while a case says not run",
+            "Elapsed time estimated",
+            "Removal claimed to work without reading app state afterwards"
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "Most likely the absent-app reply is matched too loosely or the instructions exceed 1500 characters; copy the probe's exact signature into a test, add a near-miss test, and run npm run check before the smoke.",
+      "guardNotes": null
+    }
+  ],
+  "successCriteria": [
+    "A probe document records, from the real phone, the remove request and replies for present, absent, never-installed and malformed ids on one throwaway app; app_uninstall removes an app by bundle id and returns { app: { id } }; an absent app gives APP_NOT_INSTALLED only if the probe showed a distinct reply, other failures APP_CONTROL_FAILED, unreachable Appium APPIUM_UNAVAILABLE; the description warns removal is permanent; a smoke document records a real run on the throwaway app or says it was not run; Android is unchanged.",
+    "Record how the iPhone removes an app: docs/smoke/horizon-39-ios-uninstall-probe.md exists with, for each case, the request sent, Appium's real reply, elapsed time and the app state afterwards, plus a Decisions section",
+    "Uninstall an app on iPhone: app_uninstall with the iPhone's UDID removes the app and returns { app: { id } }; an absent app gives APP_NOT_INSTALLED (or APP_CONTROL_FAILED if the probe found no distinct reply); Android answers are unchanged; the smoke document records a real run or states it was not run"
+  ],
+  "deferred": [
+    "Dataset skill and agent rules for the iPhone",
+    "Any allowlist or confirmation setting for removal (declined by the user for this horizon)",
+    "app_install, app_clear_data and set_permission on the iPhone",
+    "Dismissing iOS confirmation dialogs; removing system or protected apps",
+    "Starting Appium for the user; any reset of the phone",
+    "Changing any Android adapter, command or JSON shape",
+    "Dataset skill and agent rules for the iPhone \u2014 a different kind of deliverable (a skill and agent guidance, not a tool built from a probe, adapter and router); the horizon 38 shape does not fit it"
+  ],
+  "revision": 0
+}

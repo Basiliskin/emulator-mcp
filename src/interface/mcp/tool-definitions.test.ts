@@ -104,7 +104,7 @@ describe('Server instructions', () => {
   });
 
   it('lists screen_info and screen_wait_for_change among the Tools an iPhone supports', () => {
-    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, open_url and ui_press_key (home, volume_up, volume_down)');
+    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, app_uninstall, open_url and ui_press_key (home, volume_up, volume_down)');
   });
 
   it('tells the agent a Physical Device is refused and not to retry', () => {
@@ -204,7 +204,7 @@ describe('Tool definitions', () => {
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'iPhone', 'bundle id', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED']],
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot', 'iPhone', 'bundle id', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED']],
     ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
-    ['app_uninstall', ['Uninstalls an installed app', 'APP_NOT_INSTALLED', 'app_info', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_uninstall', ['Uninstalls an installed app', 'iPhone', 'bundle id', 'permanently deletes', 'only a bundle id the user named', 'does not prove', 'protected iPhone app was not tried', 'APP_NOT_INSTALLED', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED', 'app_info', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT', 'an iPhone accepts only home, volume_up and volume_down', 'UNSUPPORTED_ON_PHYSICAL_DEVICE', 'INPUT_FAILED', 'APPIUM_UNAVAILABLE']],
     ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted', 'iPhone', 'at the cursor', 'accented and CJK', 'INPUT_FAILED', 'APPIUM_UNAVAILABLE']],

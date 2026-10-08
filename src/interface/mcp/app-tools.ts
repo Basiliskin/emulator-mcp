@@ -55,11 +55,17 @@ const APP_CLEAR_DATA_DESCRIPTION =
   'DEVICE_NOT_BOOTED — call device_boot, then retry.';
 
 const APP_UNINSTALL_DESCRIPTION =
-  'Uninstalls an installed app from a booted Android device. `device` is the AVD name or adb serial; `appId` ' +
-  'is the Android package name (e.g. com.example.app). Returns `{ app: { id } }`. An app that is not installed ' +
-  'is the error APP_NOT_INSTALLED — check with app_info; a protected app the device refuses to remove may be ' +
-  'reported the same way. The device must be booted first: on a shut-down or still-booting device the error is ' +
-  'DEVICE_NOT_BOOTED — call device_boot, then retry.';
+  "Uninstalls an installed app from a booted Android device or from an iPhone. `device` is the AVD name or adb " +
+  "serial, or the iPhone's UDID from device_list; `appId` is the Android package name or the iPhone bundle id " +
+  '(e.g. com.example.app; an id with a hyphen is not accepted yet). Returns `{ app: { id } }`. On an iPhone it ' +
+  'permanently deletes the app and its data: pass only a bundle id the user named in this conversation, and ask ' +
+  'first if unsure. The phone replies the same way for an app that is not installed, so a success does not prove ' +
+  'the app was there or is gone: check with app_info. No dialog appears; a call takes up to a few seconds. Removing ' +
+  'a protected iPhone app was not tried. On Android an app that is not installed is the error APP_NOT_INSTALLED — ' +
+  'check with app_info; a protected app the device refuses to remove may be reported the same way. iPhone errors: ' +
+  'APPIUM_UNAVAILABLE — Appium is not reachable; APP_CONTROL_FAILED — the phone refused, unlock it and try again. ' +
+  'The device must be booted first: on a shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call ' +
+  'device_boot, then retry.';
 
 export interface AppToolUseCases {
   readonly getAppInfo: Pick<GetAppInfo, 'execute'>;

@@ -504,6 +504,63 @@ describe('AppiumSession.terminateApp', () => {
   });
 });
 
+describe('AppiumSession.removeApp', () => {
+  const BUNDLE = 'dk.bodot.plankfree';
+
+  it('sends mobile: removeApp with the bundle id through execute/sync', async () => {
+    const { session, calls } = scripted([opened('s1'), { body: { value: true } }]);
+    await session.removeApp(UDID, BUNDLE);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(JSON.parse(calls[1]?.body ?? 'null')).toEqual({ script: 'mobile: removeApp', args: [{ bundleId: BUNDLE }] });
+  });
+
+  it('resolves on the reply the phone gives for a removal (true)', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: true } }]);
+    await expect(session.removeApp(UDID, BUNDLE)).resolves.toBeUndefined();
+  });
+
+  it('resolves on the same reply for an app that is not installed, as the probe recorded', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: true } }]);
+    await expect(session.removeApp(UDID, 'com.example.emulatormcp.notinstalled')).resolves.toBeUndefined();
+  });
+
+  it('turns an unknown Appium error into exactly APP_CONTROL_FAILED', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'Could not remove the application' } } },
+    ]);
+    const error = (await session.removeApp(UDID, BUNDLE).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APP_CONTROL_FAILED');
+    expect(error.message).toContain('Could not remove');
+  });
+
+  it('keeps the invalid-argument reply for a missing bundle id as APP_CONTROL_FAILED', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 400, body: { value: { error: 'invalid argument', message: 'The following required parameter is missing: ["bundleId"]' } } },
+    ]);
+    await expect(session.removeApp(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APP_CONTROL_FAILED' });
+  });
+
+  it('lets APPIUM_UNAVAILABLE through unchanged', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    await expect(session.removeApp(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+  });
+
+  it('opens a new session once when the cached one is gone, then removes the app', async () => {
+    const { session, calls } = scripted([opened('s1'), { body: { value: true } }, invalid, opened('s2'), { body: { value: true } }]);
+    await session.removeApp(UDID, BUNDLE);
+    await session.removeApp(UDID, BUNDLE);
+    expect(calls.map((c) => c.url)).toEqual([
+      'http://127.0.0.1:4723/session',
+      'http://127.0.0.1:4723/session/s1/execute/sync',
+      'http://127.0.0.1:4723/session/s1/execute/sync',
+      'http://127.0.0.1:4723/session',
+      'http://127.0.0.1:4723/session/s2/execute/sync',
+    ]);
+  });
+});
+
 describe('AppiumSession.appDetails', () => {
   const BUNDLE = 'com.apple.Preferences';
   const apps = (map: Record<string, unknown>): Reply => ({ body: { value: map } });

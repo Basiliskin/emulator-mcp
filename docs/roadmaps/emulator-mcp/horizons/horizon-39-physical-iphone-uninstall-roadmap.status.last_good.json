@@ -1,0 +1,53 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-39-physical-iphone-uninstall-roadmap.json",
+  "roadmapRevision": 0,
+  "roadmapTask": "Plan horizon 39: app_uninstall on the Physical iPhone",
+  "createdAt": "2026-10-08T11:08:16Z",
+  "updatedAt": "2026-10-08T11:20:03Z",
+  "phases": [
+    {
+      "phaseId": "ios-uninstall-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T11:08:16Z",
+      "baseRef": "333a24106a65a46168af5c6a169b02b5273be2eb",
+      "baseDirty": true,
+      "notes": "already dirty: docs/roadmaps/emulator-mcp/state.md and the horizon-39 roadmap files. Throwaway app: dk.bodot.plankfree (Plank), chosen by the person. Changed: docs/smoke/horizon-39-ios-uninstall-probe.md (new). Plank removed from the phone by the probe (the throwaway). Findings: mobile: removeApp replies true even for absent/never-installed/empty/malformed ids; removal proved only by the app listing; no dialog; protected app and Appium-stopped not run. Graded by subagent, no demotions; stray header-underline entry in the bundle-id list fixed after grading.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-08T11:12:06Z",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "dimensionId": "only-throwaway-removed",
+            "score": 9,
+            "minScore": 9,
+            "pass": true
+          },
+          {
+            "dimensionId": "captures-are-real",
+            "score": 8,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "dimensionId": "decisions-stated",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-uninstall",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-08T11:15:38Z",
+      "baseRef": "333a241",
+      "baseDirty": true,
+      "notes": "Changed: appium-session.ts/.test.ts, ios-app-uninstaller(+test) new, platform-app-uninstaller(+test) new, main.ts, app-tools.ts, server-instructions.ts, tool-definitions.test.ts, docs/physical-iphone-setup.md, docs/smoke/horizon-39-physical-iphone-app-uninstall-smoke.md new. No APP_NOT_INSTALLED for iPhone: probe found no distinct absent-app reply (contract allows). Throwaway for the smoke was a purpose-built app com.dimitrykatz.emulatormcp.throwaway because Plank was not reinstalled. Instructions cut by dropping (by text or id) and shortening the ui_dump bounds sentence to stay under 1500.",
+      "gateRun": "npm run check: pass"
+    }
+  ]
+}

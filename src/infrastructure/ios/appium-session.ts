@@ -136,6 +136,13 @@ export class AppiumSession {
     );
   }
 
+  async removeApp(udid: string, bundleId: string): Promise<void> {
+    const body = JSON.stringify({ script: 'mobile: removeApp', args: [{ bundleId }] });
+    await this.withSession(udid, 'APP_CONTROL_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'APP_CONTROL_FAILED', 'POST', '/execute/sync', body),
+    );
+  }
+
   async appDetails(udid: string, bundleId: string): Promise<{ versionName?: string } | undefined> {
     for (const applicationType of ['User', 'System']) {
       const entry = (await this.listApps(udid, applicationType))[bundleId];

@@ -77,3 +77,5 @@
 - 2026-10-08 | horizon 37 | completed | 5 phases | app_launch, app_terminate, app_info on the iPhone; real-phone smokes ran (lock case not run); 1 grade retry, versionCode not returned on iPhone
 - 2026-10-08 | horizon 38 | planned | 2 phases (probe open_url on the phone; open_url on iPhone); template of horizon 37 — see horizon-38 roadmap.md
 - 2026-10-08 | horizon 38 | completed | 2 phases | open_url on the iPhone via mobile: deepLink; no-handler gives URL_NOT_HANDLED; smoke ran (locked phone, tel:/mailto: via tool not run)
+- 2026-10-08 | horizon 39 | planned | 2 phases (probe uninstall on the phone with a throwaway app; app_uninstall on iPhone); template of horizon 38; no critic gate — see horizon-39 roadmap.md
+- 2026-10-08 | horizon 39 | completed | 2 phases | app_uninstall on the iPhone via mobile: removeApp; Appium replies true even for absent ids, so no APP_NOT_INSTALLED; smoke ran (protected app, Android, locked phone not run)
