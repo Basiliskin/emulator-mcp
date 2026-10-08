@@ -124,3 +124,4 @@
 - 2026-10-08 | horizon 30 | Does 'devicectl list devices --quiet --json-output -' write clean JSON to stdout on this Mac? Phase 2 checks first and falls back to a temp file — resolved
 - 2026-10-08 | horizon 30 | Apple marks deviceProperties.name deprecated; what replaces the owner's name in a later Xcode? — resolved
 - 2026-10-08 | horizon 31 | Is the iPhone Key set (home, volume_up, volume_down) right? Assumed from Appium docs, unverified; the press-key horizon must confirm on the phone.
+- 2026-10-08 | horizon 32 | Does `mobile: isLocked` work on this xcuitest driver? Phase 2 probes on the phone and drops the lock check if not. — resolved

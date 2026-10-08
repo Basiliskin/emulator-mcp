@@ -25,7 +25,10 @@ import { TypeSecret } from '../application/type-secret.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
 import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
+import { AppiumSession } from '../infrastructure/ios/appium-session.js';
+import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
+import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
 import { AndroidAppInspector } from '../infrastructure/android/android-app-inspector.js';
@@ -49,6 +52,7 @@ import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.j
 import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
+import { PlatformScreenCapturer } from '../infrastructure/screen/platform-screen-capturer.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
@@ -108,7 +112,10 @@ async function main(): Promise<void> {
   const keyPresser = new AndroidKeyPresser(adb);
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
-  const screenCapturer = new AndroidScreenCapturer(adb);
+  const screenCapturer = new PlatformScreenCapturer(
+    new IosScreenCapturer(new AppiumSession(fetch, () => readAppiumSettings(process.env))),
+    new AndroidScreenCapturer(adb),
+  );
   const screenshotStore = new FileScreenshotStore({ artifactsDirectory: join(tmpdir(), 'emulator-mcp'), now });
   const screenshotShrinker = new PngScreenshotShrinker();
   const screenTapper = new AndroidScreenTapper(adb);
@@ -134,7 +141,7 @@ async function main(): Promise<void> {
     ...uiTools({ pressKey: new PressKey([catalog, iosCatalog], keyPresser) }),
     ...permissionTools({ setPermission: new SetPermission([catalog, iosCatalog], permissionSetter) }),
     ...textTools({ typeText: new TypeText([catalog], textTyper) }),
-    ...screenTools({ takeScreenshot: new TakeScreenshot([catalog], screenCapturer, screenshotStore, screenshotShrinker) }),
+    ...screenTools({ takeScreenshot: new TakeScreenshot([catalog, iosCatalog], screenCapturer, screenshotStore, screenshotShrinker) }),
     ...gestureTools({ tap: new TapScreen([catalog], screenTapper), swipe: new SwipeScreen([catalog], screenSwiper) }),
     ...dumpTools({ dumpUi: new DumpUi([catalog], uiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),

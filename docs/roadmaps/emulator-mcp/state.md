@@ -63,3 +63,5 @@
 - 2026-10-08 | horizon 30 | completed | 3 phases, 0 amendments, 0 overrides; device_list/device_status list the USB iPhone; unplug smoke case not run
 - 2026-10-08 | horizon 31 | planned | 3 phases (boot/shutdown refusal + new error; install/clear/permission/key refusals; wiring, descriptions, real-phone smoke); lite path; critic gate not run, stages done inline — see horizon-31 roadmap.md
 - 2026-10-08 | horizon 31 | completed | 3 phases | Physical iPhone refusals; real-phone smoke not run (phone offline)
+- 2026-10-08 | horizon 32 | planned | 3 phases (Appium client; iPhone screen capturer and routing; wiring, docs, real-phone smoke); lite path; critic gate not run, stages done inline — see horizon-32 roadmap.md
+- 2026-10-08 | horizon 32 | completed | 3 phases | 1 amendment; screenshot wired for Physical iPhone, real-phone smoke not run (phone offline)

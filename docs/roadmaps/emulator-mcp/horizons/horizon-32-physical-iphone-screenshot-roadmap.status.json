@@ -1,0 +1,141 @@
+{
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "appium-screenshot-client",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:41:19Z",
+      "baseRef": "8144f5a7b4cbe01b8f54eeae0274ce97a814e4b7",
+      "baseDirty": true,
+      "notes": "already dirty at start: docs/roadmaps/emulator-mcp/{blockers,decisions,next-horizon-brief,state}.md, horizon-32 files | changed: src/domain/shared/errors.ts, src/infrastructure/ios/appium-{settings,session}.ts + tests. Adds AppiumSession (per-UDID session reuse, one re-open on invalid session id) and readAppiumSettings; APPIUM_UNAVAILABLE code. | compensation: revert the phase commit; no device state touched.",
+      "gateRun": "npm run typecheck: pass; npm run lint: pass (1 red fixed: require-await in test fake); npm test: pass",
+      "failures": [
+        {
+          "kind": "gate",
+          "gate": "npm run lint",
+          "detail": "@typescript-eslint/require-await in appium-session.test.ts",
+          "resolvedBy": "gate-fix",
+          "resolution": "removed async from the fake fetch"
+        }
+      ],
+      "completedAt": "2026-10-08T05:42:34Z",
+      "gradeResult": {
+        "phaseId": "appium-screenshot-client",
+        "dimensionScores": [
+          {
+            "dimensionId": "session-lifecycle",
+            "score": 9,
+            "pass": true,
+            "evidence": "tests assert one POST for two shots, one re-open on invalid session, no loop"
+          },
+          {
+            "dimensionId": "setup-errors-are-specific",
+            "score": 8,
+            "pass": true,
+            "evidence": "each variable named; refusal hint has appium and URL; Team ID not leaked"
+          },
+          {
+            "dimensionId": "no-reset-of-the-phone",
+            "score": 9,
+            "pass": true,
+            "evidence": "capability allowlist and URL list asserted; no DELETE"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-screen-capturer-routing",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:45:28Z",
+      "baseRef": "8144f5a7b4cbe01b8f54eeae0274ce97a814e4b7",
+      "baseDirty": true,
+      "notes": "baseDirty: phase 1 files (appium-*.ts) and docs were uncommitted at start. Changed: ios-screen-capturer.ts(+test), platform-screen-capturer.ts(+test), screen/png.ts (shared requirePng), android-screen-capturer.ts (uses it), appium-session.ts(+test: isLocked, withSession). Routes Physical Device to Appium with lock check. Gates: npm run check pass. Graded by subagent, all 9. Compensation: revert the phase commit.",
+      "amendments": [
+        {
+          "phaseId": "ios-screen-capturer-routing",
+          "at": "2026-10-08T05:45:28Z",
+          "reason": "Lock check needs AppiumSession.isLocked; the shared PNG check lives in a new file both capturers import.",
+          "changes": [
+            {
+              "field": "filesAffected",
+              "before": "4 files",
+              "after": "adds src/infrastructure/ios/appium-session.ts(+test), src/infrastructure/screen/png.ts, src/infrastructure/android/android-screen-capturer.ts"
+            }
+          ]
+        }
+      ],
+      "unplannedFiles": [],
+      "gateRun": [
+        "npm run check: pass"
+      ],
+      "completedAt": "2026-10-08T05:46:21Z",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "routing-by-device",
+            "score": 9
+          },
+          {
+            "id": "png-check-shared",
+            "score": 9
+          },
+          {
+            "id": "locked-phone-message",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "wire-describe-smoke-screenshot",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:48:51Z",
+      "baseRef": "8144f5a7b4cbe01b8f54eeae0274ce97a814e4b7",
+      "baseDirty": true,
+      "notes": "Changed: src/interface/main.ts, src/interface/mcp/screen-tools.ts, src/interface/mcp/screen-tools.test.ts, GLOSSARY.md, docs/physical-iphone-setup.md, docs/smoke/horizon-32-physical-iphone-screenshot-smoke.md. Wires Appium capturer and iOS catalog into TakeScreenshot only; smoke not run (phone offline). Already dirty at start: horizon 32 phases 1-2 files, roadmaps memory files. Re-graded docs-match-behaviour only; others carried forward. Compensation: revert the phase commit.",
+      "completedAt": "2026-10-08T05:49:56Z",
+      "gateRun": "npm run check: pass",
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "docs-match-behaviour"
+          ],
+          "detail": "docs-match-behaviour 6 < 7: screen-tools.test.ts missing (a failed sed skipped its creation); setup doc lacked pixel/point note",
+          "resolvedBy": "healer-fix",
+          "resolution": "added screen-tools.test.ts and pixel/point sentence"
+        }
+      ],
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "only-screenshot-sees-the-phone",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          },
+          {
+            "id": "docs-match-behaviour",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          },
+          {
+            "id": "smoke-is-honest",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ],
+  "updatedAt": "2026-10-08T05:49:56Z"
+}

@@ -129,8 +129,12 @@ The port that saves a Screenshot's bytes as a new file in the Artifacts Director
 _Avoid_: screenshot saver, image writer
 
 **Take Screenshot**:
-Capturing one Screenshot from a Booted Device, saving the full-size file in the Artifacts Directory, then handing back its path, size, the Shown Size and Screen Size, and the Inline Image bytes.
+Capturing one Screenshot from a Booted Device (an Android device or a Physical Device), saving the full-size file in the Artifacts Directory, then handing back its path, size, the Shown Size and Screen Size, and the Inline Image bytes.
 _Avoid_: capture screen, grab screen
+
+**Appium Session**:
+One signed-in Appium connection to one Physical Device, kept in memory by the server.
+_Avoid_: iPhone login, WDA session
 
 **Inline Image**:
 The MCP image content block (image/png, base64) that carries the full-size Screenshot, or a narrower copy when a Max Width is given, in the same tool call result as the Tool Result, so the agent sees the screen without reading a file.

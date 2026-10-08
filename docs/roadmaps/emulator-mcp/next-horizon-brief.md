@@ -1,17 +1,17 @@
-# Planning brief for the next horizon (horizon 32)
+# Planning brief for the next horizon (horizon 33)
 
-Written by horizon 31's planning run. A scope hint, not a phase list.
+Written by horizon 32's planning run. A scope hint, not a phase list.
 
 ## Recommended scope
 
-Screenshot on the Physical Device via Appium (first Appium client, URL environment variable, lock-state), per the memory note physical-iphone-support order. Then ui_dump, tap/swipe, type, press_key.
+ui_dump on the Physical Device via Appium page source (iOS XML to the existing UI Tree shape), then tap/swipe with point-vs-pixel conversion.
 
 ## Unknowns
 
-- Name and shape of the Appium URL environment variable and its failure error when unset or unreachable.
-- Does the Appium screenshot return PNG base64 that the existing artifact store and inline-image path accept unchanged?
+- Can the iOS page source map to the existing UI Tree and selector model, or does it need its own parser?
+- Point vs pixel: screenshot is pixels (3x), taps are points.
 - Is the iPhone Key set confirmed (blockers.md)?
 
 ## Artifacts to inspect
 
-src/application/take-screenshot.ts; src/interface/main.ts; docs/adr/0002; docs/physical-iphone-setup.md; horizon 31 smoke document.
+src/application/dump-ui.ts; src/infrastructure/android UI tree reader; horizon 32 smoke document.

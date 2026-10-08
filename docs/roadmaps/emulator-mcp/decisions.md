@@ -262,3 +262,4 @@
 - 2026-10-08 | horizon 31 | One new error code UNSUPPORTED_ON_PHYSICAL_DEVICE for every Physical Device refusal; DEVICE_NOT_MANAGED stays Remote-only — because its hint points to Docker
 - 2026-10-08 | horizon 31 | The six refusing use cases get [catalog, iosCatalog] and refuse before any other work; all other Tools stay Android-only — because the phone must not reach Android commands
 - 2026-10-08 | horizon 31 | iPhone Keys: home, volume_up, volume_down; others refused, never imitated; device_connect has no code path (no device id), description only — because it takes host:port
+- 2026-10-08 | horizon 32 | Appium settings come from env APPIUM_URL, APPIUM_XCODE_ORG_ID, APPIUM_WDA_BUNDLE_ID, read per call; one error code APPIUM_UNAVAILABLE for unset or unreachable — because servers without an iPhone must start unchanged

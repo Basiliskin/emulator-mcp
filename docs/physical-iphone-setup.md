@@ -131,3 +131,17 @@ curl -s -X DELETE http://127.0.0.1:4723/session/$SESSION
 - Differences from this document: none after the corrections above. The first session attempt failed with `xcodebuild failed with code 65` until the helper app was trusted in step 5.
 
 The Appium decision is recorded in [ADR 0002](adr/0002-appium-drives-the-physical-iphone.md). `device_list` and `device_status` list the phone: see the [smoke run](smoke/horizon-30-physical-iphone-device-list-status-smoke.md).
+
+## Environment variables the server reads
+
+The server takes a screenshot of the phone only when these are set in the environment of the MCP server process and Appium is running:
+
+| Variable | Meaning |
+|---|---|
+| `APPIUM_URL` | Where Appium listens, e.g. `http://127.0.0.1:4723` |
+| `APPIUM_XCODE_ORG_ID` | Your Apple Team ID (step 1) |
+| `APPIUM_WDA_BUNDLE_ID` | The bundle id of the signed helper app (step 4) |
+
+Missing variables or an unreachable Appium give `APPIUM_UNAVAILABLE`. Servers without an iPhone start and work unchanged.
+
+A screenshot of the phone is in pixels, which are larger than the point coordinates a later tap uses. Measured on an iPhone 13 Pro: the image is 960 x 2078 pixels for a 390 x 844 point screen, about 2.46 pixels per point (not 3).

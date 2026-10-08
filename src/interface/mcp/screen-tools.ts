@@ -4,7 +4,7 @@ import type { TakeScreenshot } from '../../application/take-screenshot.js';
 import { defineTool, ToolOutputWithPng, type ToolDefinition } from './tool-definition.js';
 
 const SCREEN_SCREENSHOT_DESCRIPTION =
-  "Saves a PNG image of a booted Android device's screen to a file on the computer running the server and also " +
+  "Saves a PNG image of a booted Android device's screen or a connected Physical iPhone's screen to a file on the computer running the server and also " +
   'returns an image inline, as a second content block (image/png) after the JSON. The saved file is always ' +
   'full-size. The inline image is full-size too unless `max_width` is given; with `max_width` it is narrowed to ' +
   `that width with the aspect ratio kept and is never enlarged. \`max_width\` is optional: ${MAX_WIDTH_RULE}. ` +
@@ -18,7 +18,11 @@ const SCREEN_SCREENSHOT_DESCRIPTION =
   'may mean the image could not be narrowed — the full-size file is still saved in the screenshots folder, so ' +
   'call again without max_width), COMMAND_FAILED (including a failed file write or an unsafe folder, see the ' +
   'hint), COMMAND_TIMEOUT, ADB_NOT_FOUND, and DEVICE_NOT_BOOTED on a shut-down or still-booting device — call ' +
-  'device_boot, then retry.';
+  'device_boot, then retry. A Physical iPhone works only while Appium is running and APPIUM_URL, ' +
+  'APPIUM_XCODE_ORG_ID and APPIUM_WDA_BUNDLE_ID are set (see docs/physical-iphone-setup.md); otherwise the ' +
+  'error is APPIUM_UNAVAILABLE. A locked iPhone gives SCREENSHOT_FAILED — unlock it and retry. iPhone images ' +
+  'are in pixels, which are larger than the point coordinates a later tap on that phone will use (an iPhone 13 Pro ' +
+  'gives 960 pixels across for 390 points), so divide by the ratio of `screenSize` to the phone\'s point size.';
 
 export interface ScreenToolUseCases {
   readonly takeScreenshot: Pick<TakeScreenshot, 'execute'>;

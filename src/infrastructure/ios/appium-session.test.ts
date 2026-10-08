@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { DomainError } from '../../domain/shared/errors.js';
+import { AppiumSession, type AppiumFetch } from './appium-session.js';
+import type { AppiumSettings } from './appium-settings.js';
+
+const UDID = '00008110-000C65C82132801E';
+const SETTINGS: AppiumSettings = { url: 'http://127.0.0.1:4723', teamId: 'ABCDE12345', wdaBundleId: 'com.example.WDA' };
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+
+type Reply = { status?: number; body: unknown } | Error;
+
+const scripted = (replies: Reply[]) => {
+  const calls: { method: string; url: string; body?: string }[] = [];
+  const fetchFn: AppiumFetch = (url, init) => {
+    calls.push({ method: init.method, url, ...(init.body === undefined ? {} : { body: init.body }) });
+    const next = replies.shift();
+    if (next === undefined) return Promise.reject(new Error('unexpected request'));
+    if (next instanceof Error) return Promise.reject(next);
+    const status = next.status ?? 200;
+    return Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(next.body) });
+  };
+  return { calls, session: new AppiumSession(fetchFn, () => SETTINGS) };
+};
+
+const opened = (id: string): Reply => ({ body: { value: { sessionId: id, capabilities: {} } } });
+const shot: Reply = { body: { value: PNG.toString('base64') } };
+const invalid: Reply = { status: 404, body: { value: { error: 'invalid session id', message: 'gone' } } };
+
+describe('AppiumSession', () => {
+  it('opens a session, then reads the screenshot as PNG bytes', async () => {
+    const { session, calls } = scripted([opened('s1'), shot]);
+    expect(await session.screenshot(UDID)).toEqual(PNG);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'POST http://127.0.0.1:4723/session',
+      'GET http://127.0.0.1:4723/session/s1/screenshot',
+    ]);
+  });
+
+  it('reuses the session for the second screenshot', async () => {
+    const { session, calls } = scripted([opened('s1'), shot, shot]);
+    await session.screenshot(UDID);
+    await session.screenshot(UDID);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2);
+  });
+
+  it('re-opens once on an invalid session id and retries the read', async () => {
+    const { session, calls } = scripted([opened('s1'), shot, invalid, opened('s2'), shot]);
+    await session.screenshot(UDID);
+    expect(await session.screenshot(UDID)).toEqual(PNG);
+    expect(calls.map((c) => `${c.method} ${c.url}`).slice(2)).toEqual([
+      'GET http://127.0.0.1:4723/session/s1/screenshot',
+      'POST http://127.0.0.1:4723/session',
+      'GET http://127.0.0.1:4723/session/s2/screenshot',
+    ]);
+  });
+
+  it('surfaces a second invalid session id instead of looping', async () => {
+    const { session, calls } = scripted([opened('s1'), shot, invalid, opened('s2'), invalid]);
+    await session.screenshot(UDID);
+    await expect(session.screenshot(UDID)).rejects.toMatchObject({ code: 'SCREENSHOT_FAILED' });
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(2);
+  });
+
+  it('turns connection refused into APPIUM_UNAVAILABLE with a start hint', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    const error = await session.screenshot(UDID).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DomainError);
+    const failure = error as DomainError;
+    expect(failure.code).toBe('APPIUM_UNAVAILABLE');
+    expect(failure.hint).toContain('appium');
+    expect(failure.hint).toContain('http://127.0.0.1:4723');
+  });
+
+  it('reports a rejected session with the Appium message and no Team ID', async () => {
+    const { session } = scripted([
+      { status: 500, body: { value: { error: 'session not created', message: 'no provisioning profile' } } },
+    ]);
+    const error = (await session.screenshot(UDID).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APPIUM_UNAVAILABLE');
+    expect(error.message).toContain('no provisioning profile');
+    expect(`${error.message} ${error.hint}`).not.toContain(SETTINGS.teamId);
+  });
+
+  it('turns a screenshot failure into SCREENSHOT_FAILED with the Appium message', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'device locked' } } },
+    ]);
+    const error = (await session.screenshot(UDID).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('SCREENSHOT_FAILED');
+    expect(error.message).toContain('device locked');
+  });
+
+  it('sends only the listed capabilities and only session and screenshot URLs', async () => {
+    const { session, calls } = scripted([opened('s1'), shot]);
+    await session.screenshot(UDID);
+    const body = JSON.parse(calls[0]?.body ?? '{}') as { capabilities: { alwaysMatch: Record<string, unknown> } };
+    expect(Object.keys(body.capabilities.alwaysMatch).sort()).toEqual(
+      [
+        'appium:allowProvisioningDeviceRegistration',
+        'appium:automationName',
+        'appium:udid',
+        'appium:updatedWDABundleId',
+        'appium:wdaLaunchTimeout',
+        'appium:xcodeOrgId',
+        'appium:xcodeSigningId',
+        'platformName',
+      ].sort(),
+    );
+    expect(calls.map((c) => c.url)).toEqual([
+      'http://127.0.0.1:4723/session',
+      'http://127.0.0.1:4723/session/s1/screenshot',
+    ]);
+    expect(calls.some((c) => c.method !== 'GET' && c.method !== 'POST')).toBe(false);
+  });
+});
+
+describe('AppiumSession.isLocked', () => {
+  const script = JSON.stringify({ script: 'mobile: isLocked', args: [] });
+
+  it('asks mobile: isLocked through execute/sync on the cached session', async () => {
+    const { session, calls } = scripted([opened('s1'), { body: { value: true } }]);
+    expect(await session.isLocked(UDID)).toBe(true);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync', body: script });
+  });
+
+  it('rejects a non-boolean answer as SCREENSHOT_FAILED', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: null } }]);
+    await expect(session.isLocked(UDID)).rejects.toMatchObject({ code: 'SCREENSHOT_FAILED' });
+  });
+});

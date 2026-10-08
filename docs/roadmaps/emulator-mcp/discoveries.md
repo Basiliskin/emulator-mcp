@@ -376,3 +376,5 @@
 - 2026-10-08 | horizon 30 | devicectl | A paired phone stays 'connected' after USB unplug when transportType is localNetwork; descriptions saying 'connected by USB' are too narrow [live smoke]
 - 2026-10-08 | horizon 31 | Refusal pattern | Remote refusal is isRemote right after lookUpDevice, tested with port calls equal []; only ListDevices/GetDeviceStatus get iosCatalog [src/application/boot-device.ts; src/interface/main.ts]
 - 2026-10-08 | horizon 31 | device_connect | ConnectDevice takes host and port only, no device lookup, so a Physical Device can never reach it [src/application/connect-device.ts]
+- 2026-10-08 | horizon 32 | mobile: isLocked is implemented (AppiumSession.isLocked) but unverified on the phone; phase 3 smoke must confirm it or drop the check
+- 2026-10-08 | horizon 32 | iPhone 13 Pro screenshot via Appium is 960x2078 for 390x844 points (~2.46x, not 3x); mobile: isLocked works; devicectl list can say available while JSON connection.state is disconnected
