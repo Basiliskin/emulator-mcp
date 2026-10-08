@@ -1,0 +1,237 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.json",
+  "roadmapTask": "Plan horizon 37: app_launch, app_terminate and app_info on the Physical iPhone",
+  "createdAt": "2026-10-08T08:50:07Z",
+  "updatedAt": "2026-10-08T10:33:05Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "ios-app-control-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T08:50:07Z",
+      "baseRef": "0b82fa6d0caf17ff7f1f85d8a87cecf42c91d761",
+      "baseDirty": true,
+      "notes": "already dirty: docs/roadmaps/emulator-mcp/state.md,docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.json,docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.md,docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.status.json; changed: docs/smoke/horizon-37-ios-app-control-probe.md (new). Probe doc recorded from the real phone; locked case not run (mobile: lock timed out).; graded by subagent, no demotions",
+      "completedAt": "2026-10-08T08:55:29Z",
+      "gradeResult": {
+        "phaseId": "ios-app-control-probe",
+        "dimensionScores": [
+          {
+            "dimensionId": "captures-are-real",
+            "score": 8,
+            "pass": true,
+            "evidence": "Header has date, device, iOS, Appium and driver versions; measured per-call times and pids; gaps: E1 error elided, B3 and C5/C6 rows merged, A3/G3 not timed."
+          },
+          {
+            "dimensionId": "failure-cases-recorded",
+            "score": 9,
+            "pass": true,
+            "evidence": "Not-installed for launch/activate/terminate/query, stopped terminate, hyphen id, locked marked not run with reason."
+          },
+          {
+            "dimensionId": "decisions-stated",
+            "score": 8,
+            "pass": true,
+            "evidence": "One launch and one terminate command, signatures, app_info fields and gaps listed; header consistent with the not-run locked case."
+          }
+        ],
+        "overallPass": true
+      },
+      "gateRun": "npm run check: pass"
+    },
+    {
+      "phaseId": "ios-app-launch",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T10:05:20.485353Z",
+      "baseRef": "0b82fa6d0caf17ff7f1f85d8a87cecf42c91d761",
+      "baseDirty": true,
+      "notes": "Already dirty at start: state.md, horizon-37 roadmap/status files, docs/smoke/horizon-37-ios-app-control-probe.md | Changed: errors.ts, appium-session.ts(+test), ios-app-launcher.ts(+test), platform-app-launcher.ts(+test), main.ts, app-tools.ts, server-instructions.ts, tool-definitions.test.ts, docs/smoke/horizon-37-physical-iphone-app-launch-smoke.md. app_launch now works on the iPhone via mobile: launchApp; not-installed signature -> APP_NOT_INSTALLED, else APP_CONTROL_FAILED. Also removed \"e.g. market://\" from server instructions to stay under 1500 chars.",
+      "completedAt": "2026-10-08T10:10:38.768487Z",
+      "gateRun": "npm run check (typecheck, lint incl. g1, vitest 1568): pass",
+      "gradeResult": {
+        "phaseId": "ios-app-launch",
+        "dimensionScores": [
+          {
+            "dimensionId": "android-path-unchanged",
+            "score": 8,
+            "pass": true,
+            "evidence": "Router on isPhysical; routing test asserts exact call lists; Android tests untouched."
+          },
+          {
+            "dimensionId": "request-matches-probe",
+            "score": 8,
+            "pass": true,
+            "evidence": "Request body equals probe; exact codes per reply; matcher uses 'returned nil for' substring only (slightly loose)."
+          },
+          {
+            "dimensionId": "layers-and-wiring",
+            "score": 8,
+            "pass": true,
+            "evidence": "main.ts touches only LaunchApp wiring; descriptions pinned by test."
+          },
+          {
+            "dimensionId": "smoke-honest",
+            "score": 7,
+            "pass": true,
+            "evidence": "Ran/not-run marked with reasons; header inconsistency noted by grader was corrected afterwards."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-app-terminate",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T10:12:45Z",
+      "baseRef": "0b82fa6d0caf17ff7f1f85d8a87cecf42c91d761",
+      "baseDirty": true,
+      "notes": "Files (this phase): src/infrastructure/ios/appium-session.ts (+terminateApp), appium-session.test.ts (+5 tests), ios-app-terminator.ts/.test.ts (new), src/infrastructure/app/platform-app-terminator.ts/.test.ts (new), src/interface/main.ts (TerminateApp built with [catalog, iosCatalog] and PlatformAppTerminator), mcp/app-tools.ts (app_terminate description), server-instructions.ts line 12, tool-definitions.test.ts, docs/smoke/horizon-37-physical-iphone-app-terminate-smoke.md (new). Adds mobile: terminateApp on the phone; true and false replies both succeed; other errors APP_CONTROL_FAILED. Pre-existing dirty (launch phase) files overlap main.ts, app-tools.ts, server-instructions.ts, appium-session.ts, tool-definitions.test.ts. Graded by subagent, first pass, no demotions. No compensation.",
+      "gateRun": "npm run check: pass",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-08T10:15:38Z",
+      "gradeResult": {
+        "overallPass": true,
+        "dimensions": [
+          {
+            "id": "android-path-unchanged",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "idempotent-terminate",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "layers-and-wiring",
+            "score": 8,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "smoke-honest",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          }
+        ]
+      }
+    },
+    {
+      "phaseId": "ios-app-details-rule",
+      "status": "done",
+      "attempts": 2,
+      "startedAt": "2026-10-08T10:19:41Z",
+      "baseRef": "0b82fa6d0caf17ff7f1f85d8a87cecf42c91d761",
+      "baseDirty": true,
+      "unplannedFiles": [
+        "src/application/get-app-info.ts"
+      ],
+      "notes": "Files (this phase): src/domain/app/app-details.ts (versionCode optional), src/application/get-app-info.ts (AppInfo type versionCode optional; outside filesAffected, type-only), get-app-info.test.ts (+2 tests), src/infrastructure/ios/appium-session.ts (+appDetails/listApps: User then System), appium-session.test.ts (+8 tests), ios-app-inspector.ts/.test.ts (new). Worktree already dirty from earlier phases. Fixtures follow the probe G table field names (no verbatim listApps reply is in the probe). Retry after grade 6 on details-from-recorded-reply: captured a real listApps reply from the phone, saved as __fixtures__/list-apps.{user,system}.json and pasted into the probe doc; session and inspector tests rebuilt on them. Only that dimension re-graded (9); the other three carried forward.",
+      "failures": [
+        {
+          "kind": "gate",
+          "gate": "npm run check",
+          "detail": "eslint no-unused-vars on _omitted in appium-session.test.ts",
+          "resolvedBy": "gate-fix",
+          "resolution": "replaced destructure-omit with delete on a copy"
+        },
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "details-from-recorded-reply"
+          ],
+          "detail": "details-from-recorded-reply 6 < 8: fixture not copied from a recorded reply",
+          "resolvedBy": "manual-fix",
+          "resolution": "real listApps reply recorded and used as fixture"
+        }
+      ],
+      "gateRun": "npm run check: pass (1595 tests)",
+      "gradeResult": {
+        "overallPass": true,
+        "dimensions": [
+          {
+            "id": "android-details-unchanged",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "details-from-recorded-reply",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "failure-codes",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "layer-direction",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          }
+        ]
+      },
+      "completedAt": "2026-10-08T10:28:43Z"
+    },
+    {
+      "phaseId": "ios-app-info-wiring",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T10:32:20Z",
+      "baseRef": "0b82fa6d0caf17ff7f1f85d8a87cecf42c91d761",
+      "baseDirty": true,
+      "unplannedFiles": [],
+      "notes": "Files (this phase): src/infrastructure/app/platform-app-inspector.ts/.test.ts (new), src/interface/main.ts (GetAppInfo built with [catalog, iosCatalog] and PlatformAppInspector), mcp/app-tools.ts (app_info description), server-instructions.ts (+app_info on line 12; two wording trims to stay under 1500 chars), tool-definitions.test.ts, docs/physical-iphone-setup.md, docs/smoke/horizon-37-physical-iphone-app-info-smoke.md (new, real run). Tree was already dirty/staged from earlier phases.",
+      "failures": [
+        {
+          "kind": "gate",
+          "gate": "npm run check",
+          "detail": "typecheck: appiumSession used before declaration in main.ts; vitest: instructions 1505 > 1500 chars; router test default param swallowed undefined",
+          "resolvedBy": "gate-fix",
+          "resolution": "moved the inspector construction below appiumSession, trimmed two phrases, removed the default parameter"
+        }
+      ],
+      "completedAt": "2026-10-08T10:33:05Z",
+      "gateRun": "npm run check: pass (1599 tests); phone smoke ran, cases 1-4",
+      "gradeResult": {
+        "overallPass": true,
+        "dimensions": [
+          {
+            "id": "routing-by-device",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "wiring-and-description-true",
+            "score": 8,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "layers-and-tests-not-vacuous",
+            "score": 8,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "smoke-honest",
+            "score": 9,
+            "minScore": 7,
+            "pass": true
+          }
+        ]
+      }
+    }
+  ]
+}

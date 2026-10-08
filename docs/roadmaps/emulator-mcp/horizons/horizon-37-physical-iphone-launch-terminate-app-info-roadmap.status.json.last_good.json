@@ -1,0 +1,38 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.json",
+  "roadmapTask": "Plan horizon 37: app_launch, app_terminate and app_info on the Physical iPhone",
+  "createdAt": "2026-10-08T08:50:07Z",
+  "updatedAt": "2026-10-08T08:54:01Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "ios-app-control-probe",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-08T08:50:07Z",
+      "baseRef": "0b82fa6d0caf17ff7f1f85d8a87cecf42c91d761",
+      "baseDirty": true,
+      "notes": "already dirty: docs/roadmaps/emulator-mcp/state.md,docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.json,docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.md,docs/roadmaps/emulator-mcp/horizons/horizon-37-physical-iphone-launch-terminate-app-info-roadmap.status.json; changed: docs/smoke/horizon-37-ios-app-control-probe.md (new). Probe doc recorded from the real phone; locked case not run (mobile: lock timed out)."
+    },
+    {
+      "phaseId": "ios-app-launch",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "ios-app-terminate",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "ios-app-details-rule",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "ios-app-info-wiring",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

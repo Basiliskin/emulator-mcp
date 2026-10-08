@@ -8,25 +8,36 @@ import type { UninstallApp } from '../../application/uninstall-app.js';
 import { defineTool, type ToolDefinition } from './tool-definition.js';
 
 const APP_INFO_DESCRIPTION =
-  'Reports whether an app is installed on a running Android device, and which version. `device` is the AVD name or ' +
-  'adb serial; `appId` is the Android package name (e.g. com.example.app). Returns `{ app: { id, installed } }` ' +
-  'and, for an installed app, also `versionCode` (a number) and `versionName` (a string, left out when the app ' +
-  'declares none). The display name and the icon are not returned: adb alone cannot read them. An app that is ' +
-  'not installed is a normal answer with `installed: false`, not an error. The device must be booted first: on a ' +
-  'shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call device_boot, then retry.';
+  "Reports whether an app is installed on a running Android device or on an iPhone, and which version. `device` is " +
+  "the AVD name or adb serial, or the iPhone's UDID from device_list; `appId` is the Android package name or the " +
+  'iPhone bundle id (e.g. com.example.app). Returns `{ app: { id, installed } }` and, for an installed Android app, ' +
+  'also `versionCode` (a number) and `versionName` (a string, left out when the app declares none). On an iPhone ' +
+  'only `versionName` can come back (the app version, left out when the phone gives none): `versionCode`, the ' +
+  'display name, the icon, the size, the install date and the granted permissions are not returned. On Android the ' +
+  'display name and the icon are not returned either: adb alone cannot read them. An app that is not installed is ' +
+  'a normal answer with `installed: false`, not an error. An iPhone call takes under a second or two; ' +
+  'APPIUM_UNAVAILABLE — Appium is not reachable; APP_CONTROL_FAILED — the phone refused, unlock it and try again. ' +
+  'The device must be booted first: on a shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call ' +
+  'device_boot, then retry.';
 
 const APP_LAUNCH_DESCRIPTION =
-  "Opens an app's launcher activity on a running Android device. `device` is the AVD name or adb serial; " +
-  '`appId` is the Android package name (e.g. com.example.app). Returns `{ app: { id } }`. An app that is not ' +
-  'installed or has no launcher activity is the error APP_NOT_INSTALLED — check with app_info. The device must ' +
-  'be booted first: on a shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call device_boot, ' +
-  'then retry.';
+  "Opens an app on a running Android device or on an iPhone. `device` is the AVD name or adb serial, or the iPhone's " +
+  'UDID from device_list; `appId` is the Android package name or the iPhone bundle id (e.g. com.example.app; an id ' +
+  'with a hyphen is not accepted yet). Android opens the launcher activity. Returns `{ app: { id } }`. An app that is ' +
+  'not installed (on Android, or with no launcher activity) is the error APP_NOT_INSTALLED — check with app_info. ' +
+  'On an iPhone an app already running is brought forward, not restarted, and a call takes up to a few seconds; ' +
+  'APPIUM_UNAVAILABLE — Appium is not reachable; APP_CONTROL_FAILED — the phone refused, unlock it and try again. ' +
+  'The device must be booted first: on a shut-down or still-booting device the error is DEVICE_NOT_BOOTED — call ' +
+  'device_boot, then retry.';
 
 const APP_TERMINATE_DESCRIPTION =
-  'Force-stops an app on a booted Android device. `device` is the AVD name or adb serial; `appId` is the ' +
-  'Android package name (e.g. com.example.app). Returns `{ app: { id } }`. Succeeds without doing anything if ' +
-  'the app is not running or not installed. The device must be booted first: on a shut-down or still-booting ' +
-  'device the error is DEVICE_NOT_BOOTED — call device_boot, then retry.';
+  "Force-stops an app on a booted Android device or on an iPhone. `device` is the AVD name or adb serial, or the " +
+  "iPhone's UDID from device_list; `appId` is the Android package name or the iPhone bundle id (e.g. " +
+  'com.example.app; an id with a hyphen is not accepted yet). Returns `{ app: { id } }`. Succeeds without doing ' +
+  'anything if the app is not running or not installed. On an iPhone a call takes up to a few seconds and the ' +
+  'home screen follows; APPIUM_UNAVAILABLE — Appium is not reachable; APP_CONTROL_FAILED — the phone refused, ' +
+  'unlock it and try again. The device must be booted first: on a shut-down or still-booting device the error is ' +
+  'DEVICE_NOT_BOOTED — call device_boot, then retry.';
 
 const APP_INSTALL_DESCRIPTION =
   'Installs an Android .apk onto a booted device, replacing an existing install of the same app. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE. `device` is ' +

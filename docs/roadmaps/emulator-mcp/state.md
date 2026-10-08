@@ -73,3 +73,5 @@
 - 2026-10-08 | horizon 35 | completed | 4 phases | ui_type and ui_press_key (home, volume_up, volume_down) on the iPhone; real-phone smoke ran
 - 2026-10-08 | horizon 36 | planned | 2 phases (screen_info; screen_wait_for_change on iPhone); template of horizon 35 — see horizon-36 roadmap.md
 - 2026-10-08 | horizon 36 | completed | 2 phases | screen_info and screen_wait_for_change on the iPhone; real-phone smoke ran (lock case not run); iPhone polls overrun timeout_ms
+- 2026-10-08 | horizon 37 | planned | 5 phases (probe; launch; terminate; app details rule; app_info wiring); template of horizon 36; no critic gate — see horizon-37 roadmap.md
+- 2026-10-08 | horizon 37 | completed | 5 phases | app_launch, app_terminate, app_info on the iPhone; real-phone smokes ran (lock case not run); 1 grade retry, versionCode not returned on iPhone

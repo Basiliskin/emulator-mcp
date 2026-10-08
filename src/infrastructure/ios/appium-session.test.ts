@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../../domain/shared/errors.js';
 import { AppiumSession, type AppiumFetch } from './appium-session.js';
@@ -337,5 +338,168 @@ describe('AppiumSession gestures', () => {
       const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
       await expect(session.typeText(UDID, 'x')).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
     });
+  });
+});
+
+describe('AppiumSession.launchApp', () => {
+  const done: Reply = { body: { value: null } };
+  const BUNDLE = 'com.apple.Preferences';
+  const notInstalled: Reply = {
+    status: 400,
+    body: {
+      value: {
+        error: 'invalid argument',
+        message:
+          'Error Domain=FBSOpenApplicationServiceErrorDomain Code=4 "The request to open "com.example.notinstalled" failed." UserInfo={BSErrorCodeDescription=InvalidRequest, NSUnderlyingError={Error Domain=FBSOpenApplicationErrorDomain Code=4 "Application info provider (FBSApplicationLibrary) returned nil for "com.example.notinstalled"" UserInfo={BSErrorCodeDescription=NotFound}}}',
+      },
+    },
+  };
+
+  it('sends mobile: launchApp with the bundle id through execute/sync', async () => {
+    const { session, calls } = scripted([opened('s1'), done]);
+    await session.launchApp(UDID, BUNDLE);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(JSON.parse(calls[1]?.body ?? 'null')).toEqual({ script: 'mobile: launchApp', args: [{ bundleId: BUNDLE }] });
+  });
+
+  it('turns the not-installed reply into exactly APP_NOT_INSTALLED', async () => {
+    const { session } = scripted([opened('s1'), notInstalled]);
+    const error = (await session.launchApp(UDID, 'com.example.notinstalled').catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APP_NOT_INSTALLED');
+    expect(error.hint).toContain('app_info');
+  });
+
+  it('turns any other Appium error into exactly APP_CONTROL_FAILED with the phone hint', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'The application failed to launch' } } },
+    ]);
+    const error = (await session.launchApp(UDID, BUNDLE).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APP_CONTROL_FAILED');
+    expect(error.message).toContain('failed to launch');
+    expect(error.hint).toBe('Unlock the phone and try again.');
+  });
+
+  it('lets APPIUM_UNAVAILABLE through unchanged', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    await expect(session.launchApp(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+  });
+
+  it('retries once after a lost session', async () => {
+    const { session, calls } = scripted([opened('s1'), done, invalid, opened('s2'), done]);
+    await session.launchApp(UDID, BUNDLE);
+    await session.launchApp(UDID, BUNDLE);
+    expect(calls.map((c) => c.url).slice(2)).toEqual([
+      'http://127.0.0.1:4723/session/s1/execute/sync',
+      'http://127.0.0.1:4723/session',
+      'http://127.0.0.1:4723/session/s2/execute/sync',
+    ]);
+  });
+
+  it('gives APP_CONTROL_FAILED after a second lost session', async () => {
+    const { session } = scripted([opened('s1'), done, invalid, opened('s2'), invalid]);
+    await session.launchApp(UDID, BUNDLE);
+    await expect(session.launchApp(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APP_CONTROL_FAILED' });
+  });
+});
+
+describe('AppiumSession.terminateApp', () => {
+  const BUNDLE = 'com.apple.Preferences';
+
+  it('sends mobile: terminateApp with the bundle id through execute/sync', async () => {
+    const { session, calls } = scripted([opened('s1'), { body: { value: true } }]);
+    await session.terminateApp(UDID, BUNDLE);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(JSON.parse(calls[1]?.body ?? 'null')).toEqual({ script: 'mobile: terminateApp', args: [{ bundleId: BUNDLE }] });
+  });
+
+  it('resolves when the app was running (reply true)', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: true } }]);
+    await expect(session.terminateApp(UDID, BUNDLE)).resolves.toBeUndefined();
+  });
+
+  it('resolves when the app was not running (reply false)', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: false } }]);
+    await expect(session.terminateApp(UDID, BUNDLE)).resolves.toBeUndefined();
+  });
+
+  it('turns an unknown Appium error into exactly APP_CONTROL_FAILED', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'Could not terminate the application' } } },
+    ]);
+    const error = (await session.terminateApp(UDID, BUNDLE).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APP_CONTROL_FAILED');
+    expect(error.message).toContain('Could not terminate');
+  });
+
+  it('lets APPIUM_UNAVAILABLE through unchanged', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    await expect(session.terminateApp(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+  });
+});
+
+describe('AppiumSession.appDetails', () => {
+  const BUNDLE = 'com.apple.Preferences';
+  const apps = (map: Record<string, unknown>): Reply => ({ body: { value: map } });
+  const recorded = (name: string): Reply =>
+    ({ body: JSON.parse(readFileSync(new URL(`./__fixtures__/list-apps.${name}.json`, import.meta.url), 'utf8')) as unknown });
+  const settingsEntry = (
+    JSON.parse(readFileSync(new URL('./__fixtures__/list-apps.system.json', import.meta.url), 'utf8')) as {
+      value: Record<string, Record<string, unknown>>;
+    }
+  ).value[BUNDLE] ?? {};
+  const OSMAND = 'net.osmand.maps';
+  const sentScript = (calls: { body?: string }[], index: number): unknown => JSON.parse(calls[index]?.body ?? 'null');
+
+  it('lists user apps first and reads the version of an app found there', async () => {
+    const { session, calls } = scripted([opened('s1'), recorded('user')]);
+    expect(await session.appDetails(UDID, OSMAND)).toStrictEqual({ versionName: '5.4.3' });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(sentScript(calls, 1)).toEqual({ script: 'mobile: listApps', args: [{ applicationType: 'User' }] });
+  });
+
+  it('falls back to system apps when the id is not a user app', async () => {
+    const { session, calls } = scripted([opened('s1'), apps({}), recorded('system')]);
+    expect(await session.appDetails(UDID, BUNDLE)).toStrictEqual({ versionName: '1' });
+    expect(sentScript(calls, 2)).toEqual({ script: 'mobile: listApps', args: [{ applicationType: 'System' }] });
+  });
+
+  it('returns an empty object, not undefined, for an installed app with no version string', async () => {
+    const withoutVersion: Record<string, unknown> = { ...settingsEntry };
+    delete withoutVersion['CFBundleShortVersionString'];
+    const { session } = scripted([opened('s1'), apps({ [BUNDLE]: withoutVersion })]);
+    expect(await session.appDetails(UDID, BUNDLE)).toStrictEqual({});
+  });
+
+  it('returns undefined when neither list holds the id', async () => {
+    const { session } = scripted([opened('s1'), apps({ 'com.other.app': settingsEntry }), apps({})]);
+    expect(await session.appDetails(UDID, 'com.example.notinstalled')).toBeUndefined();
+  });
+
+  it('does not return the raw dictionary', async () => {
+    const { session } = scripted([opened('s1'), apps({ [BUNDLE]: { ...settingsEntry, SdkKey: 'secret' } })]);
+    expect(JSON.stringify(await session.appDetails(UDID, BUNDLE))).not.toContain('secret');
+  });
+
+  it('turns a failed reply into exactly APP_CONTROL_FAILED and never into undefined', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'Could not list applications' } } },
+    ]);
+    const error = (await session.appDetails(UDID, BUNDLE).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APP_CONTROL_FAILED');
+    expect(error.message).toContain('Could not list');
+  });
+
+  it('turns a reply that is not an object into APP_CONTROL_FAILED', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: null } }]);
+    await expect(session.appDetails(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APP_CONTROL_FAILED' });
+  });
+
+  it('lets APPIUM_UNAVAILABLE through unchanged', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    await expect(session.appDetails(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
   });
 });

@@ -19,7 +19,14 @@ interface WebDriverReply {
 
 const INVALID_SESSION = 'invalid session id';
 
-type ReadFailureCode = 'SCREENSHOT_FAILED' | 'UI_DUMP_FAILED' | 'GESTURE_FAILED' | 'INPUT_FAILED';
+type ReadFailureCode =
+  | 'SCREENSHOT_FAILED'
+  | 'UI_DUMP_FAILED'
+  | 'GESTURE_FAILED'
+  | 'INPUT_FAILED'
+  | 'APP_CONTROL_FAILED';
+
+const NOT_INSTALLED_MARKER = 'returned nil for';
 
 type ReadResult = { kind: 'value'; value: unknown } | { kind: 'invalid-session'; message: string };
 
@@ -91,6 +98,50 @@ export class AppiumSession {
 
   async pressButton(udid: string, name: string): Promise<void> {
     await this.gesture(udid, { script: 'mobile: pressButton', args: [{ name }] }, 'INPUT_FAILED');
+  }
+
+  async launchApp(udid: string, bundleId: string): Promise<void> {
+    const body = JSON.stringify({ script: 'mobile: launchApp', args: [{ bundleId }] });
+    try {
+      await this.withSession(udid, 'APP_CONTROL_FAILED', (settings, sessionId) =>
+        this.read(settings, sessionId, 'APP_CONTROL_FAILED', 'POST', '/execute/sync', body),
+      );
+    } catch (error) {
+      if (error instanceof DomainError && error.code === 'APP_CONTROL_FAILED' && error.message.includes(NOT_INSTALLED_MARKER)) {
+        throw new DomainError('APP_NOT_INSTALLED', `${bundleId} is not installed on the iPhone`, 'Check the id with app_info.');
+      }
+      throw error;
+    }
+  }
+
+  async terminateApp(udid: string, bundleId: string): Promise<void> {
+    const body = JSON.stringify({ script: 'mobile: terminateApp', args: [{ bundleId }] });
+    await this.withSession(udid, 'APP_CONTROL_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'APP_CONTROL_FAILED', 'POST', '/execute/sync', body),
+    );
+  }
+
+  async appDetails(udid: string, bundleId: string): Promise<{ versionName?: string } | undefined> {
+    for (const applicationType of ['User', 'System']) {
+      const entry = (await this.listApps(udid, applicationType))[bundleId];
+      if (entry === undefined) continue;
+      const version = entry !== null && typeof entry === 'object'
+        ? (entry as Record<string, unknown>)['CFBundleShortVersionString']
+        : undefined;
+      return typeof version === 'string' && version !== '' ? { versionName: version } : {};
+    }
+    return undefined;
+  }
+
+  private async listApps(udid: string, applicationType: string): Promise<Record<string, unknown>> {
+    const body = JSON.stringify({ script: 'mobile: listApps', args: [{ applicationType }] });
+    const value = await this.withSession(udid, 'APP_CONTROL_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'APP_CONTROL_FAILED', 'POST', '/execute/sync', body),
+    );
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      throw failure('APP_CONTROL_FAILED', 'Appium returned no app list', 'value is not an object');
+    }
+    return value as Record<string, unknown>;
   }
 
   private async gesture(
@@ -202,8 +253,16 @@ const gestureHint = 'Unlock the phone, keep it connected, and look at the screen
 
 const inputHint = 'Unlock the phone, tap into a text field and try again.';
 
+const appControlHint = 'Unlock the phone and try again.';
+
 const hintFor = (code: ReadFailureCode): string =>
-  code === 'GESTURE_FAILED' ? gestureHint : code === 'INPUT_FAILED' ? inputHint : retryHint;
+  code === 'GESTURE_FAILED'
+    ? gestureHint
+    : code === 'INPUT_FAILED'
+      ? inputHint
+      : code === 'APP_CONTROL_FAILED'
+        ? appControlHint
+        : retryHint;
 
 const failure = (code: ReadFailureCode | 'APPIUM_UNAVAILABLE', message: string, detail: string): DomainError =>
   new DomainError(code, `${message}: ${detail}`, code === 'APPIUM_UNAVAILABLE'

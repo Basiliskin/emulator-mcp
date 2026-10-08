@@ -1,4 +1,4 @@
 export interface AppDetails {
-  readonly versionCode: number;
+  readonly versionCode?: number;
   readonly versionName?: string;
 }

@@ -60,6 +60,19 @@ describe('GetAppInfo', () => {
     expect(result).toStrictEqual({ app: { id: APP, installed: true, versionCode: 0 } });
   });
 
+  it('pins the Android installed-app answer to the exact JSON it had before versionCode became optional', async () => {
+    const result = await getAppInfo('booted', fakeInspector(DETAILS)).execute({ device: NAME, appId: APP });
+
+    expect(JSON.stringify(result)).toBe('{"app":{"id":"com.android.settings","installed":true,"versionCode":36,"versionName":"16"}}');
+  });
+
+  it('leaves the versionCode key out when the inspector reports none', async () => {
+    const result = await getAppInfo('booted', fakeInspector({})).execute({ device: NAME, appId: APP });
+
+    expect(result).toStrictEqual({ app: { id: APP, installed: true } });
+    expect('versionCode' in result.app).toBe(false);
+  });
+
   it('propagates DEVICE_NOT_BOOTED from the inspector unchanged', async () => {
     const error = new DomainError('DEVICE_NOT_BOOTED', 'Device emulator-5554 has not finished booting');
     await expect(getAppInfo('booted', fakeInspector(error)).execute({ device: NAME, appId: APP })).rejects.toBe(error);

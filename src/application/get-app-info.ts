@@ -5,7 +5,7 @@ import { lookUpBootedDevice } from './device-lookup.js';
 
 export type AppInfo =
   | { id: string; installed: false }
-  | { id: string; installed: true; versionCode: number; versionName?: string };
+  | { id: string; installed: true; versionCode?: number; versionName?: string };
 
 export class GetAppInfo {
   constructor(

@@ -28,6 +28,8 @@ import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
 import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
+import { IosAppLauncher } from '../infrastructure/ios/ios-app-launcher.js';
+import { IosAppTerminator } from '../infrastructure/ios/ios-app-terminator.js';
 import { IosKeyPresser } from '../infrastructure/ios/ios-key-presser.js';
 import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js';
 import { IosScreenSwiper } from '../infrastructure/ios/ios-screen-swiper.js';
@@ -58,6 +60,10 @@ import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.j
 import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
+import { PlatformAppLauncher } from '../infrastructure/app/platform-app-launcher.js';
+import { PlatformAppInspector } from '../infrastructure/app/platform-app-inspector.js';
+import { IosAppInspector } from '../infrastructure/ios/ios-app-inspector.js';
+import { PlatformAppTerminator } from '../infrastructure/app/platform-app-terminator.js';
 import { PlatformKeyPresser } from '../infrastructure/input/platform-key-presser.js';
 import { PlatformScreenSwiper } from '../infrastructure/input/platform-screen-swiper.js';
 import { PlatformScreenTapper } from '../infrastructure/input/platform-screen-tapper.js';
@@ -114,15 +120,15 @@ async function main(): Promise<void> {
     sleep,
     now,
   });
-  const inspector = new AndroidAppInspector(adb);
-  const launcher = new AndroidAppLauncher(adb);
-  const terminator = new AndroidAppTerminator(adb);
   const installer = new AndroidAppInstaller(adb, { installTimeoutMs: 35_000 });
   const clearer = new AndroidAppDataClearer(adb);
   const uninstaller = new AndroidAppUninstaller(adb);
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
   const appiumSession = new AppiumSession(fetch, () => readAppiumSettings(process.env));
+  const inspector = new PlatformAppInspector(new IosAppInspector(appiumSession), new AndroidAppInspector(adb));
+  const terminator = new PlatformAppTerminator(new IosAppTerminator(appiumSession), new AndroidAppTerminator(adb));
+  const launcher = new PlatformAppLauncher(new IosAppLauncher(appiumSession), new AndroidAppLauncher(adb));
   const keyPresser = new PlatformKeyPresser(new IosKeyPresser(appiumSession), new AndroidKeyPresser(adb));
   const screenCapturer = new PlatformScreenCapturer(
     new IosScreenCapturer(appiumSession),
@@ -145,9 +151,9 @@ async function main(): Promise<void> {
       shutdownDevice: new ShutdownDevice([catalog, iosCatalog], stopper),
     }),
     ...appTools({
-      getAppInfo: new GetAppInfo([catalog], inspector),
-      launchApp: new LaunchApp([catalog], launcher),
-      terminateApp: new TerminateApp([catalog], terminator),
+      getAppInfo: new GetAppInfo([catalog, iosCatalog], inspector),
+      launchApp: new LaunchApp([catalog, iosCatalog], launcher),
+      terminateApp: new TerminateApp([catalog, iosCatalog], terminator),
       installApp: new InstallApp([catalog, iosCatalog], installer),
       clearAppData: new ClearAppData([catalog, iosCatalog], clearer),
       uninstallApp: new UninstallApp([catalog], uninstaller),

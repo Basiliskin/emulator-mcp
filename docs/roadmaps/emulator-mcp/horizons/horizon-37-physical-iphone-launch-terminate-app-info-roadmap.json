@@ -1,0 +1,639 @@
+{
+  "task": "Plan horizon 37: app_launch, app_terminate and app_info on the Physical iPhone",
+  "analysis": {
+    "objective": "Make app_launch, app_terminate and app_info work on the USB-connected Physical iPhone through Appium, reusing the Android rules and the Appium session, with every Appium reply first recorded by hand on the phone.",
+    "successDefinition": "Done when: (1) a probe document records, from the real phone, the Appium request and reply for launching, terminating, activating and querying an app, including the not-installed, not-running and locked-phone cases; (2) app_launch accepts the iPhone's UDID and a bundle id and opens the app, with a not-installed app giving APP_NOT_INSTALLED; (3) app_terminate accepts the UDID and stops the app, succeeding quietly when it is not running as on Android; (4) app_info accepts the UDID and answers installed true/false plus only the version data the probe proved readable (versionCode omitted if the phone gives none), with the gaps stated in the Tool description; (5) an unreachable Appium is APPIUM_UNAVAILABLE, a failed app command is the new APP_CONTROL_FAILED, the three Tool descriptions and the server instructions say what the iPhone really supports, and smoke documents record a real run or say it was not run; Android behaviour and Android JSON are unchanged.",
+    "assumptions": [
+      "Planned from horizon 36 (physical-iphone-screen-info-wait) as a template (plan --like)",
+      "The Appium commands (mobile: launchApp, terminateApp, activateApp, queryAppState and the command used for app details) are NOT yet recorded except mobile: terminateApp returning {\"value\":true} for a running Settings in docs/smoke/horizon-35-ios-typing-key-probe.md; a hand-run probe phase records the rest before any code depends on them, as horizons 33 and 35 did.",
+      "A failed app command on the iPhone uses one new code APP_CONTROL_FAILED, added by the launch phase (the first emitter) and reused by terminate and app_info, following the GESTURE_FAILED and INPUT_FAILED precedent (decisions 2026-10-08, horizons 34 and 35) because COMMAND_FAILED hints talk about adb. The user can redirect the name before execution.",
+      "app_terminate on an app that is not running (or not installed, if the probe shows Appium cannot tell) is an idempotent success, as on Android (decision 2026-10-02, horizon 5).",
+      "app_info on the iPhone returns installed plus versionName only if the probe shows a readable version string; versionCode (a number on Android) is left out because the phone's build version is a string; AppDetails.versionCode becomes optional with Android output byte-identical. If the probe shows Appium can only tell installed from not installed, app_info returns just that and the description says so.",
+      "AppId stays the Android package rule (letters, digits, underscore, 2+ dot-separated segments); an iPhone bundle id containing a hyphen is refused with INVALID_ARGUMENT and recorded as a gap, not fixed here."
+    ],
+    "risks": [
+      "The phone must be online, unlocked, with Appium running and UI Automation on; if not, the probe and smokes cannot run and the phase is blocked or marks the case not run, never filled in from documentation.",
+      "launchApp on an app already running in the background may not bring it to the front; the probe decides whether launch uses launchApp, activateApp or both, and the launch phase follows the probe, not a guess.",
+      "Appium may report a not-installed app only in free text; the not-installed signature must be taken verbatim from the probe and asserted exactly in tests.",
+      "If the probe shows Appium cannot tell an installed app from a missing one for app_info, ios-app-details-rule must be replanned before execution.",
+      "The first call on a fresh Appium session took 22.7 s (horizon 32 screenshot) and a call can exceed the 30 s client limit; the smokes measure real elapsed times.",
+      "AppiumSession is edited by three phases in turn; each must keep every existing read, gesture and typing request byte-identical."
+    ],
+    "outOfScope": [
+      "app_uninstall, open_url and the Dataset skill on the iPhone (later horizons)",
+      "app_install, app_clear_data and set_permission on the iPhone (already refused with UNSUPPORTED_ON_PHYSICAL_DEVICE)",
+      "Display name and icon in app_info on the iPhone",
+      "Loosening AppId for bundle ids that contain a hyphen",
+      "Agent rules about which apps may be terminated or uninstalled (Dataset skill and server instructions horizon)",
+      "Starting Appium for the user; any reset of the phone",
+      "Changing any Android adapter, Android command or Android JSON shape"
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same bounded context as horizons 30-36: devices, app control and the per-platform capability matrix, with rules a QA engineer would name (launching a missing app is an error, stopping a stopped app is not).",
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "meaning": "The real iPhone connected by USB, driven through Appium."
+      },
+      {
+        "term": "App Identifier",
+        "meaning": "The id an agent passes: the package name on Android, the bundle id on the iPhone, validated by the one AppId rule."
+      },
+      {
+        "term": "App Details",
+        "meaning": "What app_info reports for an installed app: versionName and versionCode on Android; on the iPhone only what the probe proved readable, with versionCode left out."
+      },
+      {
+        "term": "Idempotent Terminate",
+        "meaning": "Stopping an app that is not running succeeds without doing anything, on both platforms."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "Routing pattern",
+      "finding": "Horizons 34 to 36 routed gestures, keys and the foreground reader with an Ios adapter, a Platform router in src/infrastructure/<area> that switches on isPhysical(device), a routing test and wiring in main.ts.",
+      "filePath": "src/infrastructure/input/platform-key-presser.ts",
+      "implication": "Launcher, terminator and inspector each follow the same shape: IosApp*, PlatformApp* and a routing test with calls equal [] on the unused side."
+    },
+    {
+      "area": "Existing use cases",
+      "finding": "LaunchApp, TerminateApp and GetAppInfo each take a catalog list and a port, look the device up with lookUpBootedDevice and parse AppId; main.ts builds them with [catalog] and the Android adapters, so the phone currently gets DEVICE_NOT_FOUND from them.",
+      "filePath": "src/interface/main.ts",
+      "implication": "Only the catalog list and the adapter change in the wiring; the use cases keep their shape."
+    },
+    {
+      "area": "Appium session",
+      "finding": "AppiumSession wraps every request in withSession: cached session, one lost-session retry, APPIUM_UNAVAILABLE for an unreachable server, and a ReadFailureCode that maps other failures; typeText and pressButton were added to it in horizon 35.",
+      "filePath": "src/infrastructure/ios/appium-session.ts",
+      "implication": "launchApp, terminateApp and appDetails are added as further methods on the same path, with existing requests untouched."
+    },
+    {
+      "area": "Recorded app command",
+      "finding": "The only app command recorded so far is mobile: terminateApp for a running Settings, which replied {\"value\":true}; after it the page source showed bundleId com.apple.springboard. Launch, activate, query and app details are not recorded.",
+      "filePath": "docs/smoke/horizon-35-ios-typing-key-probe.md",
+      "implication": "A probe phase must record the rest before any adapter is written; the foreground bundle id read from the page source is the way to confirm what a command did."
+    },
+    {
+      "area": "Existing error codes",
+      "finding": "APP_NOT_INSTALLED, APPIUM_UNAVAILABLE and UNSUPPORTED_ON_PHYSICAL_DEVICE exist; GESTURE_FAILED and INPUT_FAILED were each added by the first tool to emit them because COMMAND_FAILED hints talk about adb.",
+      "filePath": "src/domain/shared/errors.ts",
+      "implication": "APP_CONTROL_FAILED is added by the launch phase in the same way; APP_NOT_INSTALLED is reused for a missing app."
+    },
+    {
+      "area": "App Identifier rule",
+      "finding": "AppId accepts only 2+ dot-separated segments of letters, digits and underscore, max 255; a hyphen is refused with INVALID_ARGUMENT.",
+      "filePath": "src/domain/app/app-id.ts",
+      "implication": "A hyphenated iPhone bundle id is refused; this is recorded as a gap, not fixed, and the probe records whether the phone accepts one."
+    },
+    {
+      "area": "App Details shape",
+      "finding": "AppDetails requires a numeric versionCode and an optional versionName; GetAppInfo spreads the details into the result.",
+      "filePath": "src/domain/app/app-details.ts",
+      "implication": "The iPhone cannot give a numeric versionCode, so it becomes optional while the Android output stays byte-identical."
+    },
+    {
+      "area": "Timing and instructions",
+      "finding": "iPhone reads took 8 to 9.4 s, the first call on a fresh session took 22.7 s, and SERVER_INSTRUCTIONS line 12 lists exactly the Tools the iPhone supports and is pinned by tool-definitions.test.ts.",
+      "filePath": "src/interface/mcp/server-instructions.ts",
+      "implication": "Smokes measure real elapsed times against the 30 s client limit, and each wiring step rewrites line 12 to the real list."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "ios-app-control-probe",
+      "order": 0,
+      "name": "Record how the iPhone launches and stops apps",
+      "goal": "Capture, from the real phone, the Appium commands that launch, activate, terminate and query an app and read its details, with their failure replies, before any code assumes them.",
+      "rationale": "Only mobile: terminateApp on a running Settings is recorded so far; nothing shows what Appium answers for a launch, a not-installed bundle id or an app-details read. Writing code from a guess is how horizon 33 nearly shipped a wrong mapper, so the real replies are recorded first, as in horizon 35's first phase.",
+      "filesAffected": [
+        "docs/smoke/horizon-37-ios-app-control-probe.md (new)"
+      ],
+      "changes": [
+        "Start Appium and a session as in docs/physical-iphone-setup.md; confirm the foreground bundle id with the page source recorded in docs/smoke/horizon-33-ios-page-source-probe.md",
+        "By hand (curl to the session) send mobile: launchApp, mobile: activateApp and mobile: queryAppState for com.apple.Preferences in each state (foreground, in the background after the home button, terminated) and write down each request body, Appium's reply and the foreground bundle id read afterwards",
+        "Send mobile: terminateApp for a running app and for a stopped one; send launchApp, terminateApp and queryAppState for a bundle id that is not installed (com.example.notinstalled) and for one with a hyphen; record every reply verbatim",
+        "Try the commands that could give app details (for example mobile: listApps and queryAppState) and record exactly which fields come back for an installed app and for a missing one",
+        "Repeat launchApp and queryAppState once with the phone locked and record the reply, or mark the case not run with the reason; record the elapsed time of each call",
+        "State at the end, in one Decisions section: the one command for launch and the one for terminate; the exact reply signatures for not-installed and for not-running; what app_info can report on the phone and what is a gap; whether a hyphenated bundle id works"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "The phone online, unlocked, USB, Appium running (docs/physical-iphone-setup.md)",
+        "docs/smoke/horizon-35-ios-typing-key-probe.md as the pattern (recorded terminateApp reply)",
+        "docs/smoke/horizon-33-ios-page-source-probe.md for reading the foreground bundle id"
+      ],
+      "expectedResult": "docs/smoke/horizon-37-ios-app-control-probe.md exists with, for launch, terminate, query and app details, the request sent and Appium's real reply for success, not-running and not-installed, plus a Decisions section",
+      "dependsOn": [],
+      "rubric": [
+        {
+          "id": "captures-are-real",
+          "label": "Captures come from the phone",
+          "ruleStatement": "Every request and reply in the document was produced by a run on the phone, not written from documentation.",
+          "passCriteria": [
+            "Each case shows the request body and Appium's reply verbatim",
+            "The document gives the date, device, iOS version and Appium and driver versions",
+            "Each launch or terminate case shows the foreground bundle id read afterwards, from the page source",
+            "Elapsed time is shown per call and was measured, not estimated"
+          ],
+          "failureExamples": [
+            "A case filled in from Appium docs without being run",
+            "A reply paraphrased as 'worked' with no body"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "failure-cases-recorded",
+          "label": "Failure cases are covered",
+          "ruleStatement": "The document records what Appium answers for a not-installed bundle id, for a stopped app, for a hyphenated id and with the phone locked.",
+          "passCriteria": [
+            "A not-installed case with its reply for launch, terminate and query",
+            "A terminate-of-a-stopped-app case with its reply",
+            "A locked-phone case with its reply, or an explicit not run with the reason",
+            "The hyphenated bundle id case with its reply"
+          ],
+          "failureExamples": [
+            "Only the success path recorded, so the APP_NOT_INSTALLED signature has nothing real to match",
+            "Locked case listed as 'not tried' without saying why the phone was unavailable"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "decisions-stated",
+          "label": "Chosen commands and gaps are stated",
+          "ruleStatement": "The document ends with one command per action, the exact not-installed signature and what app_info can and cannot report, so later phases need no guesswork.",
+          "passCriteria": [
+            "The launch command and the terminate command are each named in one place",
+            "The not-installed and not-running reply signatures are quoted exactly",
+            "Every app_info field the phone returns is listed, and each field it does not return is listed as a gap",
+            "The header of the document agrees with the case results (no case marked ran in one place and not run in another)"
+          ],
+          "failureExamples": [
+            "The document lists three launch commands and never says which one phase 2 should use",
+            "The header says all cases ran while the locked case says not run"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the phone is not available the phase is blocked, not filled in from documentation."
+    },
+    {
+      "id": "ios-app-launch",
+      "order": 1,
+      "name": "Launch an app on iPhone",
+      "goal": "app_launch accepts the iPhone's UDID and a bundle id, opens the app through Appium, and reports a not-installed app as APP_NOT_INSTALLED and any other failed command as APP_CONTROL_FAILED.",
+      "rationale": "One small slice across layers built on an established pattern: the LaunchApp use case, the AppLauncher port, AppiumSession and the Platform router pattern (horizons 34 to 36) all exist, so the iPhone needs one error code, one session method, one adapter, one router, the wiring and a smoke run. It follows the probe, which recorded the exact command and the not-installed reply.",
+      "filesAffected": [
+        "src/domain/shared/errors.ts",
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/infrastructure/ios/ios-app-launcher.ts (new)",
+        "src/infrastructure/ios/ios-app-launcher.test.ts (new)",
+        "src/infrastructure/app/platform-app-launcher.ts (new)",
+        "src/infrastructure/app/platform-app-launcher.test.ts (new)",
+        "src/interface/main.ts",
+        "src/interface/mcp/app-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/smoke/horizon-37-physical-iphone-app-launch-smoke.md (new)"
+      ],
+      "changes": [
+        "Add ErrorCode APP_CONTROL_FAILED in errors.ts (first emitted here)",
+        "Add AppiumSession.launchApp(udid, bundleId), sending exactly the request(s) the probe's Decisions section names, through the same session, lost-session retry and APPIUM_UNAVAILABLE path as the reads; the reply matching the probe's not-installed signature throws APP_NOT_INSTALLED with a hint to check with app_info, every other failed reply throws APP_CONTROL_FAILED with a hint to unlock the phone and try again; APPIUM_UNAVAILABLE propagates unchanged; existing session requests stay byte-identical",
+        "Add IosAppLauncher (implements AppLauncher): passes device.address and the AppId to AppiumSession.launchApp",
+        "Add PlatformAppLauncher: a Physical Device goes to IosAppLauncher, every other device to AndroidAppLauncher",
+        "main.ts: build LaunchApp with [catalog, iosCatalog] and the platform launcher; leave TerminateApp, GetAppInfo and every other use case unchanged",
+        "Rewrite the app_launch description in app-tools.ts: Android and iPhone, appId is the package name or the bundle id (no hyphen yet), add APPIUM_UNAVAILABLE and APP_CONTROL_FAILED to its errors; update SERVER_INSTRUCTIONS line 12 and the tool-definitions.test.ts keywords",
+        "Tests: the request body equals the probe's; the not-installed reply gives exactly APP_NOT_INSTALLED, an unknown error reply gives exactly APP_CONTROL_FAILED, APPIUM_UNAVAILABLE passes through, a lost session is retried once; the Android launcher fake is never called for a phone and IosAppLauncher never for Android (calls equal [])",
+        "Run the smoke on the phone: launch Settings from the home screen, launch an app that is already foreground, launch one in the background, launch a not-installed id, Appium down; write each case as ran with timing and the foreground bundle id afterwards, or not run with the reason"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-app-control-probe complete (docs/smoke/horizon-37-ios-app-control-probe.md Decisions section)",
+        "src/infrastructure/ios/ios-key-presser.ts and src/infrastructure/input/platform-key-presser.ts as the pattern",
+        "The phone online and unlocked, Appium running (docs/physical-iphone-setup.md) for the smoke"
+      ],
+      "expectedResult": "app_launch with the iPhone's UDID opens the app and returns { app: { id } }; a not-installed id gives APP_NOT_INSTALLED; Android answers are unchanged; the smoke document records a real run or states it was not run",
+      "dependsOn": [
+        "ios-app-control-probe"
+      ],
+      "rubric": [
+        {
+          "id": "android-path-unchanged",
+          "label": "Android launch unchanged",
+          "ruleStatement": "Android devices never reach the iPhone launcher and the Android launch results are the same as before.",
+          "passCriteria": [
+            "A routing test asserts the iPhone launcher is not called for an Android device and the Android launcher is not called for a phone (calls equal [])",
+            "Routing is decided by the Physical Device flag (isPhysical), not by a device-id prefix",
+            "Existing launch-app and android-app-launcher tests pass without edits to their expectations",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "Router decides by a UDID-length or id-prefix check instead of the Physical Device flag",
+            "AndroidAppLauncher given the phone's address and sent to adb"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "request-matches-probe",
+          "label": "Request and replies match the probe",
+          "ruleStatement": "The request the session sends is the one the probe recorded, and each recorded reply maps to exactly one code.",
+          "passCriteria": [
+            "A test asserts the request path and body equal the probe's launch request",
+            "One test per reply asserts the exact thrown code: the not-installed signature gives APP_NOT_INSTALLED, another Appium error gives APP_CONTROL_FAILED",
+            "APPIUM_UNAVAILABLE from the session propagates unchanged (asserted by code)",
+            "The not-installed signature in the test is copied from the probe document, not invented",
+            "Existing AppiumSession tests (screenshot, page source, tap, swipe, typing, buttons) pass without edits"
+          ],
+          "failureExamples": [
+            "A catch-all that turns APPIUM_UNAVAILABLE into APP_CONTROL_FAILED",
+            "Every failure mapped to APP_NOT_INSTALLED because the test only used the not-installed reply",
+            "Test only asserts that a fetch fake was called"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-wiring",
+          "label": "Layers and wiring are narrow",
+          "ruleStatement": "Rules sit in the domain and application, Appium requests in infrastructure, the entry point only wires and describes, and only LaunchApp gets the iPhone catalog.",
+          "passCriteria": [
+            "The main.ts diff touches only the LaunchApp construction and the new platform launcher (TerminateApp and GetAppInfo still take [catalog] and the Android adapters)",
+            "app-tools.ts holds only descriptions and schemas, no rule",
+            "No I/O or Appium type in src/domain; the lint rule g1 passes",
+            "Descriptions and server-instructions line 12 list exactly the Tools that accept the phone, pinned by tool-definitions.test.ts, with no claim of Android only for app_launch"
+          ],
+          "failureExamples": [
+            "TerminateApp or GetAppInfo given iosCatalog in this phase, so they fail later with the Android path",
+            "Description still says Android only"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest",
+          "ruleStatement": "Every case is marked ran or not run with a reason; no result is written for a case that did not run, and the header agrees with the cases.",
+          "passCriteria": [
+            "Each ran case gives the call, the measured elapsed time, the returned value or error code and the foreground bundle id afterwards",
+            "Not-run cases give the reason",
+            "The header summary does not contradict any case line"
+          ],
+          "failureExamples": [
+            "Header says all cases ran while a case says not run",
+            "Elapsed time estimated, not measured"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely the not-installed reply is matched too loosely or too strictly; copy the probe's exact signature into the session test and fix the matcher against it."
+    },
+    {
+      "id": "ios-app-terminate",
+      "order": 2,
+      "name": "Terminate an app on iPhone",
+      "goal": "app_terminate accepts the iPhone's UDID and a bundle id, stops the app through Appium, and succeeds quietly when the app is not running.",
+      "rationale": "One small slice across layers built on an established pattern: the TerminateApp use case, the AppTerminator port, AppiumSession and the router pattern exist and the launch phase added APP_CONTROL_FAILED, so the iPhone needs one session method, one adapter, one router, the wiring and a smoke run. It depends on the launch phase only for the error code and the session pattern.",
+      "filesAffected": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/infrastructure/ios/ios-app-terminator.ts (new)",
+        "src/infrastructure/ios/ios-app-terminator.test.ts (new)",
+        "src/infrastructure/app/platform-app-terminator.ts (new)",
+        "src/infrastructure/app/platform-app-terminator.test.ts (new)",
+        "src/interface/main.ts",
+        "src/interface/mcp/app-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/smoke/horizon-37-physical-iphone-app-terminate-smoke.md (new)"
+      ],
+      "changes": [
+        "Add AppiumSession.terminateApp(udid, bundleId), sending exactly the request the probe names, through the same session, retry and APPIUM_UNAVAILABLE path; both the 'was running' and the 'was not running' replies the probe recorded are success; any other failed reply throws APP_CONTROL_FAILED; if the probe showed a distinct not-installed reply for terminate it is success too (Android is silent both ways)",
+        "Add IosAppTerminator (implements AppTerminator) and PlatformAppTerminator routed on the Physical Device flag",
+        "main.ts: build TerminateApp with [catalog, iosCatalog] and the platform terminator; leave LaunchApp (already wired), GetAppInfo and every other use case unchanged",
+        "Rewrite the app_terminate description: Android and iPhone, succeeds without doing anything if the app is not running, add APPIUM_UNAVAILABLE and APP_CONTROL_FAILED to its errors; update SERVER_INSTRUCTIONS line 12 and the tool-definitions.test.ts keywords",
+        "Tests: request body equals the probe's; running reply, not-running reply each resolve with no error; an unknown Appium error gives exactly APP_CONTROL_FAILED; APPIUM_UNAVAILABLE propagates; routing test with calls equal [] on the unused side",
+        "Run the smoke on the phone: terminate a running Settings and read the foreground bundle id afterwards (com.apple.springboard), terminate it again while stopped, terminate a not-installed id, Appium down; write each as ran with timing or not run with the reason"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-app-launch complete (APP_CONTROL_FAILED, session method pattern)",
+        "docs/smoke/horizon-37-ios-app-control-probe.md Decisions section",
+        "The phone online and unlocked, Appium running for the smoke"
+      ],
+      "expectedResult": "app_terminate with the iPhone's UDID stops a running app and succeeds when it is not running; Android answers are unchanged; the smoke document records a real run or states it was not run",
+      "dependsOn": [
+        "ios-app-launch"
+      ],
+      "rubric": [
+        {
+          "id": "android-path-unchanged",
+          "label": "Android terminate unchanged",
+          "ruleStatement": "Android devices never reach the iPhone terminator and Android terminate stays an idempotent success.",
+          "passCriteria": [
+            "A routing test asserts the iPhone terminator is not called for an Android device and the Android terminator is not called for a phone (calls equal [])",
+            "Routing uses the Physical Device flag",
+            "Existing terminate-app and android-app-terminator tests pass without edits to their expectations",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "Router decides by device-id prefix",
+            "Android terminator changed to throw for a stopped app"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "idempotent-terminate",
+          "label": "Not running is success, real errors are errors",
+          "ruleStatement": "A stopped app is a quiet success on the phone as on Android, while a failed command is APP_CONTROL_FAILED and an unreachable Appium stays APPIUM_UNAVAILABLE.",
+          "passCriteria": [
+            "A test with the probe's 'was running' reply and one with the 'not running' reply each assert the call resolves and the request body equals the probe's",
+            "A test with an unknown Appium error asserts the exact code APP_CONTROL_FAILED",
+            "A test asserts APPIUM_UNAVAILABLE propagates unchanged",
+            "Assertions check the thrown code or resolved value, not merely that a fake was called"
+          ],
+          "failureExamples": [
+            "Treating the 'false' (was not running) reply as a failure",
+            "A catch-all swallowing APPIUM_UNAVAILABLE"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-wiring",
+          "label": "Layers and wiring are narrow",
+          "ruleStatement": "The Appium request lives in infrastructure, the entry point only wires and describes, and only TerminateApp gets the iPhone catalog in this phase.",
+          "passCriteria": [
+            "The main.ts diff touches only the TerminateApp construction and the new platform terminator (GetAppInfo still takes [catalog] and the Android inspector)",
+            "app-tools.ts holds only descriptions and schemas",
+            "Descriptions and server-instructions line 12 are pinned by tool-definitions.test.ts and list exactly the Tools that accept the phone",
+            "The lint rule g1 passes"
+          ],
+          "failureExamples": [
+            "GetAppInfo given iosCatalog in this phase",
+            "Description still says 'Force-stops an app on a booted Android device'"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest",
+          "ruleStatement": "Every case is marked ran or not run with a reason, with measured times, and the header agrees with the cases.",
+          "passCriteria": [
+            "Each ran case gives the call, measured elapsed time, the result and the foreground bundle id afterwards",
+            "Not-run cases give the reason",
+            "The header summary does not contradict any case line"
+          ],
+          "failureExamples": [
+            "Header says all cases ran while one says not run",
+            "Terminate claimed to work without reading the foreground app afterwards"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely the 'was not running' reply is treated as an error; fix by accepting both recorded replies and adding the stopped-app test."
+    },
+    {
+      "id": "ios-app-details-rule",
+      "order": 3,
+      "name": "Read installed state and version through Appium",
+      "goal": "A Physical Device inspector reads whether a bundle id is installed and the version data the probe proved readable, and GetAppInfo can report App Details without a versionCode.",
+      "rationale": "One small slice across layers built on an established pattern, cut where horizon 35 cut: the rule and the Appium adapter first, wiring and smoke second. App Details currently requires a numeric versionCode, which the phone does not give, so the rule is widened without changing the Android output, and the session and inspector are added on the same pattern as the launcher.",
+      "filesAffected": [
+        "src/domain/app/app-details.ts",
+        "src/application/get-app-info.test.ts",
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/infrastructure/ios/ios-app-inspector.ts (new)",
+        "src/infrastructure/ios/ios-app-inspector.test.ts (new)",
+        "src/infrastructure/android/app-details-parser.test.ts"
+      ],
+      "changes": [
+        "AppDetails: make versionCode optional (readonly versionCode?: number); the Android parser still always sets it; a test pins the Android app_info JSON for an installed app to a literal object identical before and after",
+        "Add AppiumSession.appDetails(udid, bundleId) (name from the probe), sending exactly the request the probe names; a missing app returns undefined; a failed reply throws APP_CONTROL_FAILED; APPIUM_UNAVAILABLE propagates; existing requests stay byte-identical",
+        "Add IosAppInspector (implements AppInspector): returns undefined for a missing app, otherwise { versionName } with only the fields the probe's Decisions section lists as readable (versionCode never invented), using a recorded real reply as the test fixture",
+        "Tests: installed app with a version, installed app with no readable version (returns an empty details object, not undefined), missing app returns undefined, APP_CONTROL_FAILED and APPIUM_UNAVAILABLE asserted by exact code; GetAppInfo with an inspector fake returning no versionCode outputs { id, installed: true } with the key absent"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-app-launch complete (APP_CONTROL_FAILED, session method pattern)",
+        "docs/smoke/horizon-37-ios-app-control-probe.md Decisions section (fields app_info can report, the missing-app reply)"
+      ],
+      "expectedResult": "IosAppInspector and AppiumSession.appDetails exist and pass tests built on recorded replies; GetAppInfo output for Android is byte-identical; nothing is wired yet",
+      "dependsOn": [
+        "ios-app-launch"
+      ],
+      "rubric": [
+        {
+          "id": "android-details-unchanged",
+          "label": "Android app_info output unchanged",
+          "ruleStatement": "Making versionCode optional changes nothing for Android: the same keys and values are returned.",
+          "passCriteria": [
+            "A test pins the Android installed-app result to a literal object that is identical before and after the change",
+            "Existing get-app-info, app-details-parser and android-app-inspector tests pass without edits to their expectations",
+            "The optional versionCode key is absent, not present with undefined, in the iPhone result",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "versionCode: undefined serialised or spread into the result, shifting a stored comparison",
+            "Android parser made to return a default versionCode of 0"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "details-from-recorded-reply",
+          "label": "Only recorded data is reported",
+          "ruleStatement": "The inspector reports only fields present in a real recorded reply and never invents a version.",
+          "passCriteria": [
+            "The test fixture is a reply copied from the probe document",
+            "An installed app with no readable version yields installed true and no version keys, asserted by value",
+            "A missing app yields undefined, asserted by value",
+            "No hard-coded version strings in the inspector"
+          ],
+          "failureExamples": [
+            "Mapping the phone's build string to a number to fill versionCode",
+            "Test fixture written from documentation, not from the probe"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "failure-codes",
+          "label": "Failures are asserted by code",
+          "ruleStatement": "A failed details read is APP_CONTROL_FAILED and an unreachable Appium stays APPIUM_UNAVAILABLE; neither is turned into 'not installed'.",
+          "passCriteria": [
+            "One test per failure asserts the exact code",
+            "A failed read never returns undefined",
+            "Existing AppiumSession tests pass without edits"
+          ],
+          "failureExamples": [
+            "A catch-all that turns every error into installed:false",
+            "APPIUM_UNAVAILABLE swallowed into APP_CONTROL_FAILED"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layer-direction",
+          "label": "Layer direction holds",
+          "ruleStatement": "App Details stays a plain domain type, the Appium request lives only in infrastructure/ios, and nothing in the domain imports infrastructure.",
+          "passCriteria": [
+            "app-details.ts has no import beyond types and no I/O",
+            "IosAppInspector depends on a small interface (like PhoneButtons), not on the concrete AppiumSession",
+            "Fixture-based tests live in infrastructure because g1 forbids domain tests importing infrastructure fixtures",
+            "npm run lint passes with g1"
+          ],
+          "failureExamples": [
+            "Domain test importing the Appium fixture from infrastructure",
+            "GetAppInfo importing the Appium session"
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "Most likely versionCode: undefined leaks into the result or a domain test imports an infrastructure fixture; fix by omitting the key and moving the fixture test into infrastructure."
+    },
+    {
+      "id": "ios-app-info-wiring",
+      "order": 4,
+      "name": "Wire and smoke-test app_info on iPhone",
+      "goal": "app_info accepts the iPhone's UDID and answers installed true/false plus the proven version data, with the Tool description stating the gaps.",
+      "rationale": "One small slice across layers built on an established pattern: the router, wiring, description and smoke steps horizon 36 did in its second phase, now for app_info, on top of the inspector from the previous phase.",
+      "filesAffected": [
+        "src/infrastructure/app/platform-app-inspector.ts (new)",
+        "src/infrastructure/app/platform-app-inspector.test.ts (new)",
+        "src/interface/main.ts",
+        "src/interface/mcp/app-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-37-physical-iphone-app-info-smoke.md (new)"
+      ],
+      "changes": [
+        "Add PlatformAppInspector: a Physical Device goes to IosAppInspector, every other device to AndroidAppInspector",
+        "main.ts: build GetAppInfo with [catalog, iosCatalog] and the platform inspector; leave LaunchApp, TerminateApp and every other use case unchanged",
+        "Rewrite the app_info description: Android and iPhone; on the iPhone the app id is the bundle id, installed is true/false, versionName only when the phone gives it, versionCode is not returned on the iPhone (state each gap the probe recorded), add APPIUM_UNAVAILABLE and APP_CONTROL_FAILED to its errors; update SERVER_INSTRUCTIONS line 12 so the iPhone list includes app_launch, app_terminate and app_info; update tool-definitions.test.ts keywords; add the app steps to docs/physical-iphone-setup.md",
+        "Tests: routing test with calls equal [] on the unused side; the descriptions and instructions pinned",
+        "Run the smoke on the phone: app_info for com.apple.Preferences, for a not-installed id, then with Appium down; write each case as ran with timing and the real returned JSON, or not run with the reason; list the fields the phone did not return"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-app-details-rule complete (IosAppInspector)",
+        "docs/smoke/horizon-37-ios-app-control-probe.md Decisions section",
+        "The phone online and unlocked, Appium running for the smoke"
+      ],
+      "expectedResult": "app_info with the iPhone's UDID answers as described; Android answers are unchanged; the smoke document records a real run with the real JSON or states it was not run",
+      "dependsOn": [
+        "ios-app-details-rule"
+      ],
+      "rubric": [
+        {
+          "id": "routing-by-device",
+          "label": "Routing follows the Physical Device flag",
+          "ruleStatement": "Android devices reach only the Android inspector and the phone reaches only the iPhone inspector.",
+          "passCriteria": [
+            "A routing test asserts the unused inspector's calls equal [] in both directions",
+            "Routing uses the Physical Device flag, not an id prefix",
+            "Existing get-app-info and android-app-inspector tests pass without edits",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "Router decides by id prefix",
+            "Only the phone direction tested"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "wiring-and-description-true",
+          "label": "Wiring is narrow and the description admits the gaps",
+          "ruleStatement": "Only GetAppInfo gets the iPhone catalog in this phase and the description states exactly what the phone returns and what it does not.",
+          "passCriteria": [
+            "The main.ts diff touches only the GetAppInfo construction and the new platform inspector",
+            "app-tools.ts holds only descriptions and schemas",
+            "The description names versionCode and display name and icon as not returned on the iPhone, matching the probe's gap list",
+            "Server-instructions line 12 lists exactly the Tools that accept the phone, pinned by tool-definitions.test.ts",
+            "The setup doc gains the app steps"
+          ],
+          "failureExamples": [
+            "Description promises a version number the phone does not return",
+            "Instructions line 12 not updated, so an agent still thinks app_launch is Android only"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-tests-not-vacuous",
+          "label": "Layers hold and failures are asserted",
+          "ruleStatement": "The entry point holds no rule, nothing in the domain does I/O, and each failure path is asserted by its result, not merely exercised.",
+          "passCriteria": [
+            "No rule in main.ts or app-tools.ts; the lint rule g1 passes",
+            "The router test asserts the returned value from the chosen side, not only that it was called",
+            "APPIUM_UNAVAILABLE during the smoke is recorded with the exact code or marked not run"
+          ],
+          "failureExamples": [
+            "A router test that passes with a fake returning nothing",
+            "Description tested only for being non-empty"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest",
+          "ruleStatement": "Every case is marked ran or not run with a reason, shows the real returned JSON and measured time, and the header agrees with the cases.",
+          "passCriteria": [
+            "Each ran case gives the call, measured elapsed time and the returned JSON verbatim",
+            "Not-run cases give the reason",
+            "The header summary does not contradict any case line",
+            "The document lists the fields the phone did not return"
+          ],
+          "failureExamples": [
+            "A version value written from the Settings app's About screen instead of the Tool's output",
+            "Header says all cases ran while one says not run"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely the description promises version data the phone did not return; fix by copying the gap list from the probe's Decisions section and the smoke JSON."
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) a probe document records, from the real phone, the Appium request and reply for launching, terminating, activating and querying an app, including the not-installed, not-running and locked-phone cases; (2) app_launch accepts the iPhone's UDID and a bundle id and opens the app, with a not-installed app giving APP_NOT_INSTALLED; (3) app_terminate accepts the UDID and stops the app, succeeding quietly when it is not running as on Android; (4) app_info accepts the UDID and answers installed true/false plus only the version data the probe proved readable (versionCode omitted if the phone gives none), with the gaps stated in the Tool description; (5) an unreachable Appium is APPIUM_UNAVAILABLE, a failed app command is the new APP_CONTROL_FAILED, the three Tool descriptions and the server instructions say what the iPhone really supports, and smoke documents record a real run or say it was not run; Android behaviour and Android JSON are unchanged.",
+    "Record how the iPhone launches and stops apps: docs/smoke/horizon-37-ios-app-control-probe.md exists with, for launch, terminate, query and app details, the request sent and Appium's real reply for success, not-running and not-installed, plus a Decisions section",
+    "Launch an app on iPhone: app_launch with the iPhone's UDID opens the app and returns { app: { id } }; a not-installed id gives APP_NOT_INSTALLED; Android answers are unchanged; the smoke document records a real run or states it was not run",
+    "Terminate an app on iPhone: app_terminate with the iPhone's UDID stops a running app and succeeds when it is not running; Android answers are unchanged; the smoke document records a real run or states it was not run",
+    "Read installed state and version through Appium: IosAppInspector and AppiumSession.appDetails exist and pass tests built on recorded replies; GetAppInfo output for Android is byte-identical; nothing is wired yet",
+    "Wire and smoke-test app_info on iPhone: app_info with the iPhone's UDID answers as described; Android answers are unchanged; the smoke document records a real run with the real JSON or states it was not run"
+  ],
+  "deferred": [
+    "app_uninstall, open_url and the Dataset skill on the iPhone (later horizons)",
+    "app_install, app_clear_data and set_permission on the iPhone (already refused with UNSUPPORTED_ON_PHYSICAL_DEVICE)",
+    "Display name and icon in app_info on the iPhone",
+    "Loosening AppId for bundle ids that contain a hyphen",
+    "Agent rules about which apps may be terminated or uninstalled (Dataset skill and server instructions horizon)",
+    "Starting Appium for the user; any reset of the phone",
+    "Changing any Android adapter, Android command or Android JSON shape",
+    "app_uninstall on the iPhone — a later horizon in the agreed order",
+    "open_url on the iPhone — a later horizon in the agreed order",
+    "Dataset skill and agent rules for the iPhone — a later horizon in the agreed order",
+    "Bundle ids containing a hyphen — AppId is the Android package rule and loosening it for iPhone bundle ids needs its own decision",
+    "Display name and icon in app_info on the iPhone — would add a new field to the Tool result and an icon delivery path, which Android also defers (decision 2026-10-04, horizon 24)"
+  ],
+  "revision": 0
+}

@@ -1,0 +1,13 @@
+{
+  "value": {
+    "net.osmand.maps": {
+      "CFBundleIdentifier": "net.osmand.maps",
+      "CFBundleName": "OsmAnd Maps",
+      "CFBundleDisplayName": "OsmAnd Maps",
+      "CFBundleShortVersionString": "5.4.3",
+      "CFBundleVersion": "5473",
+      "ApplicationType": "User",
+      "MinimumOSVersion": "18.0"
+    }
+  }
+}

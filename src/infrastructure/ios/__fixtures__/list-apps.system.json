@@ -1,0 +1,13 @@
+{
+  "value": {
+    "com.apple.Preferences": {
+      "CFBundleIdentifier": "com.apple.Preferences",
+      "CFBundleName": "Settings",
+      "CFBundleDisplayName": "Settings",
+      "CFBundleShortVersionString": "1",
+      "CFBundleVersion": "1353.6.1",
+      "ApplicationType": "System",
+      "MinimumOSVersion": "26.7"
+    }
+  }
+}
