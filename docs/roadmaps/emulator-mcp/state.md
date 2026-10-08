@@ -65,3 +65,5 @@
 - 2026-10-08 | horizon 31 | completed | 3 phases | Physical iPhone refusals; real-phone smoke not run (phone offline)
 - 2026-10-08 | horizon 32 | planned | 3 phases (Appium client; iPhone screen capturer and routing; wiring, docs, real-phone smoke); lite path; critic gate not run, stages done inline — see horizon-32 roadmap.md
 - 2026-10-08 | horizon 32 | completed | 3 phases | 1 amendment; screenshot wired for Physical iPhone, real-phone smoke not run (phone offline)
+- 2026-10-08 | horizon 33 | planned | 4 phases (record iPhone page source by hand; Appium page-source read; map to UI Tree; wire ui_dump + smoke); lite path; critic gate not run — see horizon-33 roadmap.md
+- 2026-10-08 | horizon 33 | completed | 4 phases | 1 amendment; ui_dump works on the Physical iPhone (points); real-phone smoke ran, locked-phone case not run

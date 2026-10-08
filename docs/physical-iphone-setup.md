@@ -134,7 +134,7 @@ The Appium decision is recorded in [ADR 0002](adr/0002-appium-drives-the-physica
 
 ## Environment variables the server reads
 
-The server takes a screenshot of the phone only when these are set in the environment of the MCP server process and Appium is running:
+The server takes a screenshot of the phone (`screen_screenshot`) and reads its UI tree (`ui_dump`, bounds in points, see the [smoke run](smoke/horizon-33-physical-iphone-ui-dump-smoke.md)) only when these are set in the environment of the MCP server process and Appium is running:
 
 | Variable | Meaning |
 |---|---|

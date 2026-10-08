@@ -1,0 +1,520 @@
+{
+  "task": "Plan horizon 33: ui_dump on the Physical iPhone - record the Appium page source as a fixture first, then map it to the existing UI Tree",
+  "analysis": {
+    "objective": "Make ui_dump work on the USB-connected Physical iPhone through Appium page source, returning the same UI Tree shape as on an emulator.",
+    "successDefinition": "Done when: (1) real page-source XML from the iPhone is saved as redacted fixtures with a probe doc; (2) AppiumSession returns the page-source XML for a UDID; (3) a mapper turns the fixtures into the existing UI Tree (type, id, text, bounds, focused, password, screenSize) in points; (4) ui_dump on the phone's UDID returns that tree, a locked phone and missing Appium give specific errors, other UI Tools still do not accept the phone, and a smoke document records a real run or says it was not run.",
+    "assumptions": [
+      "Appium's W3C `GET /session/{id}/source` returns the XML string in `value` (documented behaviour; confirmed by the fixture phase before anything depends on it).",
+      "The iOS XML cannot share the Android parser (root, element names and frame attributes differ), so a separate infrastructure parser maps it to the same UiTree (answers the brief's first unknown).",
+      "Bounds and screenSize on the iPhone are in points, the unit taps will use later; the 960x2078-pixel screenshot is about 2.46x the 390x844-point screen (answers the brief's second unknown, conversion itself is the tap horizon).",
+      "The iPhone Key set question in blockers.md stays open; it belongs to the press-key horizon.",
+      "The first phase is a hand step needing the phone and Appium; if offline it blocks rather than invents a capture.",
+      "Planned with the lite path: critic gate not run; stages done inline."
+    ],
+    "risks": [
+      "No iOS page source has ever been recorded here; its real shape may differ from the plan, which would need a phase amendment or REPLAN.",
+      "The fixture can leak personal data from a phone with real accounts.",
+      "A page-source call on a big screen may be slow or time out; timing is recorded in the probe doc.",
+      "Real-phone smoke may not run if the phone is offline, as in horizons 31 and 32."
+    ],
+    "outOfScope": [
+      "ui_tap, ui_swipe, ui_tap_element, ui_wait_for, ui_assert, screen_info, screen_wait_for_change on the iPhone",
+      "Point-to-pixel conversion and tapping",
+      "Typing on the iPhone",
+      "Selector matching on iPhone element ids (the selector rule text still shows an Android example)",
+      "Starting Appium for the user",
+      "Any reset of the phone"
+    ],
+    "ubiquitousLanguage": [
+      {
+        "term": "Page source",
+        "definition": "The XML Appium returns describing every element on the iPhone screen."
+      },
+      {
+        "term": "UI Tree",
+        "definition": "The flat list of screen elements (bounds, text, type, id) and the screen size that ui_dump returns."
+      },
+      {
+        "term": "Physical Device",
+        "definition": "A real iPhone connected by USB; never powered on, rebooted or erased by this server."
+      },
+      {
+        "term": "Fixture",
+        "definition": "A real captured response saved in the repo so tests run without the phone."
+      }
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same Device context as horizons 30-32; the project is classified business in vision.md."
+  },
+  "discoveryFindings": [
+    {
+      "area": "ui_dump today",
+      "finding": "DumpUi.execute looks up a booted device in [catalog], reads a UiTree from a UiTreeReader port and returns screenSize plus elements {bounds,text,type,id}; the iPhone is not in its catalog.",
+      "filePath": "src/application/dump-ui.ts; src/interface/mcp/dump-tools.ts",
+      "implication": "Add iosCatalog and a reader that routes by device kind."
+    },
+    {
+      "area": "UI Tree shape",
+      "finding": "UiTree = {screenSize, elements[]}; UiElement = {bounds{left,top,right,bottom}, text, type, id, focused?, password?}, flat with no parent fields.",
+      "filePath": "src/domain/ui/ui-tree.ts",
+      "implication": "The iOS mapper emits this exact shape."
+    },
+    {
+      "area": "Android parser",
+      "finding": "ui-tree-xml-parser.ts uses saxes and requires a <hierarchy> root with <node bounds=\"[l,t][r,b]\">; the port is UiTreeReader.read(BootedDevice).",
+      "filePath": "src/infrastructure/android/ui-tree-xml-parser.ts; src/domain/ui/ui-tree-reader.ts",
+      "implication": "A separate iOS parser and reader in infrastructure/ios."
+    },
+    {
+      "area": "Appium client",
+      "finding": "AppiumSession has screenshot(udid) and isLocked(udid) over a cached session per UDID with one invalid-session retry; no page-source read and no '/source' anywhere in src; the failure helper hard-codes SCREENSHOT_FAILED.",
+      "filePath": "src/infrastructure/ios/appium-session.ts",
+      "implication": "Add pageSource and generalize the failure code."
+    },
+    {
+      "area": "Routing",
+      "finding": "PlatformScreenCapturer picks IosScreenCapturer when isPhysical(device); only tools given [catalog, iosCatalog] reach the phone; TapElement, WaitForScreenChange, GetScreenInfo, TypeSecret get [catalog].",
+      "filePath": "src/infrastructure/screen/platform-screen-capturer.ts; src/interface/main.ts:113-150",
+      "implication": "Mirror this for the UI tree and widen only DumpUi's catalogs."
+    },
+    {
+      "area": "Recorded iOS XML",
+      "finding": "No iOS page source exists in the repo; src/infrastructure/ios/__fixtures__ holds only devicectl JSON.",
+      "filePath": "src/infrastructure/ios/__fixtures__",
+      "implication": "A real hand capture is the first phase."
+    },
+    {
+      "area": "Fixtures and layering",
+      "finding": "Android fixtures are raw captures under __fixtures__ read by infrastructure tests; lint rule g1 forbids domain and application from importing fs or outward layers.",
+      "filePath": "eslint.config.js:5-47",
+      "implication": "Only infrastructure tests and helpers read fixture files."
+    },
+    {
+      "area": "Descriptions",
+      "finding": "SERVER_INSTRUCTIONS says UI Tools support Android only and ui_dump bounds are real screen pixels; tool-definitions.test.ts pins ui_dump keywords and still requires UNSUPPORTED_ON_PHYSICAL_DEVICE.",
+      "filePath": "src/interface/mcp/server-instructions.ts; src/interface/mcp/tool-definitions.test.ts",
+      "implication": "Update text and test together."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [
+    {
+      "name": "Real Appium page-source capture from the Physical iPhone",
+      "kind": "dataset",
+      "whyNeeded": "The mapper must be built on what the phone returns, not on a guess.",
+      "acquisitionNote": "Hand step: phone on USB, Appium running per docs/physical-iphone-setup.md, then GET /session/<id>/source for two screens; redact personal text."
+    }
+  ],
+  "phases": [
+    {
+      "id": "ios-page-source-fixture",
+      "order": 0,
+      "name": "Record the iPhone page source as a fixture",
+      "goal": "Real Appium page-source XML from the Physical iPhone is saved in the repo and described, so the mapper is built on what the phone actually returns.",
+      "rationale": "Nothing in the repo records what Appium returns for an iPhone screen (the Android parser reads a different XML). Building the mapper on a guessed shape would repeat the guesses earlier horizons had to correct, so a real capture comes first. This is a hand step: it needs the phone plugged in and Appium running.",
+      "filesAffected": [
+        "src/infrastructure/ios/__fixtures__/appium-page-source.home.xml (new)",
+        "src/infrastructure/ios/__fixtures__/appium-page-source.text-field.xml (new)",
+        "docs/smoke/horizon-33-ios-page-source-probe.md (new)"
+      ],
+      "changes": [
+        "Start a session by hand with the same capabilities AppiumSession uses (docs/physical-iphone-setup.md), then `curl GET <APPIUM_URL>/session/<id>/source` for two screens: the iPhone home screen, and a screen with a text field and an on-screen keyboard (a search field is enough).",
+        "Save each response body (the `value` string, unmodified apart from redaction) as the two fixture files. Before saving, replace any personal text (names, messages, account details, notifications) with neutral text by hand and say so in the probe doc; choose screens that need little of this.",
+        "Probe doc (modelled on docs/smoke/horizon-18-xml-parsing-probe.md): date, phone model and iOS version, Appium version, the curl commands, a captures table (file, bytes, element count, seconds the call took), then the facts the mapper needs: root element, which attributes appear on elements (type, name, label, value, x, y, width, height, visible, enabled, focused), whether elements are nested or flat, how the screen size can be read, whether off-screen or hidden elements appear, and how a secure text field looks. State the unit of x/y/width/height (points) next to the 960x2078 pixel screenshot of the same screen.",
+        "If the phone is offline, stop at this phase as blocked with the reason; do not write a fixture from memory or documentation."
+      ],
+      "boundedContext": "Device",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "EXTERNAL: real Appium page-source capture from the Physical iPhone",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-18-xml-parsing-probe.md (layout to copy)",
+        "src/infrastructure/android/__fixtures__ (naming convention)"
+      ],
+      "expectedResult": "two real, redacted page-source XML files and a probe doc listing the attributes, nesting and units the mapper will rely on",
+      "dependsOn": [],
+      "guardNotes": [],
+      "rubric": [
+        {
+          "id": "real-capture",
+          "label": "The fixtures are real captures",
+          "ruleStatement": "Each fixture is the unmodified Appium response of a real iPhone screen, not hand-written or reconstructed. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -c XCUIElementType src/infrastructure/ios/__fixtures__/appium-page-source.*.xml` shows at least 10 matches in each file.",
+            "The probe doc's captures table gives bytes and element count per file, and `wc -c` on each file agrees with the bytes column.",
+            "`xmllint --noout` (or any XML parser) accepts both files."
+          ],
+          "failureExamples": [
+            "An XML file typed from memory of the XCUITest format, with plausible but invented attributes.",
+            "The text-field fixture was taken with no keyboard or focused field, so it does not show a text input."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "no-personal-data",
+          "label": "No personal data in the repo",
+          "ruleStatement": "The phone has real accounts; nothing identifying is committed. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "The probe doc lists what was redacted, and `grep -n -i -E '@|passcode|apple id'` over the fixtures finds nothing identifying.",
+            "The fixtures contain no UDID, phone number, email address or notification text."
+          ],
+          "failureExamples": [
+            "A notification preview or a contact name left in a label attribute.",
+            "The probe doc names the owner's account."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "facts-for-mapper",
+          "label": "The probe doc answers what the mapper needs",
+          "ruleStatement": "The doc records the facts phase 3 depends on, each tied to a fixture line, so phase 3 reads no outside source. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "The doc states root element, attribute list, nesting, unit of the frame values, how screen size is read, hidden/off-screen elements, and the secure-text-field type, each with a short quoted line from a fixture.",
+            "The point-versus-pixel ratio is stated with the two numbers it came from."
+          ],
+          "failureExamples": [
+            "Facts stated from Appium documentation instead of the capture.",
+            "The doc says 'attributes include name, label...' without saying which appear on which element types."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "hand-step-honest",
+          "label": "A missing phone is reported, not papered over",
+          "ruleStatement": "If the capture could not run, the phase is blocked, not done. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Either both fixtures exist as real captures, or the phase is recorded blocked with the reason and no fixture file exists."
+          ],
+          "failureExamples": [
+            "A fixture assembled from documentation examples so the phase can be marked done."
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "If the phone or Appium is not reachable, block the phase and ask the user to connect it; never fabricate a capture.",
+      "compensation": "Delete the new fixture and doc files; no device state is touched."
+    },
+    {
+      "id": "ios-page-source-client",
+      "order": 1,
+      "name": "Add a page-source read to the Appium client",
+      "goal": "AppiumSession can return the page-source XML string of the iPhone screen for a UDID, reusing its session and failing with a specific error.",
+      "rationale": "The Appium client built for screenshots can open and reuse a session but cannot ask for the screen's element tree. Page source is one more read on the same session, so it belongs in the same client, with a failure code that names ui_dump instead of screenshots.",
+      "filesAffected": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/domain/shared/errors.ts (only if UI_DUMP_FAILED is not already allowed for the Appium failure type)"
+      ],
+      "changes": [
+        "appium-session.ts: add `pageSource(udid): Promise<string>` using the existing withSession and read helpers with `GET /source`; accept only a string `value`, otherwise fail.",
+        "Generalize the hard-coded SCREENSHOT_FAILED in the shared failure helper so each read names its own code (SCREENSHOT_FAILED for screenshot, UI_DUMP_FAILED for page source); APPIUM_UNAVAILABLE stays for unset or unreachable Appium. Make the retry hint say 'try again' without the word screenshot. Update the class comment, which says the client sends only session creation and screenshot reads.",
+        "Tests with the existing scripted fake fetch: page source returns the XML text; the session is reused between a screenshot and a page-source call; an `invalid session id` reply opens a new session once; a non-string value gives UI_DUMP_FAILED; an unreachable Appium gives APPIUM_UNAVAILABLE. Existing screenshot tests pass unchanged."
+      ],
+      "boundedContext": "Device",
+      "layer": "infrastructure",
+      "blastRadius": "small",
+      "inputs": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/domain/shared/errors.ts"
+      ],
+      "expectedResult": "AppiumSession.pageSource(udid) returns the XML text from a faked Appium, reuses and recovers its session, and fails with UI_DUMP_FAILED or APPIUM_UNAVAILABLE",
+      "dependsOn": [],
+      "guardNotes": [
+        "g1: src/domain and src/application import nothing outward and no node I/O modules; infrastructure may not import interface — eslint.config.js, run by npm run lint"
+      ],
+      "rubric": [
+        {
+          "id": "session-reuse",
+          "label": "One session serves both reads",
+          "ruleStatement": "pageSource goes through the same session cache and invalid-session retry as screenshot. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "A test asserts that a screenshot followed by a page source opens one session (one POST /session).",
+            "A test asserts one reopen after `invalid session id`, then success, and a second invalid reply fails rather than looping."
+          ],
+          "failureExamples": [
+            "pageSource opens its own session each call.",
+            "The retry loops until the test times out."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "error-codes",
+          "label": "Each failure has the right code",
+          "ruleStatement": "Screenshot failures stay SCREENSHOT_FAILED, page-source failures are UI_DUMP_FAILED, setup failures stay APPIUM_UNAVAILABLE. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Tests assert the code and a non-empty hint for: non-string value, HTTP error from /source, unreachable Appium, and unset settings.",
+            "`grep -n SCREENSHOT_FAILED src/infrastructure/ios/appium-session.ts` matches only screenshot paths."
+          ],
+          "failureExamples": [
+            "A page-source failure is reported as SCREENSHOT_FAILED.",
+            "The hint still says 'screenshot' when a page-source read failed."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-comments",
+          "label": "Layer boundaries and comments hold",
+          "ruleStatement": "The client stays in infrastructure with no new imports of interface code, and its class comment is true. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`npm run lint` passes (g1).",
+            "The class comment mentions page source."
+          ],
+          "failureExamples": [
+            "The comment still says the client only sends session creation and screenshot reads."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "tests-can-fail",
+          "label": "Failure tests would fail if the code were wrong",
+          "ruleStatement": "Each failure path is asserted by code and hint, not just exercised. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Removing the string check in pageSource makes at least one test fail.",
+            "No test asserts only that a promise rejected."
+          ],
+          "failureExamples": [
+            "A test that passes whether the value is a string or not."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the failure helper is hard to generalize, pass the error code as a parameter to read() rather than adding a second helper.",
+      "compensation": "Revert the phase's commit; no data or device state is touched."
+    },
+    {
+      "id": "ios-ui-tree-mapper",
+      "order": 2,
+      "name": "Turn iPhone page source into the UI Tree",
+      "goal": "An IosUiTreeReader turns the recorded page-source XML into the same UI Tree shape Android produces, from a faked Appium.",
+      "rationale": "ui_dump returns a flat list of elements with bounds, text, type and id. The iPhone returns a different XML (element names like XCUIElementTypeButton, frames as x/y/width/height) so the Android parser cannot read it; a second parser maps it to the same shape so later tools can treat both phones alike.",
+      "filesAffected": [
+        "src/infrastructure/ios/ios-ui-tree-xml-parser.ts (new)",
+        "src/infrastructure/ios/ios-ui-tree-xml-parser.test.ts (new)",
+        "src/infrastructure/ios/ios-ui-tree-reader.ts (new)",
+        "src/infrastructure/ios/ios-ui-tree-reader.test.ts (new)",
+        "src/infrastructure/ios/appium-page-source-fixture.ts (new, loads the two fixtures for tests)"
+      ],
+      "changes": [
+        "ios-ui-tree-xml-parser.ts: parse with saxes (already a dependency). For each element, `type` = the tag name, `id` = the `name` attribute (empty when absent), `text` = `label`, else `value`, else empty, `bounds` = {left:x, top:y, right:x+width, bottom:y+height} in the phone's points, `focused` from the `focused` attribute, `password` true for XCUIElementTypeSecureTextField. `screenSize` = the width and height of the XCUIElementTypeApplication element. Elements the fixture shows as not visible are left out; if the probe doc shows that drops on-screen elements, keep them. Return the same {kind:'tree'|'not-a-ui-tree'} outcome as the Android parser.",
+        "ios-ui-tree-reader.ts: `IosUiTreeReader implements UiTreeReader` over a small `PhonePageSource` port ({pageSource(udid), isLocked(udid)}, structurally satisfied by AppiumSession). A locked phone fails with UI_DUMP_FAILED and the hint 'The iPhone is locked; unlock it by hand. This server never types a passcode.'; non-tree output fails with UI_DUMP_FAILED and a try-again hint.",
+        "Tests read the two fixtures through the fixture helper (infrastructure tests only; domain and application tests never read files): element counts, one known button's type/id/text/bounds, a search or text field marked focused, a secure field marked password, screenSize equal to the application frame, malformed XML and non-hierarchy XML give not-a-ui-tree, a locked phone is refused without a page-source request.",
+        "Do not change the Android parser or its tests."
+      ],
+      "boundedContext": "Device",
+      "layer": "infrastructure",
+      "blastRadius": "medium",
+      "inputs": [
+        "The two fixtures and probe doc from the first phase",
+        "src/infrastructure/android/ui-tree-xml-parser.ts (shape to match)",
+        "src/domain/ui/ui-tree.ts",
+        "src/domain/ui/ui-tree-reader.ts"
+      ],
+      "expectedResult": "IosUiTreeReader returns a UiTree with correct elements and screen size from the recorded page source, refuses a locked phone, and reports unreadable XML as UI_DUMP_FAILED",
+      "dependsOn": [
+        "ios-page-source-fixture"
+      ],
+      "guardNotes": [
+        "g1: src/domain and src/application import nothing outward and no node I/O modules; infrastructure may not import interface — eslint.config.js, run by npm run lint; fixture files are read only by infrastructure tests or helpers, never by domain or application code"
+      ],
+      "rubric": [
+        {
+          "id": "matches-ui-tree",
+          "label": "Output has the existing UI Tree shape",
+          "ruleStatement": "The mapper emits UiElement {bounds,text,type,id,focused?,password?} and screenSize in the same units as the bounds. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "A test compares the mapped fixture to expected elements for at least three named elements (a button, a text field, a static text) including bounds.",
+            "screenSize and the largest element bounds are in the same unit (points)."
+          ],
+          "failureExamples": [
+            "screenSize taken from a pixel screenshot while bounds are points.",
+            "`text` left empty for elements that only have `value`."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "grounded-in-fixture",
+          "label": "The mapper follows the recorded XML",
+          "ruleStatement": "Every mapping rule is visible in the real fixture; nothing relies on attributes the fixture lacks. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Each attribute the parser reads appears in at least one fixture element (checked with grep in the review).",
+            "The visibility rule is stated in a code comment or the probe doc with the fixture line that justifies it."
+          ],
+          "failureExamples": [
+            "Reading an attribute that appears only in Appium documentation."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "error-paths",
+          "label": "Bad input and a locked phone are classified",
+          "ruleStatement": "Malformed XML, a non-tree document and a locked phone each produce a specific outcome. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Tests assert not-a-ui-tree for malformed and wrong-root XML, and UI_DUMP_FAILED plus the unlock hint for a locked phone with no pageSource call made."
+          ],
+          "failureExamples": [
+            "Malformed XML throws a raw parser error to the caller.",
+            "A locked phone returns the lock-screen tree."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-android-untouched",
+          "label": "Layers hold and Android is untouched",
+          "ruleStatement": "Parser and reader live in infrastructure/ios; Android parser files are unchanged. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`npm run lint` passes (g1).",
+            "`git diff --stat` shows no change under src/infrastructure/android."
+          ],
+          "failureExamples": [
+            "The iOS mapper imports the Android parser's private helpers, coupling the two."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the fixture shows nested or oddly shaped frames, map from the fixture rather than the plan and record the difference as a phase amendment.",
+      "compensation": "Revert the phase's commit; no data or device state is touched."
+    },
+    {
+      "id": "ios-ui-dump-wiring",
+      "order": 3,
+      "name": "Let ui_dump read the iPhone and smoke-test it",
+      "goal": "ui_dump on the iPhone's UDID returns its UI Tree through the unchanged DumpUi flow, the descriptions say so, and a smoke document records a real run or states it was not run.",
+      "rationale": "DumpUi already reads a tree through a port; only the device lookup (the iPhone is not in its catalog) and the reader (adb-only) differ. One router picks the reader by device kind, as the screenshot router does, so ui_dump needs no new rules and the other UI tools stay Android-only.",
+      "filesAffected": [
+        "src/infrastructure/ui/platform-ui-tree-reader.ts (new)",
+        "src/infrastructure/ui/platform-ui-tree-reader.test.ts (new)",
+        "src/interface/main.ts",
+        "src/application/dump-ui.test.ts",
+        "src/interface/mcp/dump-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-33-physical-iphone-ui-dump-smoke.md (new)"
+      ],
+      "changes": [
+        "platform-ui-tree-reader.ts: `PlatformUiTreeReader implements UiTreeReader` sending a Physical Device (isPhysical) to IosUiTreeReader and every other device to AndroidUiTreeReader; test both routes with fake readers.",
+        "main.ts: build one IosUiTreeReader over the existing AppiumSession and give DumpUi `[catalog, iosCatalog]` with the router. Leave TapElement, WaitForScreenChange, GetScreenInfo and TypeSecret on `[catalog]` and the Android reader, so the iPhone still gets DEVICE_NOT_FOUND there.",
+        "dump-ui.test.ts: a case where the device is found only in the second catalog. dump-tools.ts description: iPhone supported, bounds and screenSize in points for the iPhone and screen pixels on Android, errors now include APPIUM_UNAVAILABLE and the locked-phone message. server-instructions.ts: remove 'UI Tools support Android only' wording that is now false for ui_dump while keeping UNSUPPORTED_ON_PHYSICAL_DEVICE in the text; update the keyword list in tool-definitions.test.ts to match.",
+        "docs/physical-iphone-setup.md: say ui_dump now works. Smoke doc modelled on horizon 32's: ui_dump on the phone's UDID returns elements and a screenSize in points, a locked phone gives the unlock message, Appium down gives APPIUM_UNAVAILABLE, and an unrelated Tool such as ui_tap_element still says DEVICE_NOT_FOUND. If the phone is offline, record 'not run' with the reason instead of results."
+      ],
+      "boundedContext": "Device",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "AppiumSession.pageSource and IosUiTreeReader from the earlier phases",
+        "src/infrastructure/screen/platform-screen-capturer.ts (router to copy)",
+        "src/interface/main.ts",
+        "docs/smoke/horizon-32-physical-iphone-screenshot-smoke.md"
+      ],
+      "expectedResult": "ui_dump accepts the iPhone's UDID and returns its UI Tree, other UI Tools are unchanged for the phone, descriptions are accurate, and a smoke document records a real run or says it was not run",
+      "dependsOn": [
+        "ios-page-source-client",
+        "ios-ui-tree-mapper"
+      ],
+      "guardNotes": [
+        "g1: src/domain and src/application import nothing outward and no node I/O modules; infrastructure may not import interface — eslint.config.js, run by npm run lint; main.ts is in interface and may import infrastructure, application code may not"
+      ],
+      "rubric": [
+        {
+          "id": "routing-by-device",
+          "label": "Each device kind gets its own reader",
+          "ruleStatement": "PlatformUiTreeReader sends only Physical Devices to the iPhone reader. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "A test for an emulator, a Remote Device and a Physical Device asserts which fake reader was called.",
+            "Android reader tests pass unchanged."
+          ],
+          "failureExamples": [
+            "Routing keyed on a platform string that would also send an iOS simulator to Appium."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "other-tools-unchanged",
+          "label": "Only ui_dump gained the iPhone",
+          "ruleStatement": "The iPhone stays unknown to tap-by-element, wait, screen info and secret typing. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`git diff src/interface/main.ts` shows the iosCatalog added to DumpUi only (plus the new reader wiring).",
+            "The smoke document or a unit test shows another UI Tool still returning DEVICE_NOT_FOUND for the phone's UDID."
+          ],
+          "failureExamples": [
+            "The router is injected into the shared reader variable so TapElement can now reach the phone's reader through a catalog change later by accident."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "descriptions-true",
+          "label": "Descriptions match behaviour",
+          "ruleStatement": "Tool text and server instructions say what ui_dump now does and keep the refusal rule for other Tools. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "ui_dump's description says the iPhone is supported and in which units bounds are given.",
+            "`grep -n UNSUPPORTED_ON_PHYSICAL_DEVICE src/interface/mcp/server-instructions.ts` still matches.",
+            "`npm run check` passes, including tool-definitions.test.ts."
+          ],
+          "failureExamples": [
+            "Server instructions still say UI Tools support Android only.",
+            "Description says 'real screen pixels' for the iPhone."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke record is truthful",
+          "ruleStatement": "The smoke document records only what was run. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "The smoke document exists; each row has a call, expected and result, or the whole document states 'not run' with the reason.",
+            "`npm run build` was run before any smoke call."
+          ],
+          "failureExamples": [
+            "Expected results copied into the Result column without a run."
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "tests-can-fail",
+          "label": "Wiring tests would fail if the wiring were wrong",
+          "ruleStatement": "The catalog and routing tests assert behaviour. Scoring: 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Removing iosCatalog from DumpUi in main.ts makes a test or the smoke row fail.",
+            "dump-ui.test.ts asserts the device found in the second catalog reaches the reader."
+          ],
+          "failureExamples": [
+            "A test that only constructs DumpUi with two catalogs and never executes it."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If a real-phone call disagrees with a unit test, fix the mapper from the new capture and record it as an amendment, not by loosening the test.",
+      "compensation": "Revert the phase's commit; no data or device state is touched."
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) real page-source XML from the iPhone is saved as redacted fixtures with a probe doc; (2) AppiumSession returns the page-source XML for a UDID; (3) a mapper turns the fixtures into the existing UI Tree (type, id, text, bounds, focused, password, screenSize) in points; (4) ui_dump on the phone's UDID returns that tree, a locked phone and missing Appium give specific errors, other UI Tools still do not accept the phone, and a smoke document records a real run or says it was not run.",
+    "Record the iPhone page source as a fixture: two real, redacted page-source XML files and a probe doc listing the attributes, nesting and units the mapper will rely on",
+    "Add a page-source read to the Appium client: AppiumSession.pageSource(udid) returns the XML text from a faked Appium, reuses and recovers its session, and fails with UI_DUMP_FAILED or APPIUM_UNAVAILABLE",
+    "Turn iPhone page source into the UI Tree: IosUiTreeReader returns a UiTree with correct elements and screen size from the recorded page source, refuses a locked phone, and reports unreadable XML as UI_DUMP_FAILED",
+    "Let ui_dump read the iPhone and smoke-test it: ui_dump accepts the iPhone's UDID and returns its UI Tree, other UI Tools are unchanged for the phone, descriptions are accurate, and a smoke document records a real run or says it was not run"
+  ],
+  "deferred": [
+    "ui_tap, ui_swipe, ui_tap_element, ui_wait_for, ui_assert, screen_info, screen_wait_for_change on the iPhone",
+    "Point-to-pixel conversion and tapping",
+    "Typing on the iPhone",
+    "Selector matching on iPhone element ids (the selector rule text still shows an Android example)",
+    "Starting Appium for the user",
+    "Any reset of the phone"
+  ],
+  "revision": 0
+}

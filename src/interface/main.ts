@@ -29,6 +29,7 @@ import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
 import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js';
+import { IosUiTreeReader } from '../infrastructure/ios/ios-ui-tree-reader.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
 import { AndroidAppInspector } from '../infrastructure/android/android-app-inspector.js';
@@ -53,6 +54,7 @@ import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.j
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
 import { PlatformScreenCapturer } from '../infrastructure/screen/platform-screen-capturer.js';
+import { PlatformUiTreeReader } from '../infrastructure/ui/platform-ui-tree-reader.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
 import { EmulatorProcessRegistry } from '../infrastructure/process/emulator-process-registry.js';
 import { installExitCleanup } from './exit-cleanup.js';
@@ -112,8 +114,9 @@ async function main(): Promise<void> {
   const keyPresser = new AndroidKeyPresser(adb);
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
+  const appiumSession = new AppiumSession(fetch, () => readAppiumSettings(process.env));
   const screenCapturer = new PlatformScreenCapturer(
-    new IosScreenCapturer(new AppiumSession(fetch, () => readAppiumSettings(process.env))),
+    new IosScreenCapturer(appiumSession),
     new AndroidScreenCapturer(adb),
   );
   const screenshotStore = new FileScreenshotStore({ artifactsDirectory: join(tmpdir(), 'emulator-mcp'), now });
@@ -121,6 +124,7 @@ async function main(): Promise<void> {
   const screenTapper = new AndroidScreenTapper(adb);
   const screenSwiper = new AndroidScreenSwiper(adb);
   const uiTreeReader = new AndroidUiTreeReader(adb);
+  const dumpUiTreeReader = new PlatformUiTreeReader(new IosUiTreeReader(appiumSession), uiTreeReader);
   const urlOpener = new AndroidUrlOpener(adb);
   const foregroundAppReader = new AndroidForegroundAppReader(adb);
   const server = createServer([
@@ -143,7 +147,7 @@ async function main(): Promise<void> {
     ...textTools({ typeText: new TypeText([catalog], textTyper) }),
     ...screenTools({ takeScreenshot: new TakeScreenshot([catalog, iosCatalog], screenCapturer, screenshotStore, screenshotShrinker) }),
     ...gestureTools({ tap: new TapScreen([catalog], screenTapper), swipe: new SwipeScreen([catalog], screenSwiper) }),
-    ...dumpTools({ dumpUi: new DumpUi([catalog], uiTreeReader) }),
+    ...dumpTools({ dumpUi: new DumpUi([catalog, iosCatalog], dumpUiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),

@@ -130,3 +130,70 @@ describe('AppiumSession.isLocked', () => {
     await expect(session.isLocked(UDID)).rejects.toMatchObject({ code: 'SCREENSHOT_FAILED' });
   });
 });
+
+describe('AppiumSession.pageSource', () => {
+  const XML = '<?xml version="1.0"?><AppiumAUT><XCUIElementTypeApplication/></AppiumAUT>';
+  const source: Reply = { body: { value: XML } };
+
+  it('reads the page source text from GET /source', async () => {
+    const { session, calls } = scripted([opened('s1'), source]);
+    expect(await session.pageSource(UDID)).toBe(XML);
+    expect(calls[1]).toMatchObject({ method: 'GET', url: 'http://127.0.0.1:4723/session/s1/source' });
+  });
+
+  it('shares one session between a screenshot and a page source', async () => {
+    const { session, calls } = scripted([opened('s1'), shot, source]);
+    await session.screenshot(UDID);
+    await session.pageSource(UDID);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    expect(calls[2]?.url).toBe('http://127.0.0.1:4723/session/s1/source');
+  });
+
+  it('re-opens once on an invalid session id, then a second one fails as UI_DUMP_FAILED', async () => {
+    const reopened = scripted([opened('s1'), source, invalid, opened('s2'), source]);
+    await reopened.session.pageSource(UDID);
+    expect(await reopened.session.pageSource(UDID)).toBe(XML);
+    expect(reopened.calls.filter((c) => c.method === 'POST')).toHaveLength(2);
+
+    const looping = scripted([opened('s1'), source, invalid, opened('s2'), invalid]);
+    await looping.session.pageSource(UDID);
+    await expect(looping.session.pageSource(UDID)).rejects.toMatchObject({ code: 'UI_DUMP_FAILED' });
+    expect(looping.calls.filter((c) => c.method === 'POST')).toHaveLength(2);
+  });
+
+  it('rejects a non-string value as UI_DUMP_FAILED with a hint', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: { tree: 1 } } }]);
+    const error = (await session.pageSource(UDID).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('UI_DUMP_FAILED');
+    expect(error.message).toContain('value is not a string');
+    expect(error.hint).toContain('try again');
+    expect(error.hint).not.toContain('screenshot');
+  });
+
+  it('reports an HTTP error from /source as UI_DUMP_FAILED with the Appium message', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'snapshot timed out' } } },
+    ]);
+    const error = (await session.pageSource(UDID).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('UI_DUMP_FAILED');
+    expect(error.message).toContain('snapshot timed out');
+    expect(error.hint).not.toBe('');
+  });
+
+  it('keeps APPIUM_UNAVAILABLE for an unreachable Appium', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    const error = (await session.pageSource(UDID).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APPIUM_UNAVAILABLE');
+    expect(error.hint).not.toBe('');
+  });
+
+  it('keeps APPIUM_UNAVAILABLE when the settings are not set', async () => {
+    const session = new AppiumSession(() => Promise.reject(new Error('unused')), () => {
+      throw new DomainError('APPIUM_UNAVAILABLE', 'APPIUM_TEAM_ID is not set', 'Set it; see docs/physical-iphone-setup.md.');
+    });
+    const error = (await session.pageSource(UDID).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APPIUM_UNAVAILABLE');
+    expect(error.hint).not.toBe('');
+  });
+});

@@ -56,6 +56,15 @@ describe('DumpUi', () => {
     for (const element of result.elements) expect(Object.keys(element).sort()).toEqual(['bounds', 'id', 'text', 'type']);
   });
 
+  it('finds a Device that only the second catalog lists and reads it', async () => {
+    const reader = fakeReader();
+    const phone: Device = { platform: 'ios', type: 'physical', name: undefined, displayName: 'Phone', address: DeviceId.parse('00008110-000C65C82132801E'), state: 'booted' };
+    const result = await new DumpUi([catalog([device('booted')]), catalog([phone])], reader).execute({ device: phone.address });
+
+    expect(result).toEqual(tree);
+    expect(reader.calls).toEqual(['00008110-000C65C82132801E']);
+  });
+
   it('reports an unknown Device as DEVICE_NOT_FOUND and never reads', async () => {
     const reader = fakeReader();
     await expect(new DumpUi([catalog([device('booted')])], reader).execute({ device: 'Other' })).rejects.toMatchObject({

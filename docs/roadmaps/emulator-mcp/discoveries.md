@@ -378,3 +378,9 @@
 - 2026-10-08 | horizon 31 | device_connect | ConnectDevice takes host and port only, no device lookup, so a Physical Device can never reach it [src/application/connect-device.ts]
 - 2026-10-08 | horizon 32 | mobile: isLocked is implemented (AppiumSession.isLocked) but unverified on the phone; phase 3 smoke must confirm it or drop the check
 - 2026-10-08 | horizon 32 | iPhone 13 Pro screenshot via Appium is 960x2078 for 390x844 points (~2.46x, not 3x); mobile: isLocked works; devicectl list can say available while JSON connection.state is disconnected
+- 2026-10-08 | horizon 33 | ui_dump | DumpUi reads a UiTree through the UiTreeReader port with [catalog] only; the iPhone is not found there [src/application/dump-ui.ts]
+- 2026-10-08 | horizon 33 | Appium client | AppiumSession has screenshot and isLocked only; no /source read, and failure helper hard-codes SCREENSHOT_FAILED [src/infrastructure/ios/appium-session.ts]
+- 2026-10-08 | horizon 33 | iOS XML | No iOS page source is recorded anywhere in the repo; ios/__fixtures__ holds only devicectl JSON [src/infrastructure/ios/__fixtures__]
+- 2026-10-08 | horizon 33 | Routing | Only DumpUi will get iosCatalog; TapElement, WaitForScreenChange, GetScreenInfo, TypeSecret stay [catalog] so the phone still gets DEVICE_NOT_FOUND there [src/interface/main.ts]
+- 2026-10-08 | horizon 33 | Descriptions | SERVER_INSTRUCTIONS says UI Tools are Android only and ui_dump bounds are real pixels; tool-definitions.test.ts pins ui_dump keywords [src/interface/mcp/]
+- 2026-10-08 | horizon 33 | Stale WDA xcodebuild gives XCTDaemon Code=41; kill it so Appium starts a fresh WDA. No SecureTextField captured; mapper must not assume its type.

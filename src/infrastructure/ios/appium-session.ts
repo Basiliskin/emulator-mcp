@@ -19,11 +19,13 @@ interface WebDriverReply {
 
 const INVALID_SESSION = 'invalid session id';
 
+type ReadFailureCode = 'SCREENSHOT_FAILED' | 'UI_DUMP_FAILED';
+
 type ReadResult = { kind: 'value'; value: unknown } | { kind: 'invalid-session'; message: string };
 
 /**
- * Takes screenshots of a physical iPhone through a running Appium server. Sends only session creation and screenshot reads;
- * it never deletes a session or asks Appium to reset anything on the phone.
+ * Reads a physical iPhone through a running Appium server: screenshots, the lock state and the page source. Sends only
+ * session creation and those reads; it never deletes a session or asks Appium to reset anything on the phone.
  */
 export class AppiumSession {
   private readonly sessions = new Map<string, string>();
@@ -34,8 +36,8 @@ export class AppiumSession {
   ) {}
 
   async screenshot(udid: string): Promise<Buffer> {
-    const value = await this.withSession(udid, (settings, sessionId) =>
-      this.read(settings, sessionId, 'GET', '/screenshot'),
+    const value = await this.withSession(udid, 'SCREENSHOT_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'SCREENSHOT_FAILED', 'GET', '/screenshot'),
     );
     if (typeof value !== 'string') {
       throw failure('SCREENSHOT_FAILED', 'Appium returned no screenshot data', 'value is not a string');
@@ -43,10 +45,20 @@ export class AppiumSession {
     return Buffer.from(value, 'base64');
   }
 
+  async pageSource(udid: string): Promise<string> {
+    const value = await this.withSession(udid, 'UI_DUMP_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'UI_DUMP_FAILED', 'GET', '/source'),
+    );
+    if (typeof value !== 'string') {
+      throw failure('UI_DUMP_FAILED', 'Appium returned no page source', 'value is not a string');
+    }
+    return value;
+  }
+
   async isLocked(udid: string): Promise<boolean> {
     const body = JSON.stringify({ script: 'mobile: isLocked', args: [] });
-    const value = await this.withSession(udid, (settings, sessionId) =>
-      this.read(settings, sessionId, 'POST', '/execute/sync', body),
+    const value = await this.withSession(udid, 'SCREENSHOT_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'SCREENSHOT_FAILED', 'POST', '/execute/sync', body),
     );
     if (typeof value !== 'boolean') {
       throw failure('SCREENSHOT_FAILED', 'Appium could not tell whether the iPhone is locked', 'value is not a boolean');
@@ -56,6 +68,7 @@ export class AppiumSession {
 
   private async withSession(
     udid: string,
+    code: ReadFailureCode,
     run: (settings: AppiumSettings, sessionId: string) => Promise<ReadResult>,
   ): Promise<unknown> {
     const settings = this.readSettings();
@@ -69,7 +82,7 @@ export class AppiumSession {
     const reply = await run(settings, sessionId);
     if (reply.kind === 'value') return reply.value;
     this.sessions.delete(udid);
-    throw new DomainError('SCREENSHOT_FAILED', `Appium lost the session for ${udid} again: ${reply.message}`, retryHint);
+    throw new DomainError(code, `Appium lost the session for ${udid} again: ${reply.message}`, retryHint);
   }
 
   private async openSession(settings: AppiumSettings, udid: string): Promise<string> {
@@ -102,6 +115,7 @@ export class AppiumSession {
   private async read(
     settings: AppiumSettings,
     sessionId: string,
+    code: ReadFailureCode,
     method: 'GET' | 'POST',
     path: string,
     body?: string,
@@ -109,7 +123,7 @@ export class AppiumSession {
     const reply = await this.send(settings, method, `/session/${sessionId}${path}`, body);
     if (!reply.ok) {
       if (reply.message.includes(INVALID_SESSION)) return { kind: 'invalid-session', message: reply.message };
-      throw failure('SCREENSHOT_FAILED', 'Appium could not answer the request', reply.message);
+      throw failure(code, 'Appium could not answer the request', reply.message);
     }
     return { kind: 'value', value: reply.body.value };
   }
@@ -143,7 +157,7 @@ export class AppiumSession {
 
 const retryHint = 'Unlock the phone, keep it connected, and try again.';
 
-const failure = (code: 'APPIUM_UNAVAILABLE' | 'SCREENSHOT_FAILED', message: string, detail: string): DomainError =>
+const failure = (code: ReadFailureCode | 'APPIUM_UNAVAILABLE', message: string, detail: string): DomainError =>
   new DomainError(code, `${message}: ${detail}`, code === 'APPIUM_UNAVAILABLE'
     ? 'Check the phone is connected, unlocked and trusts this Mac, and read the Appium log; see docs/physical-iphone-setup.md.'
     : retryHint);

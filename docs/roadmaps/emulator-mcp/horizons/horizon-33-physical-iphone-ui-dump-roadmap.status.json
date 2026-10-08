@@ -1,0 +1,219 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-33-physical-iphone-ui-dump-roadmap.json",
+  "roadmapTask": "Plan horizon 33: ui_dump on the Physical iPhone - record the Appium page source as a fixture first, then map it to the existing UI Tree",
+  "createdAt": "2026-10-08T06:21:03Z",
+  "updatedAt": "2026-10-08T06:54:49Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "ios-page-source-fixture",
+      "status": "done",
+      "attempts": 4,
+      "startedAt": "2026-10-08T06:21:03Z",
+      "failures": [
+        {
+          "kind": "other",
+          "detail": "Appium not reachable; signing values unavailable",
+          "at": "2026-10-08T06:21:03Z",
+          "resolvedBy": "manual-fix",
+          "resolution": "killed stale WDA xcodebuild, fresh Appium session"
+        },
+        {
+          "kind": "other",
+          "detail": "XCTDaemonErrorDomain Code=41 Not authorized for performing UI testing actions on retry",
+          "at": "2026-10-08T06:23:24Z",
+          "resolvedBy": "manual-fix",
+          "resolution": "killed stale WDA xcodebuild, fresh Appium session"
+        },
+        {
+          "kind": "other",
+          "detail": "Retry 2: same XCTDaemonErrorDomain Code=41 on launchApp/source; phone setting unchanged",
+          "at": "2026-10-08T06:25:16Z",
+          "resolvedBy": "manual-fix",
+          "resolution": "killed stale WDA xcodebuild, fresh Appium session"
+        },
+        {
+          "kind": "grade",
+          "detail": "no-personal-data 5 < minScore 8: probe doc quoted the original account name",
+          "at": "2026-10-08T06:34:33Z",
+          "resolvedBy": "healer-fix",
+          "resolution": "removed original account name from probe doc"
+        }
+      ],
+      "completedAt": "2026-10-08T06:35:00Z",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "overallPass": true,
+        "dimensions": [
+          {
+            "id": "real-capture",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "no-personal-data",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "id": "facts-for-mapper",
+            "score": 8,
+            "minScore": 7,
+            "pass": true
+          },
+          {
+            "id": "hand-step-honest",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          }
+        ]
+      },
+      "notes": "Files: src/infrastructure/ios/__fixtures__/appium-page-source.{home,text-field}.xml, docs/smoke/horizon-33-ios-page-source-probe.md. Real captures from iPhone 13 Pro. First grade failed no-personal-data (doc quoted account name); doc fixed, that dimension re-graded alone, others carried forward. Secure text field NOT captured; mapper must treat XCUIElementTypeSecureTextField as unverified. Home fixture lists installed app names (mild profile, not identifying)."
+    },
+    {
+      "phaseId": "ios-page-source-client",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T06:39:39.629947Z",
+      "baseRef": "e2ac96620c22834e6289cfecd50d74a646dcfb8c",
+      "baseDirty": true,
+      "gateRun": "npm run check (typecheck, lint, test): pass",
+      "notes": "Files: src/infrastructure/ios/appium-session.ts, appium-session.test.ts. Adds AppiumSession.pageSource (GET /source) and threads a per-read failure code (SCREENSHOT_FAILED|UI_DUMP_FAILED) through withSession/read/failure. Already dirty at start: docs/roadmaps/emulator-mcp/*.md, horizon-33 files, ios fixtures. Compensation: revert the phase commit; no device state touched.",
+      "completedAt": "2026-10-08T06:40:04.234855+00:00",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "session-reuse",
+            "score": 9
+          },
+          {
+            "id": "error-codes",
+            "score": 8
+          },
+          {
+            "id": "layers-and-comments",
+            "score": 9
+          },
+          {
+            "id": "tests-can-fail",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-ui-tree-mapper",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T06:48:04Z",
+      "baseRef": "e2ac96620c22834e6289cfecd50d74a646dcfb8c",
+      "baseDirty": true,
+      "notes": "already dirty at start: horizon 33 roadmap files, memory docs, appium-session.ts(+test), 2 page-source fixtures, probe doc; changed: ios-ui-tree-xml-parser.ts(+test), ios-ui-tree-reader.ts(+test), appium-page-source-fixture.ts. Maps visible iOS page-source elements to UiTree in points; locked phone refused. Amendment: focused derived from visible XCUIElementTypeKeyboard (probe: no focused attr).; grounded-in-fixture re-graded alone after healer fix, others carried forward",
+      "unplannedFiles": [],
+      "amendments": [
+        {
+          "at": "2026-10-08T06:49:18Z",
+          "by": "execute",
+          "reason": "Plan said focused comes from a focused attribute; the recorded page source has none.",
+          "grounding": "docs/smoke/horizon-33-ios-page-source-probe.md: grep -c focused=\"true\" is 0 though the search field was focused",
+          "before": {
+            "changes": [
+              "focused from the focused attribute"
+            ]
+          },
+          "after": {
+            "changes": [
+              "focused = text input type while a visible XCUIElementTypeKeyboard is present"
+            ]
+          }
+        }
+      ],
+      "failures": [
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "grounded-in-fixture"
+          ],
+          "detail": "grounded-in-fixture 6 < 8: visibility drop rule not stated with a fixture line; SecureTextField type not captured",
+          "resolvedBy": "healer-fix",
+          "resolution": "added visibility-rule comment and probe-doc bullet with fixture lines"
+        }
+      ],
+      "completedAt": "2026-10-08T06:50:51Z",
+      "gateRun": [
+        "npm run check: pass"
+      ],
+      "gradeResult": {
+        "phaseId": "ios-ui-tree-mapper",
+        "dimensionScores": [
+          {
+            "dimensionId": "matches-ui-tree",
+            "score": 9,
+            "pass": true,
+            "evidence": "tests assert button, static text, search field bounds; screenSize in points"
+          },
+          {
+            "dimensionId": "grounded-in-fixture",
+            "score": 8,
+            "pass": true,
+            "evidence": "re-graded after fix: visibility rule cited to fixture lines 22/62; SecureTextField flagged uncaptured"
+          },
+          {
+            "dimensionId": "error-paths",
+            "score": 9,
+            "pass": true,
+            "evidence": "malformed, wrong-root, bad-frame, locked phone with no pageSource call"
+          },
+          {
+            "dimensionId": "layers-and-android-untouched",
+            "score": 9,
+            "pass": true,
+            "evidence": "lint passes; android diff empty"
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-ui-dump-wiring",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T06:52:10Z",
+      "baseRef": "e2ac96620c22834e6289cfecd50d74a646dcfb8c",
+      "baseDirty": true,
+      "notes": "dirty at start: phases 1-3 of this horizon. Changed: src/infrastructure/ui/platform-ui-tree-reader.ts(+test) new, src/interface/main.ts, src/application/dump-ui.test.ts, src/interface/mcp/dump-tools.ts, server-instructions.ts, tool-definitions.test.ts, docs/physical-iphone-setup.md, docs/smoke/horizon-33-physical-iphone-ui-dump-smoke.md new. ui_dump routes by device kind and also searches iosCatalog; other tools unchanged. Smoke: case 3 (locked) not run. Graded by subagent; compensation: revert the phase commit.",
+      "gateRun": "npm run check: pass; npm run build: pass",
+      "completedAt": "2026-10-08T06:54:49Z",
+      "gradeResult": {
+        "phaseId": "ios-ui-dump-wiring",
+        "dimensions": [
+          {
+            "id": "routing-by-device",
+            "score": 9
+          },
+          {
+            "id": "other-tools-unchanged",
+            "score": 9
+          },
+          {
+            "id": "descriptions-true",
+            "score": 8
+          },
+          {
+            "id": "smoke-honest",
+            "score": 8
+          },
+          {
+            "id": "tests-can-fail",
+            "score": 7
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}
