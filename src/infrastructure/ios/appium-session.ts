@@ -155,6 +155,10 @@ export class AppiumSession {
     return undefined;
   }
 
+  async userAppIds(udid: string): Promise<string[]> {
+    return Object.keys(await this.listApps(udid, 'User'));
+  }
+
   private async listApps(udid: string, applicationType: string): Promise<Record<string, unknown>> {
     const body = JSON.stringify({ script: 'mobile: listApps', args: [{ applicationType }] });
     const value = await this.withSession(udid, 'APP_CONTROL_FAILED', (settings, sessionId) =>

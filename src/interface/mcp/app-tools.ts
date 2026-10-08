@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { ClearAppData } from '../../application/clear-app-data.js';
 import type { GetAppInfo } from '../../application/get-app-info.js';
 import type { InstallApp } from '../../application/install-app.js';
+import type { InstallAppFromStore } from '../../application/install-app-from-store.js';
 import type { LaunchApp } from '../../application/launch-app.js';
 import type { TerminateApp } from '../../application/terminate-app.js';
 import type { UninstallApp } from '../../application/uninstall-app.js';
@@ -40,12 +41,26 @@ const APP_TERMINATE_DESCRIPTION =
   'DEVICE_NOT_BOOTED — call device_boot, then retry.';
 
 const APP_INSTALL_DESCRIPTION =
-  'Installs an Android .apk onto a booted device, replacing an existing install of the same app. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE. `device` is ' +
+  'Installs an Android .apk onto a booted device, replacing an existing install of the same app. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE: app_install_from_store is the iPhone way. `device` is ' +
   'the AVD name or adb serial from device_list; `path` is the absolute path of an .apk on the machine running ' +
   'this server (not on the device). Returns `{ app: { file } }`. Errors: INVALID_ARGUMENT — the path is not ' +
   'absolute, does not end in .apk, or the file does not exist; APP_INSTALL_FAILED — the device rejected the ' +
   "package, and the message carries Android's reason; DEVICE_NOT_BOOTED — call device_boot, then retry; " +
   'DEVICE_NOT_FOUND — check device_list; COMMAND_TIMEOUT — the install did not finish in 35 s.';
+
+const APP_INSTALL_FROM_STORE_DESCRIPTION =
+  "Installs a free app from the App Store onto an iPhone. `device` is the iPhone's UDID from device_list; `app` is " +
+  'the numeric App Store id (e.g. 6753717048) or an apps.apple.com link that contains id<digits>. Android uses ' +
+  'app_install with an .apk instead. Free apps only: a priced or otherwise unrecognised offer is refused with ' +
+  'APP_INSTALL_FAILED and nothing is tapped. Tell the person BEFORE calling that they must confirm the install on ' +
+  'the phone (it asks for the Apple ID password in a sheet); the call waits up to 50 s for that and the app to ' +
+  'appear. This tool never types a password and never taps a price or Buy. Returns `{ app: { id } }` with the ' +
+  'bundle id of the new app. An app that already shows Open is refused with APP_INSTALL_FAILED: use app_info or ' +
+  'app_launch. Errors: INVALID_ARGUMENT — not a numeric id or an apps.apple.com link, or the device is not an ' +
+  'iPhone; APP_INSTALL_FAILED — the store page is unavailable, shows no Get button, or is not a free offer; ' +
+  'COMMAND_TIMEOUT — the app did not appear in time, so confirm on the phone, then check with app_info or call ' +
+  'again; APPIUM_UNAVAILABLE — Appium is not reachable; APP_CONTROL_FAILED — the phone refused, unlock it and try ' +
+  'again; DEVICE_NOT_BOOTED — call device_boot, then retry.';
 
 const APP_CLEAR_DATA_DESCRIPTION =
   'Clears all stored data of an installed app on a booted Android device and leaves the app installed. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE. ' +
@@ -72,6 +87,7 @@ export interface AppToolUseCases {
   readonly launchApp: Pick<LaunchApp, 'execute'>;
   readonly terminateApp: Pick<TerminateApp, 'execute'>;
   readonly installApp: Pick<InstallApp, 'execute'>;
+  readonly installAppFromStore: Pick<InstallAppFromStore, 'execute'>;
   readonly clearAppData: Pick<ClearAppData, 'execute'>;
   readonly uninstallApp: Pick<UninstallApp, 'execute'>;
 }
@@ -103,6 +119,12 @@ export function appTools(useCases: AppToolUseCases): ToolDefinition[] {
       description: APP_INSTALL_DESCRIPTION,
       inputShape: { device: z.string(), path: z.string() },
       run: (input) => useCases.installApp.execute(input),
+    }),
+    defineTool({
+      name: 'app_install_from_store',
+      description: APP_INSTALL_FROM_STORE_DESCRIPTION,
+      inputShape: { device: z.string(), app: z.string() },
+      run: (input) => useCases.installAppFromStore.execute(input),
     }),
     defineTool({
       name: 'app_clear_data',

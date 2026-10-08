@@ -625,3 +625,36 @@ describe('AppiumSession.appDetails', () => {
     await expect(session.appDetails(UDID, BUNDLE)).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
   });
 });
+
+describe('AppiumSession.userAppIds', () => {
+  const apps = (map: Record<string, unknown>): Reply => ({ body: { value: map } });
+
+  it('lists the user apps and returns their bundle ids', async () => {
+    const { session, calls } = scripted([opened('s1'), apps({ 'net.osmand.maps': {}, 'ph.telegra.Telegraph': {} })]);
+    expect(await session.userAppIds(UDID)).toEqual(['net.osmand.maps', 'ph.telegra.Telegraph']);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(JSON.parse(calls[1]?.body ?? 'null')).toEqual({ script: 'mobile: listApps', args: [{ applicationType: 'User' }] });
+  });
+
+  it('gives APP_CONTROL_FAILED when Appium returns no app list', async () => {
+    const { session } = scripted([opened('s1'), { body: { value: null } }]);
+    await expect(session.userAppIds(UDID)).rejects.toMatchObject({ code: 'APP_CONTROL_FAILED' });
+  });
+
+  it('keeps APPIUM_UNAVAILABLE as it is', async () => {
+    const { session } = scripted([new Error('connect ECONNREFUSED')]);
+    await expect(session.userAppIds(UDID)).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+  });
+});
+
+describe('AppiumSession.openUrl for the App Store page (horizon 40 probe, case A1)', () => {
+  it('sends exactly the recorded request: POST execute/sync with mobile: deepLink and only the itms-apps url', async () => {
+    const { session, calls } = scripted([opened('s1'), { body: { value: null } }]);
+    await session.openUrl(UDID, 'itms-apps://apps.apple.com/app/id6753717048');
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(JSON.parse(calls[1]?.body ?? 'null')).toEqual({
+      script: 'mobile: deepLink',
+      args: [{ url: 'itms-apps://apps.apple.com/app/id6753717048' }],
+    });
+  });
+});

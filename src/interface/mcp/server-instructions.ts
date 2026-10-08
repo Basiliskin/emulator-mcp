@@ -8,5 +8,4 @@ Rules:
 - Sign in with ui_type_secret after focusing the field with ui_tap_element (\`totp\` for a configured code field); no screenshot or ui_dump between typing and the sign-in tap. Hand over at Google sign-in, other codes, payment, no Secret.
 - Never ask for credentials in chat or type them via ui_type.
 - A FLAG_SECURE screen refusing capture: move on.
-- open_url opens a link.
-- An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, app_uninstall, open_url and ui_press_key (home, volume_up, volume_down); others refuse it (UNSUPPORTED_ON_PHYSICAL_DEVICE), do not retry.`;
+- An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, app_uninstall, app_install_from_store, open_url and ui_press_key (home, volume_up, volume_down); others refuse it (UNSUPPORTED_ON_PHYSICAL_DEVICE), do not retry.`;

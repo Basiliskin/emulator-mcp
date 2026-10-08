@@ -79,3 +79,5 @@
 - 2026-10-08 | horizon 38 | completed | 2 phases | open_url on the iPhone via mobile: deepLink; no-handler gives URL_NOT_HANDLED; smoke ran (locked phone, tel:/mailto: via tool not run)
 - 2026-10-08 | horizon 39 | planned | 2 phases (probe uninstall on the phone with a throwaway app; app_uninstall on iPhone); template of horizon 38; no critic gate — see horizon-39 roadmap.md
 - 2026-10-08 | horizon 39 | completed | 2 phases | app_uninstall on the iPhone via mobile: removeApp; Appium replies true even for absent ids, so no APP_NOT_INSTALLED; smoke ran (protected app, Android, locked phone not run)
+- 2026-10-08 | horizon 40 | planned | 3 phases (probe store install on the phone; adapter; tool and smoke); template of horizon 39; no critic gate — see horizon-40 roadmap.md
+- 2026-10-08 | horizon 40 | completed | 3 phases | app_install_from_store on the iPhone (Get tap, person confirms on phone, new bundle id by app-list diff); smoke not run, no person at the phone — see horizon-40 roadmap.md

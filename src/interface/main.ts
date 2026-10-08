@@ -10,6 +10,7 @@ import { GetAppInfo } from '../application/get-app-info.js';
 import { GetScreenInfo } from '../application/get-screen-info.js';
 import { GetDeviceStatus } from '../application/get-device-status.js';
 import { InstallApp } from '../application/install-app.js';
+import { InstallAppFromStore } from '../application/install-app-from-store.js';
 import { LaunchApp } from '../application/launch-app.js';
 import { ListDevices } from '../application/list-devices.js';
 import { OpenUrl } from '../application/open-url.js';
@@ -25,6 +26,7 @@ import { TypeSecret } from '../application/type-secret.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
 import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
+import { IosStoreAppInstaller } from '../infrastructure/ios/ios-store-app-installer.js';
 import { IosAppUninstaller } from '../infrastructure/ios/ios-app-uninstaller.js';
 import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
@@ -130,6 +132,7 @@ async function main(): Promise<void> {
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
   const appiumSession = new AppiumSession(fetch, () => readAppiumSettings(process.env));
+  const storeInstaller = new IosStoreAppInstaller(appiumSession, { timeoutMs: 50_000, pollIntervalMs: 2_000, pageSettleMs: 4_000 });
   const platformUninstaller = new PlatformAppUninstaller(new IosAppUninstaller(appiumSession), uninstaller);
   const inspector = new PlatformAppInspector(new IosAppInspector(appiumSession), new AndroidAppInspector(adb));
   const terminator = new PlatformAppTerminator(new IosAppTerminator(appiumSession), new AndroidAppTerminator(adb));
@@ -160,6 +163,7 @@ async function main(): Promise<void> {
       launchApp: new LaunchApp([catalog, iosCatalog], launcher),
       terminateApp: new TerminateApp([catalog, iosCatalog], terminator),
       installApp: new InstallApp([catalog, iosCatalog], installer),
+      installAppFromStore: new InstallAppFromStore([catalog, iosCatalog], storeInstaller),
       clearAppData: new ClearAppData([catalog, iosCatalog], clearer),
       uninstallApp: new UninstallApp([catalog, iosCatalog], platformUninstaller),
     }),

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { DeviceDto } from '../../application/device-dto.js';
 import type { AppInfo } from '../../application/get-app-info.js';
+import { AppId } from '../../domain/app/app-id.js';
 import { ConnectDevice } from '../../application/connect-device.js';
 import { HOST_RULE } from '../../domain/device/remote-host.js';
 import { PORT_RULE } from '../../domain/device/remote-port.js';
@@ -37,6 +38,7 @@ function realDefinitions() {
   const launchApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const terminateApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const installApp = { execute: vi.fn((input: { device: string; path: string }) => Promise.resolve({ app: { file: input.path } })) };
+  const installAppFromStore = { execute: vi.fn(() => Promise.resolve({ app: { id: AppId.parse('com.example.app') } })) };
   const clearAppData = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const uninstallApp = { execute: vi.fn(() => Promise.resolve({ app: { id: 'com.example.app' } })) };
   const pressKey = { execute: vi.fn((input: { device: string; key: string }) => Promise.resolve({ key: input.key })) };
@@ -62,7 +64,7 @@ function realDefinitions() {
   const connectDevice = { execute: vi.fn((input: { host: string; port: number | string }) => Promise.resolve({ device: { ...device, id: `${input.host}:${input.port}`, remote: true as const } })) };
   const definitions = [
     ...deviceTools({ listDevices, bootDevice, getDeviceStatus, shutdownDevice }),
-    ...appTools({ getAppInfo, launchApp, terminateApp, installApp, clearAppData, uninstallApp }),
+    ...appTools({ getAppInfo, launchApp, terminateApp, installApp, installAppFromStore, clearAppData, uninstallApp }),
     ...uiTools({ pressKey }),
     ...permissionTools({ setPermission }),
     ...textTools({ typeText }),
@@ -104,7 +106,7 @@ describe('Server instructions', () => {
   });
 
   it('lists screen_info and screen_wait_for_change among the Tools an iPhone supports', () => {
-    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, app_uninstall, open_url and ui_press_key (home, volume_up, volume_down)');
+    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, app_uninstall, app_install_from_store, open_url and ui_press_key (home, volume_up, volume_down)');
   });
 
   it('tells the agent a Physical Device is refused and not to retry', () => {
@@ -140,7 +142,7 @@ describe('App dataset skill', () => {
 });
 
 describe('Tool definitions', () => {
-  it('lists the twenty-three Tools in the order agents see them', () => {
+  it('lists the twenty-four Tools in the order agents see them', () => {
     expect(realDefinitions().definitions.map((definition) => definition.name)).toEqual([
       'device_list',
       'device_boot',
@@ -150,6 +152,7 @@ describe('Tool definitions', () => {
       'app_launch',
       'app_terminate',
       'app_install',
+      'app_install_from_store',
       'app_clear_data',
       'app_uninstall',
       'ui_press_key',
@@ -178,6 +181,7 @@ describe('Tool definitions', () => {
       expect(requiredArguments(byName(definitions, name))).toEqual(['device', 'appId']);
     }
     expect(requiredArguments(byName(definitions, 'app_install'))).toEqual(['device', 'path']);
+    expect(requiredArguments(byName(definitions, 'app_install_from_store'))).toEqual(['device', 'app']);
     expect(requiredArguments(byName(definitions, 'ui_press_key'))).toEqual(['device', 'key']);
     expect(requiredArguments(byName(definitions, 'set_permission'))).toEqual(['device', 'appId', 'permission', 'action']);
     expect(requiredArguments(byName(definitions, 'ui_type'))).toEqual(['device', 'text']);
@@ -203,6 +207,7 @@ describe('Tool definitions', () => {
     ['app_info', ['installed: false', 'versionCode', 'versionName', 'not returned', 'DEVICE_NOT_BOOTED', 'device_boot', 'iPhone', 'bundle id', 'display name', 'icon', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED']],
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'iPhone', 'bundle id', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED']],
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot', 'iPhone', 'bundle id', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED']],
+    ['app_install_from_store', ['free app', 'iPhone', 'BEFORE calling', 'confirm the install on the phone', 'never types a password', 'never taps a price or Buy', 'Free apps only', 'priced', 'app_install with an .apk', 'APP_INSTALL_FAILED', 'COMMAND_TIMEOUT', 'APPIUM_UNAVAILABLE', 'app_info']],
     ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
     ['app_uninstall', ['Uninstalls an installed app', 'iPhone', 'bundle id', 'permanently deletes', 'only a bundle id the user named', 'does not prove', 'protected iPhone app was not tried', 'APP_NOT_INSTALLED', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED', 'app_info', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT', 'an iPhone accepts only home, volume_up and volume_down', 'UNSUPPORTED_ON_PHYSICAL_DEVICE', 'INPUT_FAILED', 'APPIUM_UNAVAILABLE']],

@@ -1,0 +1,71 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-40-physical-iphone-store-install-roadmap.json",
+  "roadmapRevision": 0,
+  "roadmapTask": "Plan horizon 40: install a free App Store app on the Physical iPhone (app_install_from_store)",
+  "createdAt": "2026-10-08T11:38:36Z",
+  "updatedAt": "2026-10-08T11:47:55Z",
+  "phases": [
+    {
+      "phaseId": "ios-store-install-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T11:38:36Z",
+      "baseRef": "bb8e163c776998367f9cae7de07c26710cc2f043",
+      "baseDirty": true,
+      "notes": "already dirty: horizon 39 work (src, docs/smoke h39, roadmap files), state.md, horizon-40 roadmap files. Free app named by the person: Plank, https://apps.apple.com/us/app/plank/id6753717048 Changed: docs/smoke/horizon-40-ios-store-install-probe.md (new). Ran on the real phone: Get tapped once on Plank (id6753717048); the person typed the Apple ID password on the phone; app au.com.ocunecu.planker appeared at 140.8 s. Not run: decline/ignore, Appium stopped, paid-app page, cloud button. Apple ID email removed from the document. Graded by subagent, no demotions; timeout advice made a single choice (50 s) after grading.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-08T11:44:22Z",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "dimensionId": "only-free-app-tapped",
+            "score": 9,
+            "minScore": 9,
+            "pass": true
+          },
+          {
+            "dimensionId": "captures-are-real",
+            "score": 8,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "dimensionId": "decisions-stated",
+            "score": 8,
+            "minScore": 7,
+            "pass": true
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-store-install-adapter",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-08T11:45:48Z",
+      "baseRef": "bb8e163c776998367f9cae7de07c26710cc2f043",
+      "baseDirty": true,
+      "notes": "already dirty at start: state.md (M); untracked horizon-40 roadmap/ledger files and docs/smoke/horizon-40-ios-store-install-probe.md. Changed: src/domain/app/store-app-reference(.test).ts, store-app-installer.ts, src/application/install-app-from-store(.test).ts, src/infrastructure/ios/ios-store-app-installer(.test).ts, appium-session(.test).ts (userAppIds only); appended an Adapter gaps section to docs/smoke/horizon-40-ios-store-install-probe.md. Adds StoreAppReference rule, StoreAppInstaller port, InstallAppFromStore use case and IosStoreAppInstaller (taps only an exact visible Get, polls app list, COMMAND_TIMEOUT on timeout). preHealRef=736d6bee3b93fd425a5a4bf1968f4d1382aa9989",
+      "gateRun": [
+        "npm run check: pass"
+      ],
+      "unplannedFiles": [],
+      "failures": [
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "request-matches-probe"
+          ],
+          "detail": "request-matches-probe 6 < 8: no test pins the probe A1 open-page request path and body",
+          "at": "2026-10-08T11:48:40Z"
+        }
+      ]
+    },
+    {
+      "phaseId": "ios-store-install-tool",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}
