@@ -26,13 +26,16 @@ Server spawned as `node dist/interface/main.js` over MCP stdio by a one-off clie
 | 2 | same call | `id` is the UDID, `name` is `Sergey Phone` |
 | 3 | `device_status` `00008110-000C65C82132801E` | `{"ok":true,"device":{…,"name":"Sergey Phone","state":"booted","type":"physical"}}` |
 | 4 | `device_status` `Sergey Phone` | `{"ok":false,"error":{"code":"INVALID_ARGUMENT","message":"Invalid device id: \"Sergey Phone\"",…}}` |
-| 5 | unplugged run | not run: the phone was not unplugged during this session |
+| 5a | `device_list` and `device_status` after unplugging USB only | phone still listed `booted`; `devicectl` reports `transportType: localNetwork`, `tunnelState: connected`, so the phone stayed connected over the network and prediction 5 does not hold for a phone reachable over the network |
+| 5b | same calls after powering the phone off | `device_list` shows only the emulator; `device_status` with the UDID: `{"ok":false,"error":{"code":"DEVICE_NOT_FOUND","message":"No device named or addressed 00008110-000C65C82132801E",…}}`; `devicectl` shows the phone with `tunnelState: unavailable` |
 
 ## Verdicts
 
 - 1, 2, 3, 4 confirmed on the real phone.
-- 5 not run; the absent case is covered only by `ios-physical-device-catalog.test.ts` against the fixture.
-- `booted` means connected over USB; the lock state was not read.
+- 5b confirmed: with the phone powered off it is absent and `device_status` says `DEVICE_NOT_FOUND`.
+- 5a: unplugging USB does not remove a phone that is also reachable over the local network.
+- So `booted` means connected over USB or the local network; the descriptions now say so.
+- `booted` means connected over USB or the local network; the lock state was not read.
 
 ## Open questions
 

@@ -9,7 +9,7 @@ const DEVICECTL_ARGS = ['devicectl', 'list', 'devices', '--quiet', '--json-outpu
 const LIST_TIMEOUT_MS = 15_000;
 
 /**
- * Lists iPhones that are connected over USB, using Xcode's devicectl. A machine without Xcode lists none.
+ * Lists iPhones that are connected over USB or the local network, using Xcode's devicectl. A machine without Xcode lists none.
  * Booted means connected; whether the phone is locked cannot be read without an Appium session.
  */
 export class IosPhysicalDeviceCatalog implements DeviceCatalog {

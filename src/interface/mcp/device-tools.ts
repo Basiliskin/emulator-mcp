@@ -6,7 +6,7 @@ import type { ShutdownDevice } from '../../application/shutdown-device.js';
 import { defineTool, type ToolDefinition } from './tool-definition.js';
 
 const DEVICE_LIST_DESCRIPTION =
-  'Lists Android emulators and the iPhone connected by USB (iOS simulators to follow). A running emulator\'s `id` is its adb serial ' +
+  'Lists Android emulators and the connected iPhone (iOS simulators to follow). A running emulator\'s `id` is its adb serial ' +
   "(e.g. emulator-5554); a shut-down emulator's `id` is its AVD name. `name` is the AVD name in both " +
   'cases and stays the same across boot, so use `name` to match an entry before and after boot. ' +
   "A Physical Device (`type` is 'physical') has its UDID as `id` and the name its owner gave it as `name`; " +
@@ -19,7 +19,7 @@ const DEVICE_BOOT_DESCRIPTION =
 
 const DEVICE_STATUS_DESCRIPTION =
   'Reports the current state of one device by AVD name, adb serial or, for a Physical Device, UDID. `booted` means adb reports the device ' +
-  'online; only device_boot waits for boot completion. For a Physical Device `booted` means connected over USB, not unlocked.';
+  'online; only device_boot waits for boot completion. For a Physical Device `booted` means connected (by USB or the local network), not unlocked.';
 
 const DEVICE_SHUTDOWN_DESCRIPTION =
   'Stops a running Android emulator and waits until it is gone. `device` is the AVD name or adb serial. ' +

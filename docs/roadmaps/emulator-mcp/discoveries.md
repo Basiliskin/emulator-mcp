@@ -373,3 +373,4 @@
 - 2026-10-08 | horizon 30 | devicectl | Xcode 27 'devicectl list devices --json-output' lists the phone (reality 'physical', connection.state 'connected') plus simulators; owner name only in deprecated deviceProperties.name [live capture]
 - 2026-10-08 | horizon 30 | Device model | RunningDevice.name is DeviceId (no spaces), DTO name is name ?? address, every use case gets [catalog]; no HTTP client or Appium code exists [src/domain/device/device.ts]
 - 2026-10-08 | horizon 30 | devicectl | Owner name is also in non-deprecated properties.state.name (live capture); parser reads it first, then deviceProperties.name, then marketingName; '--quiet --json-output -' gives clean stdout [live capture]
+- 2026-10-08 | horizon 30 | devicectl | A paired phone stays 'connected' after USB unplug when transportType is localNetwork; descriptions saying 'connected by USB' are too narrow [live smoke]
