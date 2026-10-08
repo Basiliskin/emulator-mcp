@@ -104,7 +104,7 @@ describe('Server instructions', () => {
   });
 
   it('lists screen_info and screen_wait_for_change among the Tools an iPhone supports', () => {
-    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate and ui_press_key (home, volume_up, volume_down)');
+    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, open_url and ui_press_key (home, volume_up, volume_down)');
   });
 
   it('tells the agent a Physical Device is refused and not to retry', () => {
@@ -215,7 +215,7 @@ describe('Tool definitions', () => {
     ['ui_swipe', ['screen_screenshot', 'shownSize', 'screenSize', 'start_x', 'end_y', 'duration_ms', '300', '5000', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND', 'iPhone', 'points', 'ui_dump']],
     ['ui_dump', ['screenSize', 'elements', 'bounds', 'real screen pixels', 'points', 'iPhone', 'APPIUM_UNAVAILABLE', 'ui_tap', 'image_width', 'UI_DUMP_FAILED', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT']],
     ['ui_tap_element', ['ui_dump', 'ui_tap for a tap by coordinates', 'ELEMENT_NOT_FOUND', 'ELEMENT_NOT_UNIQUE', 'nothing is tapped', 'neither scrolls nor waits', SELECTOR_RULE, 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot']],
-    ['open_url', [URL_RULE, 'accepted the intent', 'not that a page loaded', 'URL_NOT_HANDLED', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'screen_screenshot']],
+    ['open_url', [URL_RULE, 'iPhone', 'UDID', 'accepted the URL', 'not that a page loaded', 'default browser', 'tel:', 'mailto:', 'APPIUM_UNAVAILABLE', 'APP_CONTROL_FAILED', 'URL_NOT_HANDLED', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'screen_screenshot']],
     ['screen_info', ['package', 'activity', 'screen_signal', 'null', 'not an error', 'screen_wait_for_change', 'iPhone', 'bundle id', 'status bar', 'APPIUM_UNAVAILABLE', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'UI_DUMP_FAILED', 'device_boot']],
     ['screen_wait_for_change', ['changed', 'false', 'not an error', 'overshoot', 'open_url', 'timeout_ms', 'poll_interval_ms', 'cancelled', 'iPhone', '8 to 9 s', 'status bar', 'APPIUM_UNAVAILABLE', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],

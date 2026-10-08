@@ -1,0 +1,16 @@
+# Horizon 38 — Physical iPhone open_url smoke run
+
+Date: 2026-10-08
+Status: **ran** for cases 1–5; **not run**: a locked phone, and the dialog schemes `tel:` and `mailto:` through the tool (the probe document covers them with raw Appium calls). Device "Sergey Phone" (iPhone 13 Pro), UDID `00008110-000C65C82132801E`, USB, Appium 3.8.0 on `http://127.0.0.1:4723`, built server (`npm run build`) `node dist/interface/main.js` driven over MCP stdio from one client process (one Appium session shared by cases 1–4; case 5 is a second server process). Elapsed times are wall-clock around the `open_url` call, measured by the driver script. Before cases 1–4 `app_launch com.apple.Preferences` put Settings in front. "Foreground afterwards" is the `package` of a `screen_info` call made right after; it can lag the real foreground app on this phone (H36, H37), so cases 1–2 only show the app `screen_info` reported.
+
+| # | Call | Expected | Result |
+|---|---|---|---|
+| 1 | `open_url` `https://example.com/` | Opens in the default browser | Ran. 0.31 s. `{"ok":true,"url":"https://example.com/"}`. Foreground afterwards: `com.google.chrome.ios` (the default browser on this phone, not Safari). |
+| 2 | `open_url` `https://example.com/a?b=1&c=%20x#frag` | Opens, URL returned verbatim | Ran. 0.80 s. `{"ok":true,"url":"https://example.com/a?b=1&c=%20x#frag"}`. Foreground afterwards: `com.google.chrome.ios`. |
+| 3 | `open_url` `nohandler://x` | `URL_NOT_HANDLED` | Ran. 0.27 s. `{"ok":false,"error":{"code":"URL_NOT_HANDLED","message":"No app on the iPhone can open this URL","hint":"Install an app that handles the URL scheme, or use a different URL"}}`. Foreground afterwards: `com.apple.Preferences`, unchanged. |
+| 4 | `open_url` `"   "` (blank) | `INVALID_ARGUMENT` before any request | Ran. 0.17 s. `INVALID_ARGUMENT`: `Invalid url: "   "` with the URL rule as hint; nothing was sent to the phone. Foreground afterwards: `com.apple.Preferences`, unchanged. |
+| 5 | `open_url` `https://example.com/` with `APPIUM_URL=http://127.0.0.1:4799` (nothing listening) | `APPIUM_UNAVAILABLE` | Ran. 0.19 s. `APPIUM_UNAVAILABLE`: "Appium did not answer at http://127.0.0.1:4799: fetch failed", hint names the Appium start command. No foreground read (nothing was sent to the phone). |
+| 6 | `open_url` `tel:` / `mailto:` / a custom scheme with a dialog | Reply `{ url }` while a dialog waits | **Not run** through the tool. The probe (B4, B5, D1, D2) recorded both with raw Appium: reply `null`, then a "Call / Cancel" dialog or Mail; the tool would return `{ url }` for them, as its description says. |
+| 7 | `open_url` with the phone locked | Unknown | **Not run**: locking the phone from here is not possible (probe section E: `mobile: lock` timed out). The real reply of a locked phone is still unknown. |
+
+What did nothing or needed a person, per the probe: `tel:` shows a dialog that waits for a tap, `mailto:` opens Mail, `prefs:root=General` is answered like a scheme nobody handles (`URL_NOT_HANDLED`) although Settings exists, and `http://` answers success without a usable page. Non-ASCII and over-long URLs are refused by the Url rule before they reach the phone, although the phone would open them. The phone was left on Settings.

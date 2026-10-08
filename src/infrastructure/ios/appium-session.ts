@@ -27,6 +27,7 @@ type ReadFailureCode =
   | 'APP_CONTROL_FAILED';
 
 const NOT_INSTALLED_MARKER = 'returned nil for';
+const NO_URL_HANDLER_MARKER = 'LSApplicationWorkspaceErrorDomain Code=115';
 
 type ReadResult = { kind: 'value'; value: unknown } | { kind: 'invalid-session'; message: string };
 
@@ -109,6 +110,20 @@ export class AppiumSession {
     } catch (error) {
       if (error instanceof DomainError && error.code === 'APP_CONTROL_FAILED' && error.message.includes(NOT_INSTALLED_MARKER)) {
         throw new DomainError('APP_NOT_INSTALLED', `${bundleId} is not installed on the iPhone`, 'Check the id with app_info.');
+      }
+      throw error;
+    }
+  }
+
+  async openUrl(udid: string, url: string): Promise<void> {
+    const body = JSON.stringify({ script: 'mobile: deepLink', args: [{ url }] });
+    try {
+      await this.withSession(udid, 'APP_CONTROL_FAILED', (settings, sessionId) =>
+        this.read(settings, sessionId, 'APP_CONTROL_FAILED', 'POST', '/execute/sync', body),
+      );
+    } catch (error) {
+      if (error instanceof DomainError && error.code === 'APP_CONTROL_FAILED' && error.message.includes(NO_URL_HANDLER_MARKER)) {
+        throw new DomainError('URL_NOT_HANDLED', 'No app on the iPhone can open this URL', 'Install an app that handles the URL scheme, or use a different URL');
       }
       throw error;
     }

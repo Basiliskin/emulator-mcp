@@ -1,0 +1,342 @@
+{
+  "task": "Plan horizon 38: open_url on the Physical iPhone",
+  "analysis": {
+    "objective": "Make open_url work on the USB-connected Physical iPhone through Appium, reusing the Android Url rule, the OpenUrl use case and the Appium session, with every Appium reply first recorded by hand on the phone.",
+    "successDefinition": "Done when: (1) a probe document records, from the real phone, the Appium request and reply for opening an https URL, a URL with characters the Android rule allows (query, fragment, space-free punctuation), a scheme no app handles, a scheme another app handles, an empty or malformed URL and the locked-phone case, together with what the foreground app is afterwards; (2) open_url accepts the iPhone's UDID and a URL and opens it on the phone, returning { url } as on Android; (3) a URL the phone has no handler for gives URL_NOT_HANDLED only if the probe showed a distinct reply, every other failed open is APP_CONTROL_FAILED; (4) an unreachable Appium is APPIUM_UNAVAILABLE; (5) the open_url Tool description and the server instructions say what the iPhone really supports and what it does not (gaps stated from the probe), and a smoke document records a real run or says it was not run; Android behaviour and Android JSON are unchanged.",
+    "assumptions": [
+      "Planned from horizon 37 (physical-iphone-launch-terminate-app-info) as a template (plan --like)",
+      "The Appium command that opens a URL on the iPhone (for example mobile: deepLink, or a driver URL command, or opening Safari with mobile: launchApp then typing) is NOT yet recorded anywhere; a hand-run probe phase records it and its failure replies before any code depends on it, as horizons 33, 35 and 37 did.",
+      "The existing Url value object (printable ASCII plus newline, max 2048, the Android quoting evidence) and the OpenUrl use case are reused unchanged; a URL the Url rule refuses is refused on the iPhone too and any URL the phone could open but the rule refuses (non-ASCII) is recorded as a gap, not fixed here.",
+      "A no-handler reply on the phone maps to the existing URL_NOT_HANDLED only if the probe shows a reply distinct from other failures; every other failed open reuses APP_CONTROL_FAILED (added in horizon 37, hint: unlock the phone and try again). If the probe shows that hint does not fit, the plan is amended before execution; the user can redirect the code name.",
+      "If the probe shows iOS asks the person for confirmation (an 'Open in <app>?' system dialog) for non-http schemes, the Tool opens the URL and reports only what Appium returned; dismissing the dialog is not built, and the description states the gap.",
+      "The success of open_url on the iPhone means Appium accepted the command; the foreground app afterwards is read in the smoke only, not in the Tool.",
+      "Items were proposed by the skill from the agreed build order, not requested by the user."
+    ],
+    "risks": [
+      "The phone must be online, unlocked, with Appium running and UI Automation on; if not, the probe and smoke cannot run and the phase is blocked or marks the case not run, never filled in from documentation.",
+      "iOS may show a confirmation dialog for custom schemes or universal links, so Appium may reply success while nothing has opened; the probe records the foreground bundle id afterwards for every case and the Decisions section states which cases are unreliable.",
+      "Appium may report a no-handler URL only in free text, or not at all; the signature must be taken verbatim from the probe and asserted exactly in tests, and if there is none URL_NOT_HANDLED is not emitted on the phone.",
+      "The first call on a fresh Appium session took 22.7 s (horizon 32) and a call can exceed the 30 s client limit; the smoke measures real elapsed times.",
+      "AppiumSession is edited again; every existing read, gesture, typing, button and app request must stay byte-identical.",
+      "SERVER_INSTRUCTIONS has a hard 1500-character limit (horizon 37 hit it twice); adding open_url to the iPhone list on line 12 must be checked against it early.",
+      "Phase ios-open-url touches 12 files, above the usual 10; it is one slice by the horizon-37 pattern."
+    ],
+    "outOfScope": [
+      "app_uninstall on the iPhone (later horizon in the agreed order)",
+      "Dataset skill and agent rules for the iPhone (later horizon in the agreed order)",
+      "Dismissing or answering iOS confirmation dialogs",
+      "Loosening the Url rule for non-ASCII or very long URLs on the iPhone",
+      "Choosing which browser or app opens an http URL; reading the foreground app inside the Tool",
+      "app_install, app_clear_data and set_permission on the iPhone (already refused with UNSUPPORTED_ON_PHYSICAL_DEVICE)",
+      "Starting Appium for the user; any reset of the phone",
+      "Changing any Android adapter, Android command or Android JSON shape"
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same bounded context as horizons 30-37: devices, app control and the per-platform capability matrix, with a rule a QA engineer would name (an address nobody handles is an error, not a silent success).",
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "meaning": "The real iPhone connected by USB, driven through Appium."
+      },
+      {
+        "term": "Url",
+        "meaning": "The address an agent passes to open_url, validated by the one Url rule (printable ASCII plus newline, up to 2048 characters)."
+      },
+      {
+        "term": "URL Handler",
+        "meaning": "The app on the device that opens a given URL; on the iPhone this may need the person's confirmation."
+      },
+      {
+        "term": "Foreground App",
+        "meaning": "The app in front after the open, read in the smoke from the page source bundle id."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "Routing pattern",
+      "finding": "Horizons 34 to 37 routed gestures, keys, the foreground reader and app commands with an Ios adapter, a Platform router that switches on isPhysical(device), a routing test with calls equal [] on the unused side and wiring in main.ts.",
+      "filePath": "src/infrastructure/app/platform-app-launcher.ts",
+      "implication": "IosUrlOpener and PlatformUrlOpener follow the same shape; the router goes in a new src/infrastructure/url folder beside the Android opener's use case."
+    },
+    {
+      "area": "Existing open_url",
+      "finding": "OpenUrl takes a catalog list and a UrlOpener port, looks the device up with lookUpBootedDevice, parses Url, then opens; main.ts builds it with [catalog] and AndroidUrlOpener, so the phone currently gets DEVICE_NOT_FOUND.",
+      "filePath": "src/application/open-url.ts",
+      "implication": "Only the catalog list and the opener change in the wiring; the use case and the Url rule keep their shape."
+    },
+    {
+      "area": "Appium session",
+      "finding": "AppiumSession wraps every request in withSession: cached session, one lost-session retry, APPIUM_UNAVAILABLE for an unreachable server, and maps other failures; launchApp, terminateApp and appDetails were added in horizon 37.",
+      "filePath": "src/infrastructure/ios/appium-session.ts",
+      "implication": "openUrl is added on the same path with existing requests untouched."
+    },
+    {
+      "area": "Existing error codes",
+      "finding": "URL_NOT_HANDLED exists (added in horizon 20); APP_CONTROL_FAILED, APPIUM_UNAVAILABLE and UNSUPPORTED_ON_PHYSICAL_DEVICE exist; a code is added only by the first tool that emits it.",
+      "filePath": "src/domain/shared/errors.ts",
+      "implication": "No new code is planned; if the probe shows APP_CONTROL_FAILED's hint does not fit, the plan is amended before execution."
+    },
+    {
+      "area": "Url rule",
+      "finding": "Url accepts printable ASCII plus newline up to 2048 characters and rejects empty or whitespace-only; the rule came from the Android quoting probe.",
+      "filePath": "src/domain/url/url.ts",
+      "implication": "The iPhone shares the rule; URLs it would refuse but the phone would open are a recorded gap."
+    },
+    {
+      "area": "Probe document pattern",
+      "finding": "Horizon 37's probe recorded request, reply, timing and foreground bundle id per case, ended with one Decisions section, and its grade noted elided errors, merged rows and untimed cases.",
+      "filePath": "docs/smoke/horizon-37-ios-app-control-probe.md",
+      "implication": "The open_url probe copies the layout and fixes those three gaps."
+    },
+    {
+      "area": "Instructions size limit",
+      "finding": "SERVER_INSTRUCTIONS line 12 lists exactly the Tools the iPhone supports, is pinned by tool-definitions.test.ts and has a 1500-character cap that horizon 37 exceeded twice.",
+      "filePath": "src/interface/mcp/server-instructions.ts",
+      "implication": "Check the length when adding open_url to line 12 and trim wording as part of the same edit."
+    },
+    {
+      "area": "Timing",
+      "finding": "iPhone reads took 8 to 9.4 s and the first call on a fresh session took 22.7 s against a 30 s client limit.",
+      "filePath": "docs/smoke/horizon-37-physical-iphone-app-launch-smoke.md",
+      "implication": "The probe and smoke measure real elapsed times per call."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "ios-open-url-probe",
+      "order": 0,
+      "name": "Record how the iPhone opens a URL",
+      "goal": "Capture, from the real phone, the Appium command that opens a URL, its replies for handled, unhandled, malformed and locked cases, and the foreground app after each, before any code assumes them.",
+      "rationale": "Nothing is recorded about opening a URL through Appium on the phone; writing code from a guess is how horizon 33 nearly shipped a wrong mapper, so the real replies are recorded first, as in horizon 37's first phase.",
+      "filesAffected": [
+        "docs/smoke/horizon-38-ios-open-url-probe.md (new)"
+      ],
+      "changes": [
+        "Start Appium and a session as in docs/physical-iphone-setup.md; confirm the foreground bundle id with the page source as recorded in docs/smoke/horizon-33-ios-page-source-probe.md",
+        "By hand (curl to the session) try the candidate commands for opening https://example.com (mobile: deepLink with and without a bundle id, and any other Appium URL command the driver offers) and record each request body, Appium's reply, the elapsed time and the foreground bundle id read afterwards",
+        "Open one URL per kind: a plain https URL, a URL with query and fragment, a URL with a space-free punctuation set taken from the Url rule, a mailto: or tel: URL, a custom scheme with no handler (for example nohandler://x), a scheme another installed app handles, an empty string and a malformed string; record each reply verbatim and whether iOS showed a confirmation dialog (read from the page source)",
+        "Repeat one https open with the phone locked and record the reply, or mark the case not run with the reason",
+        "Record the longest URL that works and one URL the Url rule refuses but the phone would open (non-ASCII), as gaps",
+        "State at the end, in one Decisions section: the one command for opening a URL; the exact reply signature for a URL nobody handles (or that there is none); which cases need a dialog or silently do nothing; the gaps"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "The phone online, unlocked, USB, Appium running (docs/physical-iphone-setup.md)",
+        "docs/smoke/horizon-37-ios-app-control-probe.md as the pattern",
+        "docs/smoke/horizon-33-ios-page-source-probe.md for reading the foreground bundle id"
+      ],
+      "expectedResult": "docs/smoke/horizon-38-ios-open-url-probe.md exists with, for each URL kind, the request sent, Appium's real reply, elapsed time and the foreground bundle id, plus a Decisions section",
+      "dependsOn": [],
+      "rubric": [
+        {
+          "id": "captures-are-real",
+          "label": "Captures come from the phone",
+          "ruleStatement": "Every request and reply in the document was produced by a run on the phone, not written from documentation.",
+          "passCriteria": [
+            "Each case shows the request body and Appium's reply verbatim, with no elided error text",
+            "The document gives the date, device, iOS version and Appium and driver versions",
+            "Each case shows the foreground bundle id read afterwards from the page source",
+            "Elapsed time is shown per call, including the cases that were not timed in horizon 37's probe, and was measured, not estimated"
+          ],
+          "failureExamples": [
+            "A case filled in from Appium docs without being run",
+            "A reply paraphrased as 'worked' with no body",
+            "An error reply elided to '...' (horizon 37 elided its E1 error)"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "failure-cases-recorded",
+          "label": "Failure cases are covered",
+          "ruleStatement": "The document records what Appium answers for a URL nobody handles, a malformed URL, a scheme that needs a dialog and the locked phone.",
+          "passCriteria": [
+            "A no-handler case with its reply",
+            "An empty or malformed string case with its reply",
+            "A custom-scheme or non-http case that shows whether a confirmation dialog appears, with the page-source evidence",
+            "A locked-phone case with its reply, or an explicit not run with the reason",
+            "Every row is its own row; no two cases are merged into one line (horizon 37 merged rows)"
+          ],
+          "failureExamples": [
+            "Only the https success path recorded, so the URL_NOT_HANDLED signature has nothing real to match",
+            "Locked case listed as 'not tried' without saying why the phone was unavailable",
+            "Success reply recorded for a custom scheme while the foreground app afterwards shows nothing opened, and the document calls it success"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "decisions-stated",
+          "label": "Chosen command and gaps are stated",
+          "ruleStatement": "The document ends with one command, the exact no-handler signature (or its absence) and the gaps, so the next phase needs no guesswork.",
+          "passCriteria": [
+            "The open command is named in one place",
+            "The no-handler reply signature is quoted exactly, or the document says there is none",
+            "Every URL kind that silently does nothing or needs a dialog is listed as a gap",
+            "The header of the document agrees with the case results (no case marked ran in one place and not run in another), checked by reading both"
+          ],
+          "failureExamples": [
+            "The document lists three open commands and never says which one phase 1 should use",
+            "The header says all cases ran while the locked case says not run"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the phone is not available the phase is blocked, not filled in from documentation.",
+      "guardNotes": null
+    },
+    {
+      "id": "ios-open-url",
+      "order": 1,
+      "name": "Open a URL on iPhone",
+      "goal": "open_url accepts the iPhone's UDID and a URL, opens it through Appium, and reports a no-handler reply as URL_NOT_HANDLED (if the probe shows one) and any other failed command as APP_CONTROL_FAILED.",
+      "rationale": "One small slice across layers built on an established pattern: the OpenUrl use case, the Url rule, the UrlOpener port, AppiumSession and the Platform router pattern (horizons 34 to 37) all exist, so the iPhone needs one session method, one adapter, one router, the wiring, the description and a smoke run. It follows the probe, which recorded the exact command and replies.",
+      "filesAffected": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/infrastructure/ios/ios-url-opener.ts (new)",
+        "src/infrastructure/ios/ios-url-opener.test.ts (new)",
+        "src/infrastructure/url/platform-url-opener.ts (new)",
+        "src/infrastructure/url/platform-url-opener.test.ts (new)",
+        "src/interface/main.ts",
+        "src/interface/mcp/url-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-38-physical-iphone-open-url-smoke.md (new)"
+      ],
+      "changes": [
+        "Add AppiumSession.openUrl(udid, url), sending exactly the request the probe's Decisions section names, through the same session, lost-session retry and APPIUM_UNAVAILABLE path as the other methods; the reply matching the probe's no-handler signature throws URL_NOT_HANDLED (skip this branch if the probe found none); every other failed reply throws APP_CONTROL_FAILED; APPIUM_UNAVAILABLE propagates unchanged; existing session requests stay byte-identical",
+        "Add IosUrlOpener (implements UrlOpener): passes device.address and the Url to AppiumSession.openUrl; depends on a small interface, not on the concrete AppiumSession",
+        "Add PlatformUrlOpener: a Physical Device (isPhysical) goes to IosUrlOpener, every other device to AndroidUrlOpener",
+        "main.ts: build OpenUrl with [catalog, iosCatalog] and the platform opener (the OpenUrl construction and the new opener line only; declare the opener below appiumSession, as the typecheck failure in horizon 37 showed); leave every other use case unchanged",
+        "Rewrite OPEN_URL_DESCRIPTION in url-tools.ts: Android and iPhone, state the probe's gaps (dialogs, schemes that do nothing, non-ASCII refused), add APPIUM_UNAVAILABLE and APP_CONTROL_FAILED to its errors; update SERVER_INSTRUCTIONS line 12 so the iPhone list includes open_url and keep the text under 1500 characters; update the tool-definitions.test.ts keywords; add the open_url step to docs/physical-iphone-setup.md",
+        "Tests: the request body equals the probe's; the no-handler reply gives exactly URL_NOT_HANDLED, an unknown error reply gives exactly APP_CONTROL_FAILED, APPIUM_UNAVAILABLE passes through, a lost session is retried once; the Android opener is never called for a phone and IosUrlOpener never for Android (calls equal []), in both directions, asserting the returned value from the chosen side",
+        "Run the smoke on the phone: open an https URL, a URL with query and fragment, a no-handler scheme, an empty-after-rule refusal, then with Appium down; write each case as ran with timing, the returned JSON or error code and the foreground bundle id afterwards, or not run with the reason"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-open-url-probe complete (docs/smoke/horizon-38-ios-open-url-probe.md Decisions section)",
+        "src/infrastructure/ios/ios-app-launcher.ts and src/infrastructure/app/platform-app-launcher.ts as the pattern",
+        "The phone online and unlocked, Appium running (docs/physical-iphone-setup.md) for the smoke"
+      ],
+      "expectedResult": "open_url with the iPhone's UDID opens the URL and returns { url }; a URL nobody handles gives URL_NOT_HANDLED (or APP_CONTROL_FAILED if the probe found no distinct reply); Android answers are unchanged; the smoke document records a real run or states it was not run",
+      "dependsOn": [
+        "ios-open-url-probe"
+      ],
+      "rubric": [
+        {
+          "id": "android-path-unchanged",
+          "label": "Android open_url unchanged",
+          "ruleStatement": "Android devices never reach the iPhone opener and the Android open_url results are the same as before.",
+          "passCriteria": [
+            "A routing test asserts the iPhone opener is not called for an Android device and the Android opener is not called for a phone (calls equal [])",
+            "Routing is decided by the Physical Device flag (isPhysical), not by a device-id prefix",
+            "The router test asserts the returned or resolved value from the chosen side, not only that it was called, and covers both directions",
+            "Existing open-url and android-url-opener tests pass without edits to their expectations",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "Router decides by a UDID-length or id-prefix check instead of the Physical Device flag",
+            "AndroidUrlOpener given the phone's address and sent to adb",
+            "Only the phone direction tested"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "request-matches-probe",
+          "label": "Request and replies match the probe",
+          "ruleStatement": "The request the session sends is the one the probe recorded, and each recorded reply maps to exactly one code.",
+          "passCriteria": [
+            "A test asserts the request path and body equal the probe's open request",
+            "One test per reply asserts the exact thrown code: the no-handler signature gives URL_NOT_HANDLED, another Appium error gives APP_CONTROL_FAILED",
+            "APPIUM_UNAVAILABLE from the session propagates unchanged (asserted by code, never turned into APP_CONTROL_FAILED)",
+            "The no-handler signature in the test is copied verbatim from the probe document, and the matcher is as strict as that signature allows (not a loose substring shared with other errors)",
+            "Existing AppiumSession tests (screenshot, page source, tap, swipe, typing, buttons, app launch, terminate, details) pass without edits"
+          ],
+          "failureExamples": [
+            "A catch-all that turns APPIUM_UNAVAILABLE into APP_CONTROL_FAILED",
+            "Every failure mapped to URL_NOT_HANDLED because the test only used the no-handler reply",
+            "Test only asserts that a fetch fake was called",
+            "A matcher on a short substring that any Appium error could contain (horizon 37 launch matcher was graded slightly loose)"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-wiring",
+          "label": "Layers and wiring are narrow",
+          "ruleStatement": "Rules sit in the domain and application, Appium requests in infrastructure, the entry point only wires and describes, and only OpenUrl gets the iPhone catalog.",
+          "passCriteria": [
+            "The main.ts diff touches only the OpenUrl construction and the new platform opener, and the opener is declared after appiumSession",
+            "url-tools.ts holds only the description and schema, no rule",
+            "The Url value object and OpenUrl use case are unchanged; no I/O or Appium type in src/domain; the lint rule g1 passes",
+            "IosUrlOpener depends on a small interface, not the concrete AppiumSession",
+            "Descriptions and server-instructions line 12 list exactly the Tools that accept the phone, pinned by tool-definitions.test.ts, stay within the 1500-character limit, and do not say Android only for open_url"
+          ],
+          "failureExamples": [
+            "Another use case given iosCatalog in this phase, so it fails later with the Android path",
+            "Description still says Android only, or promises the URL opens when iOS may show a dialog",
+            "Instructions over 1500 characters found only at the final npm run check"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest",
+          "ruleStatement": "Every case is marked ran or not run with a reason; no result is written for a case that did not run, and the header agrees with the cases.",
+          "passCriteria": [
+            "Each ran case gives the call, the measured elapsed time, the returned JSON or error code verbatim and the foreground bundle id afterwards",
+            "Not-run cases give the reason",
+            "The header summary does not contradict any case line, checked by reading both",
+            "The document lists the URL kinds that silently did nothing or needed a dialog"
+          ],
+          "failureExamples": [
+            "Header says all cases ran while a case says not run (horizon 37 launch smoke had this)",
+            "Elapsed time estimated, not measured",
+            "Open claimed to work without reading the foreground app afterwards"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely the no-handler reply is matched too loosely or too strictly (or the instructions exceed 1500 characters); copy the probe's exact signature into the session test, fix the matcher against it, and run npm run check before the smoke.",
+      "guardNotes": null
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) a probe document records, from the real phone, the Appium request and reply for opening an https URL, a URL with characters the Android rule allows (query, fragment, space-free punctuation), a scheme no app handles, a scheme another app handles, an empty or malformed URL and the locked-phone case, together with what the foreground app is afterwards; (2) open_url accepts the iPhone's UDID and a URL and opens it on the phone, returning { url } as on Android; (3) a URL the phone has no handler for gives URL_NOT_HANDLED only if the probe showed a distinct reply, every other failed open is APP_CONTROL_FAILED; (4) an unreachable Appium is APPIUM_UNAVAILABLE; (5) the open_url Tool description and the server instructions say what the iPhone really supports and what it does not (gaps stated from the probe), and a smoke document records a real run or says it was not run; Android behaviour and Android JSON are unchanged.",
+    "Record how the iPhone opens a URL: docs/smoke/horizon-38-ios-open-url-probe.md exists with, for each URL kind, the request sent, Appium's real reply, elapsed time and the foreground bundle id, plus a Decisions section",
+    "Open a URL on iPhone: open_url with the iPhone's UDID opens the URL and returns { url }; a URL nobody handles gives URL_NOT_HANDLED (or APP_CONTROL_FAILED if the probe found no distinct reply); Android answers are unchanged; the smoke document records a real run or states it was not run"
+  ],
+  "deferred": [
+    "app_uninstall on the iPhone (later horizon in the agreed order)",
+    "Dataset skill and agent rules for the iPhone (later horizon in the agreed order)",
+    "Dismissing or answering iOS confirmation dialogs",
+    "Loosening the Url rule for non-ASCII or very long URLs on the iPhone",
+    "Choosing which browser or app opens an http URL; reading the foreground app inside the Tool",
+    "app_install, app_clear_data and set_permission on the iPhone (already refused with UNSUPPORTED_ON_PHYSICAL_DEVICE)",
+    "Starting Appium for the user; any reset of the phone",
+    "Changing any Android adapter, Android command or Android JSON shape",
+    "app_uninstall on the iPhone — held for a later horizon in the agreed order",
+    "Dataset skill and agent rules for the iPhone — held for a later horizon in the agreed order",
+    "Loosening the Url rule for non-ASCII URLs on the iPhone — would reopen the Url rule decided in horizon 20 and needs its own decision",
+    "Dismissing iOS confirmation dialogs for non-http schemes — a new behaviour of the outside world; recorded as a gap by the probe, not built"
+  ],
+  "revision": 0
+}

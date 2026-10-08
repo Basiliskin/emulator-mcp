@@ -403,6 +403,71 @@ describe('AppiumSession.launchApp', () => {
   });
 });
 
+describe('AppiumSession.openUrl', () => {
+  const done: Reply = { body: { value: null } };
+  const noHandler: Reply = {
+    status: 500,
+    body: {
+      value: {
+        error: 'unknown error',
+        message:
+          'Error Domain=LSApplicationWorkspaceErrorDomain Code=115 "(null)" UserInfo={_LSFile=LSDOpenService.mm, _LSLine=282, _LSFunction=-[_LSDOpenClient openURL:fileHandle:options:completionHandler:]}',
+      },
+    },
+  };
+
+  it('sends mobile: deepLink with only the url through execute/sync', async () => {
+    const { session, calls } = scripted([opened('s1'), done]);
+    await session.openUrl(UDID, 'https://example.com/a?b=1#c');
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(JSON.parse(calls[1]?.body ?? 'null')).toEqual({ script: 'mobile: deepLink', args: [{ url: 'https://example.com/a?b=1#c' }] });
+  });
+
+  it('turns the no-handler reply into exactly URL_NOT_HANDLED', async () => {
+    const { session } = scripted([opened('s1'), noHandler]);
+    const error = (await session.openUrl(UDID, 'nohandler://x').catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('URL_NOT_HANDLED');
+  });
+
+  it('turns the invalid-input reply into exactly APP_CONTROL_FAILED', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      {
+        status: 500,
+        body: { value: { error: 'unknown error', message: 'Error Domain=NSOSStatusErrorDomain Code=-50 "invalid input parameters"' } },
+      },
+    ]);
+    const error = (await session.openUrl(UDID, 'not a url').catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APP_CONTROL_FAILED');
+    expect(error.message).toContain('invalid input parameters');
+    expect(error.hint).toBe('Unlock the phone and try again.');
+  });
+
+  it('does not take another LSApplicationWorkspaceErrorDomain code for a missing handler', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'Error Domain=LSApplicationWorkspaceErrorDomain Code=1 "x"' } } },
+    ]);
+    await expect(session.openUrl(UDID, 'https://example.com')).rejects.toMatchObject({ code: 'APP_CONTROL_FAILED' });
+  });
+
+  it('lets APPIUM_UNAVAILABLE through unchanged', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    await expect(session.openUrl(UDID, 'https://example.com')).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+  });
+
+  it('retries once after a lost session', async () => {
+    const { session, calls } = scripted([opened('s1'), done, invalid, opened('s2'), done]);
+    await session.openUrl(UDID, 'https://example.com');
+    await session.openUrl(UDID, 'https://example.com');
+    expect(calls.map((c) => c.url).slice(2)).toEqual([
+      'http://127.0.0.1:4723/session/s1/execute/sync',
+      'http://127.0.0.1:4723/session',
+      'http://127.0.0.1:4723/session/s2/execute/sync',
+    ]);
+  });
+});
+
 describe('AppiumSession.terminateApp', () => {
   const BUNDLE = 'com.apple.Preferences';
 

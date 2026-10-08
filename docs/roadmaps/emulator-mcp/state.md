@@ -75,3 +75,5 @@
 - 2026-10-08 | horizon 36 | completed | 2 phases | screen_info and screen_wait_for_change on the iPhone; real-phone smoke ran (lock case not run); iPhone polls overrun timeout_ms
 - 2026-10-08 | horizon 37 | planned | 5 phases (probe; launch; terminate; app details rule; app_info wiring); template of horizon 36; no critic gate — see horizon-37 roadmap.md
 - 2026-10-08 | horizon 37 | completed | 5 phases | app_launch, app_terminate, app_info on the iPhone; real-phone smokes ran (lock case not run); 1 grade retry, versionCode not returned on iPhone
+- 2026-10-08 | horizon 38 | planned | 2 phases (probe open_url on the phone; open_url on iPhone); template of horizon 37 — see horizon-38 roadmap.md
+- 2026-10-08 | horizon 38 | completed | 2 phases | open_url on the iPhone via mobile: deepLink; no-handler gives URL_NOT_HANDLED; smoke ran (locked phone, tel:/mailto: via tool not run)

@@ -1,0 +1,85 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-38-physical-iphone-open-url-roadmap.json",
+  "roadmapRevision": 0,
+  "roadmapTask": "Plan horizon 38: open_url on the Physical iPhone",
+  "createdAt": "2026-10-08T10:00:00Z",
+  "updatedAt": "2026-10-08T10:58:43Z",
+  "phases": [
+    {
+      "phaseId": "ios-open-url-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T10:00:00Z",
+      "baseRef": "aab3abb4c4a8cab0f234b5280bf3b829f62d55a5",
+      "baseDirty": true,
+      "notes": "already dirty: docs/roadmaps/emulator-mcp/state.md and the horizon-38 roadmap files; changed: docs/smoke/horizon-38-ios-open-url-probe.md (new). Probe recorded from the real phone; locked case not run (mobile: lock timed out, phone never locked). Graded by subagent, no demotions.",
+      "gateRun": "npm run check: pass",
+      "completedAt": "2026-10-08T10:30:00Z",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "dimensionId": "captures-are-real",
+            "score": 8,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "dimensionId": "failure-cases-recorded",
+            "score": 9,
+            "minScore": 8,
+            "pass": true
+          },
+          {
+            "dimensionId": "decisions-stated",
+            "score": 8,
+            "minScore": 7,
+            "pass": true
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-open-url",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T10:55:42Z",
+      "baseRef": "aab3abb4c4a8cab0f234b5280bf3b829f62d55a5",
+      "baseDirty": true,
+      "notes": "already dirty at start: docs/roadmaps/emulator-mcp/state.md docs/roadmaps/emulator-mcp/horizons/horizon-38-physical-iphone-open-url-roadmap.json docs/roadmaps/emulator-mcp/horizons/horizon-38-physical-iphone-open-url-roadmap.md docs/roadmaps/emulator-mcp/horizons/horizon-38-physical-iphone-open-url-roadmap.status.json docs/roadmaps/emulator-mcp/horizons/horizon-38-physical-iphone-open-url-roadmap.status.json.last_good docs/smoke/horizon-38-ios-open-url-probe.md  | Changed: appium-session.ts(+test) openUrl via mobile: deepLink, no bundleId; URL_NOT_HANDLED on LSApplicationWorkspaceErrorDomain Code=115; ios-url-opener(+test); url/platform-url-opener(+test); main.ts wiring; url-tools description; server-instructions line 12; tool-definitions.test; physical-iphone-setup.md; smoke doc. Trimmed instructions \"is a gap\" to stay under 1500.",
+      "gateRun": "npm run check (typecheck, lint incl. g1, vitest 1610): pass",
+      "unplannedFiles": [],
+      "completedAt": "2026-10-08T10:58:43Z",
+      "gradeResult": {
+        "phaseId": "ios-open-url",
+        "dimensionScores": [
+          {
+            "dimensionId": "android-path-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "routing tests with exact call arrays both directions"
+          },
+          {
+            "dimensionId": "request-matches-probe",
+            "score": 8,
+            "pass": true,
+            "evidence": "body equals probe; matcher is substring Code=115, no boundary test"
+          },
+          {
+            "dimensionId": "layers-and-wiring",
+            "score": 9,
+            "pass": true,
+            "evidence": "main.ts only OpenUrl and opener; small interface"
+          },
+          {
+            "dimensionId": "smoke-honest",
+            "score": 9,
+            "pass": true,
+            "evidence": "header agrees with cases; times from driver"
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

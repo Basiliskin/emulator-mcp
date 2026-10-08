@@ -29,6 +29,7 @@ import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
 import { IosAppLauncher } from '../infrastructure/ios/ios-app-launcher.js';
+import { IosUrlOpener } from '../infrastructure/ios/ios-url-opener.js';
 import { IosAppTerminator } from '../infrastructure/ios/ios-app-terminator.js';
 import { IosKeyPresser } from '../infrastructure/ios/ios-key-presser.js';
 import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js';
@@ -61,6 +62,7 @@ import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.j
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
 import { PlatformAppLauncher } from '../infrastructure/app/platform-app-launcher.js';
+import { PlatformUrlOpener } from '../infrastructure/url/platform-url-opener.js';
 import { PlatformAppInspector } from '../infrastructure/app/platform-app-inspector.js';
 import { IosAppInspector } from '../infrastructure/ios/ios-app-inspector.js';
 import { PlatformAppTerminator } from '../infrastructure/app/platform-app-terminator.js';
@@ -140,7 +142,7 @@ async function main(): Promise<void> {
   const screenSwiper = new PlatformScreenSwiper(new IosScreenSwiper(appiumSession), new AndroidScreenSwiper(adb));
   const uiTreeReader = new AndroidUiTreeReader(adb);
   const dumpUiTreeReader = new PlatformUiTreeReader(new IosUiTreeReader(appiumSession), uiTreeReader);
-  const urlOpener = new AndroidUrlOpener(adb);
+  const urlOpener = new PlatformUrlOpener(new IosUrlOpener(appiumSession), new AndroidUrlOpener(adb));
   const foregroundAppReader = new AndroidForegroundAppReader(adb);
   const platformForegroundAppReader = new PlatformForegroundAppReader(new IosForegroundAppReader(appiumSession), foregroundAppReader);
   const server = createServer([
@@ -165,7 +167,7 @@ async function main(): Promise<void> {
     ...gestureTools({ tap: new TapScreen([catalog, iosCatalog], screenTapper), swipe: new SwipeScreen([catalog, iosCatalog], screenSwiper) }),
     ...dumpTools({ dumpUi: new DumpUi([catalog, iosCatalog], dumpUiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog, iosCatalog], dumpUiTreeReader, screenTapper) }),
-    ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
+    ...urlTools({ openUrl: new OpenUrl([catalog, iosCatalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader) }),
     ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper, sleep, now) }),
