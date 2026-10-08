@@ -255,3 +255,7 @@
 - 2026-10-05 | horizon 28 | Baseline and Overlay ignore rules live in docker/.gitignore and docker/.dockerignore, not the root .gitignore — because the diff stays inside docker/
 - 2026-10-05 | horizon 29 | TOTP kind `totp` reads a base32 seed from APP_TOTP_<PACKAGE>; SHA-1, 6 digits, 30 s fixed, no otpauth URI — because every other setting is YAGNI
 - 2026-10-05 | horizon 29 | ui_type_secret totp computes the code after the focus checks and waits for the next step if under 3 s remain; returns only {ok,length} — because a stale code fails
+- 2026-10-08 | horizon 30 | iPhone is found with 'xcrun devicectl list devices' (argument array, JSON), not Appium — because Appium has no device list and listing then needs no session
+- 2026-10-08 | horizon 30 | For a Physical Device Booted means connected over USB; lock state waits for the screenshot horizon — because reading it needs an Appium session
+- 2026-10-08 | horizon 30 | Phone name is a separate displayName field; DeviceId's safe-id regex is not loosened; lookup is by UDID only — because names contain spaces and ids reach commands
+- 2026-10-08 | horizon 30 | Only device_list and device_status get the iPhone catalog; other Tools say DEVICE_NOT_FOUND until the refusals horizon — because refusals are the next planned Tool step

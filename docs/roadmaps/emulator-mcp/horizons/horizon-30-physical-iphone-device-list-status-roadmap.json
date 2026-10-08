@@ -1,0 +1,407 @@
+{
+  "task": "plan device_list and device_status for a Physical Device.",
+  "analysis": {
+    "objective": "Make device_list and device_status report a real iPhone connected by USB as a Physical Device (UDID as id, the owner's name as name, booted while connected), found with Xcode's devicectl, so the first iPhone Tool is proven on the real phone.",
+    "successDefinition": "Done when: (1) the Device model represents a running ios/physical Device with a free-text display name and DeviceId's safe-id check is unchanged; (2) IosPhysicalDeviceCatalog lists exactly the connected physical iPhones from `xcrun devicectl list devices`, tested against a real capture, and returns an empty list when xcrun is missing; (3) device_list and device_status use it and every other Tool still uses the Android catalog only; (4) the Tool descriptions and server instructions say that `booted` means connected, not unlocked, and that other Tools do not accept a Physical Device yet; (5) a smoke document records a real-phone run or states it was not run; (6) npm run check passes and no recorded decision is reopened.",
+    "assumptions": [
+      "devicectl is the phone source (agreed with the user 2026-10-08); no Appium session or URL setting is needed for these two Tools.",
+      "Connected means Booted: lock state needs an Appium session, so it arrives with the screenshot horizon (agreed 2026-10-08).",
+      "One phone at a time, USB only; a paired phone that is not connected is not listed.",
+      "The phone's UDID is the Address and the id; the owner's name is shown but is never a lookup key.",
+      "The other Tools keep failing with DEVICE_NOT_FOUND for the phone until the refusals horizon; this is deliberate and stated in the descriptions."
+    ],
+    "risks": [
+      "devicectl's name field `deviceProperties.name` is marked deprecated by Apple and may disappear in a later Xcode; the parser falls back to the marketing name and the fixture was captured on Xcode 27 only.",
+      "A hung devicectl would delay device_list for Android too, up to the 15 s timeout, because the catalogs are queried in turn.",
+      "The `--json-output -` form was not tried on this Mac before planning; phase 2 verifies it first and falls back to a temp file."
+    ],
+    "outOfScope": [
+      "Any Appium client, Appium URL environment variable or session handling",
+      "Lock-state detection",
+      "Clean refusals for boot, shutdown, connect, install, clear data, permissions and Keys",
+      "Screenshot, UI tree, tap, swipe, type, press key, wait, app and open-URL Tools on the iPhone",
+      "More than one phone at a time, wireless pairing, iPad or other Apple devices",
+      "The iOS simulator",
+      "Changes to the Dataset skill"
+    ],
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "definition": "A real phone connected to the Mac; never powered on, rebooted or erased by this server."
+      },
+      {
+        "term": "UDID",
+        "definition": "The phone's hardware id; it is the Physical Device's Address and the id device_list returns."
+      },
+      {
+        "term": "devicectl",
+        "definition": "Xcode's command-line tool (xcrun devicectl) that lists and talks to connected Apple devices."
+      },
+      {
+        "term": "Booted",
+        "definition": "Ready to take app commands; for a Physical Device in this horizon it means connected over USB."
+      }
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Devices, their Name, Address and Running/Booted states are glossary terms with rules; this extends the existing Device context."
+  },
+  "discoveryFindings": [
+    {
+      "area": "Catalog wiring",
+      "finding": "Every use case receives `[catalog]` (one AndroidDeviceCatalog); ListDevices merges all catalogs, lookUpDevice scans them in order and matches name or, when running, address.",
+      "filePath": "src/interface/main.ts; src/application/device-lookup.ts",
+      "implication": "Passing a second catalog to ListDevices and GetDeviceStatus only gives exactly the scoped behaviour with no change to other use cases."
+    },
+    {
+      "area": "Device model",
+      "finding": "DeviceKind.type is 'emulator'|'simulator'; RunningDevice.name is DeviceId|undefined and DeviceId rejects spaces; DTO name is `name ?? address`.",
+      "filePath": "src/domain/device/device.ts; src/domain/device/device-id.ts; src/application/device-dto.ts",
+      "implication": "A phone name with spaces cannot be a DeviceId, so a separate displayName field is added."
+    },
+    {
+      "area": "Precedent",
+      "finding": "Remote Device (horizon 27) added a catalog branch, a flag on RunningDevice, DTO field, and a smoke doc in the Predictions/Results layout.",
+      "filePath": "src/infrastructure/android/android-device-catalog.ts; docs/smoke/horizon-29-ui-type-secret-totp-smoke.md",
+      "implication": "Phases 1-3 follow the same shape."
+    },
+    {
+      "area": "devicectl capture",
+      "finding": "On 2026-10-08 `xcrun devicectl list devices --json-output <file>` returned the iPhone 13 Pro with `hardwareProperties.reality`='physical', `properties.connection.state`='connected', UDID 00008110-000C65C82132801E, the owner's name only in deprecated `deviceProperties.name`, and also a 'simulated' device. Deprecated fields are flagged in the output itself.",
+      "filePath": "live capture, not a repo file",
+      "implication": "Parser must filter by reality and state and fall back for the name."
+    },
+    {
+      "area": "Tooling",
+      "finding": "CommandRunner takes an argument array and a mandatory timeout; FakeCommandRunner records calls; no HTTP client exists and no Appium code exists.",
+      "filePath": "src/infrastructure/command/command-runner.ts",
+      "implication": "The catalog uses the existing runner; Appium client is a later horizon."
+    },
+    {
+      "area": "Error taxonomy",
+      "finding": "No ErrorCode for unsupported-on-physical exists; DEVICE_NOT_MANAGED is the nearest.",
+      "filePath": "src/domain/shared/errors.ts",
+      "implication": "Refusals are the next horizon's decision, not this one's."
+    },
+    {
+      "area": "Descriptions",
+      "finding": "device_list description says Android emulators only; server instructions say 'drives an Android emulator through adb'.",
+      "filePath": "src/interface/mcp/device-tools.ts; src/interface/mcp/server-instructions.ts",
+      "implication": "Both must change in phase 3 with their test assertions."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    },
+    {
+      "id": "g2",
+      "mechanism": "written-rule",
+      "source": ".gitignore",
+      "trigger": "on git add",
+      "effect": "blocks",
+      "enforces": ".mcp.json, /dataset/, dist and node_modules are git-ignored; nothing secret may be placed in tracked files",
+      "paths": []
+    },
+    {
+      "id": "g3",
+      "mechanism": "written-rule",
+      "source": "docs/roadmaps/emulator-mcp/decisions.md",
+      "trigger": "planning and review",
+      "effect": "warns",
+      "enforces": "Agent-supplied values are validated by value objects before reaching a command; the device-id check is not loosened",
+      "paths": [
+        "src/domain/device/**"
+      ]
+    },
+    {
+      "id": "g4",
+      "mechanism": "written-rule",
+      "source": "docs/roadmaps/emulator-mcp/vision.md",
+      "trigger": "planning and review",
+      "effect": "warns",
+      "enforces": "External commands are spawned as argument arrays with no shell and have a timeout",
+      "paths": [
+        "src/infrastructure/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "model-physical-device",
+      "order": 0,
+      "name": "Add Physical Device to the Device model",
+      "goal": "Teach the Device model that a Device can be a Physical Device (a real iPhone) with a display name that may contain spaces, and make the device DTO report it.",
+      "rationale": "Today a Device is only an emulator or simulator, and a Device's name must be a safe identifier with no spaces. A real iPhone has a name its owner chose (for example 'Sergey Phone') and is identified by its UDID, a hardware id. The model has to be able to say this before any code can list a phone, and it must do so without loosening the safe-id check that protects every command built from a device id.",
+      "filesAffected": [
+        "src/domain/device/device.ts",
+        "src/domain/device/device.test.ts",
+        "src/application/device-dto.ts",
+        "src/application/device-dto.test.ts"
+      ],
+      "changes": [
+        "In device.ts widen the `type` of DeviceKind to `'emulator' | 'simulator' | 'physical'` and add an optional `displayName?: string` to RunningDevice with a comment: the free-text name the phone's owner gave it, shown to the agent and never used to build a command. Add `isPhysical(device)` next to `isRemote`. Do not change DeviceId or its regex, and do not touch `bootedAt` or `shutDown` (only emulators reach them).",
+        "In device-dto.ts make `name` resolve as `displayName ?? name ?? address` for a running device (keep `nameOrAddress` for the other callers unchanged, or add the display name there only if no caller treats its result as a DeviceId). `type` already flows through, so a Physical Device reports `type: 'physical'`, `platform: 'ios'`.",
+        "Add tests: a running ios/physical device with displayName 'Sergey Phone' and a UDID address produces `{id: <udid>, platform: 'ios', name: 'Sergey Phone', state: 'booted', type: 'physical'}`; without displayName the name falls back to the UDID; Android emulator DTOs and the `remote` flag are unchanged; `isPhysical` is true only for type 'physical'."
+      ],
+      "boundedContext": "Device",
+      "layer": "domain",
+      "blastRadius": "small",
+      "inputs": [
+        "src/domain/device/device.ts",
+        "src/domain/device/device-id.ts",
+        "src/application/device-dto.ts",
+        "GLOSSARY.md (Physical Device, Name, Address, Running, Booted)"
+      ],
+      "expectedResult": "The Device model can represent a booted ios/physical device with a free-text display name, and toDeviceDto reports it with that name and type 'physical'",
+      "dependsOn": [],
+      "guardNotes": [
+        "g1: device.ts is domain and imports nothing from application, infrastructure or interface; device-dto.ts is application and imports only domain",
+        "g3: DeviceId's safe-id regex is not loosened; displayName is never passed to a command"
+      ],
+      "compensation": "Revert the four files with git checkout; nothing else depends on them until phase 2.",
+      "rubric": [
+        {
+          "id": "model-represents-physical-device",
+          "label": "A phone is representable",
+          "ruleStatement": "A running Physical Device can be built as a typed value with platform 'ios', type 'physical', a UDID address and an optional display name, and toDeviceDto reports its name, id and type correctly. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/domain/device src/application/device-dto.test.ts` passes and has a test with displayName 'Sergey Phone' asserting name 'Sergey Phone' and id equal to the UDID.",
+            "With no displayName the DTO name equals the UDID."
+          ],
+          "failureExamples": [
+            "Reports the UDID as name even though displayName is set.",
+            "Reports type 'emulator' for the phone because the literal union was not widened in the DTO type.",
+            "Puts the display name in `name` typed as DeviceId, so a name with spaces fails parsing somewhere."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "device-id-check-untouched",
+          "label": "The safe-id check is not weakened",
+          "ruleStatement": "DeviceId.parse still rejects spaces and shell characters, and the display name is a separate field that no command builder receives. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`git diff` shows no change to src/domain/device/device-id.ts or its test.",
+            "`grep -rn displayName src` finds it only in device.ts, device-dto.ts, their tests, and (after phase 2) the iPhone catalog."
+          ],
+          "failureExamples": [
+            "Loosens the DeviceId regex to allow spaces so 'Sergey Phone' parses.",
+            "Uses displayName inside a lookup that later builds an adb command."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "android-behaviour-unchanged",
+          "label": "Emulator and Remote Device output is unchanged",
+          "ruleStatement": "Existing DTOs for emulators, shut-down AVDs and Remote Devices are byte-for-byte what they were. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`npm run typecheck && npm test` passes with no edited expectation for existing emulator or remote cases.",
+            "A Remote Device DTO still contains `remote: true` and no `displayName`."
+          ],
+          "failureExamples": [
+            "Changes an existing test expectation to make the build pass.",
+            "Makes `name` fall through to a different value for an emulator whose Name is not yet known."
+          ],
+          "minScore": 7
+        }
+      ]
+    },
+    {
+      "id": "list-connected-iphones",
+      "order": 1,
+      "name": "List connected iPhones with devicectl",
+      "goal": "Add a device catalog that finds the iPhone connected over USB by running Xcode's `xcrun devicectl list devices` and turns each connected phone into a Physical Device.",
+      "rationale": "Appium cannot list phones, and the setup proof found the phone's UDID with Xcode's devicectl tool. The Mac already has it. Running it with a fixed argument list and reading its JSON gives the phone's UDID, the name its owner gave it, and whether it is connected, with no Appium session needed. That is all device_list and device_status need.",
+      "filesAffected": [
+        "src/infrastructure/ios/devicectl-parser.ts",
+        "src/infrastructure/ios/devicectl-parser.test.ts",
+        "src/infrastructure/ios/ios-physical-device-catalog.ts",
+        "src/infrastructure/ios/ios-physical-device-catalog.test.ts",
+        "src/infrastructure/ios/__fixtures__/devicectl-list-devices.connected.json",
+        "src/infrastructure/ios/__fixtures__/devicectl-list-devices.none.json"
+      ],
+      "changes": [
+        "Capture the fixtures first: run `xcrun devicectl list devices --quiet --json-output -` (confirm that `-` writes the JSON to stdout with --quiet; if it does not, have the catalog run with `--json-output <file under the artifacts temp area>` through the existing file helpers instead and say so in notes). Save one capture with the phone connected, trimmed to the keys the parser reads plus the entries the parser must skip (a simulated device with reality 'simulated'), and one with an empty `devices` list. Remove serial number, ECID and tunnel address from the saved files.",
+        "Create devicectl-parser.ts exporting `parseDevicectlDevices(json: string): ConnectedPhone[]` (UDID, name, marketing name). Keep only entries where `hardwareProperties.reality === 'physical'` (or `properties.hardware.reality`), `properties.hardware.deviceType === 'iPhone'` and `properties.connection.state === 'connected'`. Real shape observed 2026-10-08 with Xcode 27: UDID at `hardwareProperties.udid` / `properties.hardware.udid`; the owner's name at `deviceProperties.name` (listed by Apple as deprecated, so fall back to `properties.hardware.marketingName` when absent); the `properties` dictionary has no name field. Throw DomainError COMMAND_FAILED with a hint on JSON that does not parse or lacks `result.devices`; never include the raw output in the message.",
+        "Create ios-physical-device-catalog.ts implementing `DeviceCatalog`: run `xcrun devicectl list devices --quiet --json-output -` through the CommandRunner (argument array, timeout 15 s), parse, and return running Devices `{platform:'ios', type:'physical', name: undefined, address: DeviceId.parse(udid), displayName, state:'booted'}`. A missing `xcrun` (CommandNotFoundError) returns an empty list so device_list still works on a machine without Xcode; a timeout or non-zero exit is mapped to COMMAND_TIMEOUT / COMMAND_FAILED the way the Android catalog maps them. A UDID that fails DeviceId.parse is skipped.",
+        "Tests with FakeCommandRunner and the two fixtures: one connected phone, none, a simulated device and a disconnected paired phone being skipped, xcrun missing, malformed JSON, non-zero exit, and the argument list asserted exactly."
+      ],
+      "boundedContext": "Device",
+      "layer": "infrastructure",
+      "blastRadius": "medium",
+      "inputs": [
+        "src/infrastructure/android/android-device-catalog.ts (closest precedent)",
+        "src/infrastructure/command/command-runner.ts and fake-command-runner.ts",
+        "src/domain/device/device.ts from phase 1",
+        "src/domain/shared/errors.ts",
+        "a real `xcrun devicectl list devices` capture from the Mac with the iPhone attached"
+      ],
+      "expectedResult": "IosPhysicalDeviceCatalog returns the connected iPhone as a booted ios/physical Device with its UDID as address and its owner's name as displayName, and an empty list when no phone is connected or xcrun is missing",
+      "dependsOn": [
+        "model-physical-device"
+      ],
+      "guardNotes": [
+        "g1: new code lives in src/infrastructure/ios and imports domain only; no interface import",
+        "g2/g3: fixtures are trimmed captures with serial number, ECID and tunnel address removed; the phone's UDID and name already appear in committed docs",
+        "g4: the command is built as an argument array with no shell and has a timeout"
+      ],
+      "compensation": "Delete src/infrastructure/ios; nothing registers the catalog until phase 3.",
+      "rubric": [
+        {
+          "id": "lists-only-connected-iphones",
+          "label": "Only connected iPhones are listed",
+          "ruleStatement": "The parser returns exactly the physical iPhones whose connection state is 'connected'; simulated devices, other device types and paired-but-unplugged phones are skipped. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`npx vitest run src/infrastructure/ios` passes, with a fixture-backed test where the capture contains a physical iPhone and a simulated device and only the iPhone is returned.",
+            "A test with `connection.state` other than 'connected' returns an empty list."
+          ],
+          "failureExamples": [
+            "Returns the simulator entry because it also has a udid.",
+            "Lists a paired phone that is unplugged as Running.",
+            "Reads only the deprecated `deviceProperties` fields so a future Xcode that drops them returns nothing instead of falling back."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "failures-are-classified",
+          "label": "Failures are classified, not leaked",
+          "ruleStatement": "A missing Xcode, a timeout, a failing command and unreadable output each give a defined result or a DomainError with a hint, and the raw devicectl output never appears in a message. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Tests cover xcrun missing (empty list), timeout (COMMAND_TIMEOUT), non-zero exit (COMMAND_FAILED) and malformed JSON (COMMAND_FAILED).",
+            "`grep -n 'stdout\\|raw' src/infrastructure/ios/*.ts` shows no message that interpolates command output."
+          ],
+          "failureExamples": [
+            "Lets a SyntaxError from JSON.parse reach the agent.",
+            "Returns an empty list on a timeout, hiding that the lookup failed."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "command-is-safe-and-grounded",
+          "label": "The command is safe and verified on the real phone",
+          "ruleStatement": "The command is an argument array with a timeout, and the fixture is a real capture rather than invented JSON. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "The test asserts the argument list `['devicectl','list','devices','--quiet','--json-output','-']` (or the file variant, stated in notes) and the 15 s timeout.",
+            "Phase notes record that the connected fixture was captured from the real Mac and which key held the phone's name."
+          ],
+          "failureExamples": [
+            "Hand-writes the fixture from memory of the format.",
+            "Builds the command with string concatenation or a shell."
+          ],
+          "minScore": 7
+        }
+      ]
+    },
+    {
+      "id": "wire-iphone-into-device-tools",
+      "order": 2,
+      "name": "Show the iPhone in device_list and device_status",
+      "goal": "Register the iPhone catalog for device_list and device_status only, update their descriptions and the server instructions, and prove it with a hand-run smoke on the real phone.",
+      "rationale": "With the model and the catalog in place, the two Tools still only see Android emulators. They have to ask both catalogs. The other Tools deliberately keep asking only the Android catalog for now, so they say DEVICE_NOT_FOUND for the phone until the next horizon gives them a specific refusal; the descriptions must say so, so an agent is not misled. A hand-run smoke on the real phone is the only proof that devicectl output matches the fixture.",
+      "filesAffected": [
+        "src/interface/main.ts",
+        "src/interface/mcp/device-tools.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/application/list-devices.test.ts",
+        "src/application/get-device-status.test.ts",
+        "docs/smoke/horizon-30-physical-iphone-device-list-status-smoke.md",
+        "docs/physical-iphone-setup.md"
+      ],
+      "changes": [
+        "In main.ts construct `new IosPhysicalDeviceCatalog(runner, { commandTimeoutMs: 15_000 })` and pass `[catalog, iosCatalog]` to `ListDevices` and `GetDeviceStatus` only; every other use case keeps `[catalog]`. Do not add an Appium URL setting yet; no code in this horizon talks to Appium.",
+        "In device-tools.ts change DEVICE_LIST_DESCRIPTION to say it lists Android emulators and the iPhone connected by USB (a Physical Device: `id` is its UDID, `name` is the name its owner gave it, `type` is 'physical', it is never booted or shut down by this server) and DEVICE_STATUS_DESCRIPTION to say `booted` for a Physical Device means connected over USB, not unlocked. State in the list description that other Tools do not accept a Physical Device yet. Update the matching phrase assertions in tool-definitions.test.ts. In server-instructions.ts replace 'drives an Android emulator through adb' with a sentence that includes listing a connected iPhone, and keep 'UI Tools support Android only.'",
+        "Add use-case tests with two fake catalogs: device_list merges an emulator and a phone in catalog order; device_status finds the phone by UDID and does not find it by its display name (the display name is not a lookup key); a phone found by UDID is reported `booted`.",
+        "Create docs/smoke/horizon-30-physical-iphone-device-list-status-smoke.md in the layout of horizon-29-ui-type-secret-totp-smoke.md (Predictions, then Results): with the iPhone attached by USB, run device_list and device_status through the built server (for example with the MCP inspector or a one-line stdio client), then unplug and repeat. Predictions: phone listed with its UDID and 'Sergey Phone', `type: 'physical'`, `state: 'booted'`; unplugged: absent and device_status says DEVICE_NOT_FOUND. Run it on the real phone as part of this phase and fill Results honestly; if the phone is not attached, leave Results as 'not run' and say so. Replace the last line of docs/physical-iphone-setup.md that names this horizon as next with a link to the smoke document."
+      ],
+      "boundedContext": "Device",
+      "layer": "interface",
+      "blastRadius": "medium",
+      "inputs": [
+        "src/interface/main.ts",
+        "src/interface/mcp/device-tools.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "docs/smoke/horizon-29-ui-type-secret-totp-smoke.md",
+        "phases 1 and 2"
+      ],
+      "expectedResult": "device_list and device_status report the connected iPhone as a booted Physical Device, the other Tools are unchanged, descriptions say what booted means for a phone, and a smoke document records a real-phone run or says it was not run",
+      "dependsOn": [
+        "list-connected-iphones"
+      ],
+      "guardNotes": [
+        "g1: main.ts is the composition root and may import infrastructure; use cases stay free of infrastructure imports",
+        "g2/g3: the smoke document contains the UDID and name already in committed docs and no passcode, Apple ID or token"
+      ],
+      "compensation": "Revert main.ts to pass [catalog] to the two use cases; the Tool descriptions revert with git checkout.",
+      "rubric": [
+        {
+          "id": "tools-see-the-phone",
+          "label": "Both Tools see the phone and nothing else changed",
+          "ruleStatement": "device_list and device_status consult the iPhone catalog; every other use case is still built with the Android catalog alone; the Tool count is unchanged. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -n 'iosCatalog\\|IosPhysicalDeviceCatalog' src/interface/main.ts` shows it passed only to ListDevices and GetDeviceStatus.",
+            "`npm run check` passes and the Tool-name list test in tool-definitions.test.ts is unchanged."
+          ],
+          "failureExamples": [
+            "Passes the iPhone catalog to every use case, so app_launch tries to build adb commands for a UDID.",
+            "Makes a phone findable by its display name, which contains spaces."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "descriptions-do-not-mislead",
+          "label": "Descriptions say what is true",
+          "ruleStatement": "The descriptions and server instructions say the phone is listed by UDID, that `booted` means connected rather than unlocked, and that other Tools do not accept it yet. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`grep -n 'Physical Device\\|UDID' src/interface/mcp/device-tools.ts` finds both Tool descriptions, and tool-definitions.test.ts asserts those phrases.",
+            "server-instructions.ts still ends with 'UI Tools support Android only.' and mentions the iPhone listing."
+          ],
+          "failureExamples": [
+            "Says the phone can be booted or shut down.",
+            "Describes `booted` as unlocked and ready for taps."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "smoke-is-real-or-honest",
+          "label": "The smoke run is real or says it was not run",
+          "ruleStatement": "The smoke document records what the real iPhone run printed, in the Predictions/Results layout, or says plainly that it was not run. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "The document lists at least four predictions (listed, UDID and name, `booted`, absent after unplug) each with a Result line.",
+            "Each Result is either the observed output or the words 'not run' with a reason."
+          ],
+          "failureExamples": [
+            "Fills Results from the predictions without running anything.",
+            "Embeds the phone's serial number, ECID or tunnel address."
+          ],
+          "minScore": 7
+        }
+      ]
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) the Device model represents a running ios/physical Device with a free-text display name and DeviceId's safe-id check is unchanged; (2) IosPhysicalDeviceCatalog lists exactly the connected physical iPhones from `xcrun devicectl list devices`, tested against a real capture, and returns an empty list when xcrun is missing; (3) device_list and device_status use it and every other Tool still uses the Android catalog only; (4) the Tool descriptions and server instructions say that `booted` means connected, not unlocked, and that other Tools do not accept a Physical Device yet; (5) a smoke document records a real-phone run or states it was not run; (6) npm run check passes and no recorded decision is reopened.",
+    "Add Physical Device to the Device model: The Device model can represent a booted ios/physical device with a free-text display name, and toDeviceDto reports it with that name and type 'physical'",
+    "List connected iPhones with devicectl: IosPhysicalDeviceCatalog returns the connected iPhone as a booted ios/physical Device with its UDID as address and its owner's name as displayName, and an empty list when no phone is connected or xcrun is missing",
+    "Show the iPhone in device_list and device_status: device_list and device_status report the connected iPhone as a booted Physical Device, the other Tools are unchanged, descriptions say what booted means for a phone, and a smoke document records a real-phone run or says it was not run"
+  ],
+  "deferred": [
+    "Any Appium client, Appium URL environment variable or session handling",
+    "Lock-state detection",
+    "Clean refusals for boot, shutdown, connect, install, clear data, permissions and Keys",
+    "Screenshot, UI tree, tap, swipe, type, press key, wait, app and open-URL Tools on the iPhone",
+    "More than one phone at a time, wireless pairing, iPad or other Apple devices",
+    "The iOS simulator",
+    "Changes to the Dataset skill"
+  ],
+  "revision": 0
+}

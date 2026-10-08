@@ -187,9 +187,9 @@ describe('Tool definitions', () => {
   });
 
   it.each([
-    ['device_list', ['adb serial', 'AVD name', 'stays the same across boot']],
+    ['device_list', ['adb serial', 'AVD name', 'stays the same across boot', 'Physical Device', 'UDID', 'do not accept a Physical Device yet']],
     ['device_boot', ['120 s', 'a second emulator', 'booted device']],
-    ['device_status', ['adb reports the device', 'only device_boot waits']],
+    ['device_status', ['adb reports the device', 'only device_boot waits', 'Physical Device', 'not unlocked']],
     ['device_shutdown', ['already shut down', '`shutdown`']],
     ['app_info', ['installed: false', 'versionCode', 'versionName', 'not returned', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],

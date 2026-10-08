@@ -370,3 +370,6 @@
 - [landed] 2026-10-05 | horizon 28 | The setup guide's default image is arm64-v8a; a Docker Baseline needs an x86_64 image. Root .gitignore ignores nothing under docker/ — see horizon-28 roadmap.md
 - 2026-10-05 | horizon 29 | Secret kinds | Tool enum is z.enum(SECRET_KINDS) so a new kind updates the schema; TypeSecret gets sleep/now injected like WaitForScreenChange [src/domain/secret/secret-key.ts]
 - 2026-10-05 | horizon 29 | Domain crypto | src/domain/screen/screen-signal.ts imports node:crypto and lint bans only fs/child_process in domain, so HMAC lives in domain [eslint.config.js]
+- 2026-10-08 | horizon 30 | devicectl | Xcode 27 'devicectl list devices --json-output' lists the phone (reality 'physical', connection.state 'connected') plus simulators; owner name only in deprecated deviceProperties.name [live capture]
+- 2026-10-08 | horizon 30 | Device model | RunningDevice.name is DeviceId (no spaces), DTO name is name ?? address, every use case gets [catalog]; no HTTP client or Appium code exists [src/domain/device/device.ts]
+- 2026-10-08 | horizon 30 | devicectl | Owner name is also in non-deprecated properties.state.name (live capture); parser reads it first, then deviceProperties.name, then marketingName; '--quiet --json-output -' gives clean stdout [live capture]

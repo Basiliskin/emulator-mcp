@@ -18,7 +18,7 @@ export function toDeviceDto(device: Device): DeviceDto {
   return {
     id: String(isRunning(device) ? device.address : device.name),
     platform: device.platform,
-    name: String(nameOrAddress(device)),
+    name: isRunning(device) && device.displayName ? device.displayName : String(nameOrAddress(device)),
     state: device.state,
     type: device.type,
     ...(isRemote(device) && { remote: true as const }),

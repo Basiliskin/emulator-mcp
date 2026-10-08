@@ -1,0 +1,92 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-30-physical-iphone-device-list-status-roadmap.json",
+  "roadmapTask": "plan device_list and device_status for a Physical Device.",
+  "createdAt": "2026-10-08T04:43:43.548652Z",
+  "updatedAt": "2026-10-08T04:51:56Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "model-physical-device",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T04:44:26.241836+00:00",
+      "baseRef": "496692ca5244d2b85ab9e42fd243dd1c3561e7a8",
+      "baseDirty": true,
+      "gateRun": "npm run check (typecheck, lint, vitest): pass",
+      "notes": "Changed: src/domain/device/device.ts, device.test.ts, src/application/device-dto.ts, device-dto.test.ts (new). Adds type physical, optional displayName, isPhysical; DTO name prefers displayName. Pre-dirty: docs/roadmaps/emulator-mcp memory files. Compensation: git checkout the four files.",
+      "completedAt": "2026-10-08T04:44:55.148135+00:00",
+      "gradeResult": {
+        "phaseId": "model-physical-device",
+        "dimensionScores": [
+          {
+            "dimensionId": "model-represents-physical-device",
+            "score": 9,
+            "pass": true,
+            "evidence": "Union widened, displayName used in DTO, 'Sergey Phone' and UDID-fallback tests present."
+          },
+          {
+            "dimensionId": "device-id-check-untouched",
+            "score": 9,
+            "pass": true,
+            "evidence": "device-id.ts unchanged; displayName only in device.ts, device-dto.ts and tests."
+          },
+          {
+            "dimensionId": "android-behaviour-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "No existing expectation edited; emulator and remote DTO tests added."
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "list-connected-iphones",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T04:49:47Z",
+      "baseRef": "496692ca5244d2b85ab9e42fd243dd1c3561e7a8",
+      "baseDirty": true,
+      "notes": "Added src/infrastructure/ios/{devicectl-parser,ios-physical-device-catalog}.ts, their tests, test helper devicectl-capture-fixture.ts (unplanned), 2 fixtures. IosPhysicalDeviceCatalog runs xcrun devicectl list devices --quiet --json-output - (stdout works with --quiet on this Mac, no temp-file fallback), keeps connected physical iPhones. Fixture captured from the real Mac 2026-10-08 (Xcode 27); owner name is in properties.state.name (non-deprecated, found live; roadmap said properties had no name), then deviceProperties.name, then marketingName. Already dirty at start: phase 1 files and horizon docs.",
+      "unplannedFiles": [
+        "src/infrastructure/ios/devicectl-capture-fixture.ts"
+      ],
+      "gateRun": "npm run typecheck: pass; npm run lint: pass; npm test: pass",
+      "completedAt": "2026-10-08T04:51:56Z",
+      "gradeResult": {
+        "phaseId": "list-connected-iphones",
+        "dimensionScores": [
+          {
+            "dimensionId": "lists-only-connected-iphones",
+            "score": 9,
+            "pass": true,
+            "evidence": "fixture-backed tests: only physical connected iPhone returned; non-connected states, non-iPhone and no-udid skipped; falls back to non-deprecated fields"
+          },
+          {
+            "dimensionId": "failures-are-classified",
+            "score": 9,
+            "pass": true,
+            "evidence": "xcrun missing, timeout, non-zero exit, malformed JSON all covered; raw output never in messages"
+          },
+          {
+            "dimensionId": "command-is-safe-and-grounded",
+            "score": 9,
+            "pass": true,
+            "evidence": "argument array + 15s timeout asserted; fixture captured from real Mac"
+          }
+        ],
+        "overallPass": true
+      },
+      "compensation_note": "Delete src/infrastructure/ios; nothing registers the catalog until phase 3."
+    },
+    {
+      "phaseId": "wire-iphone-into-device-tools",
+      "status": "in-progress",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:04:13Z",
+      "baseRef": "496692ca5244d2b85ab9e42fd243dd1c3561e7a8",
+      "baseDirty": true,
+      "notes": "Already dirty at start: phase 1-2 files and horizon docs."
+    }
+  ]
+}

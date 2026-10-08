@@ -1,0 +1,9 @@
+{
+  "info": {
+    "commandType": "devicectl.list.devices",
+    "outcome": "success"
+  },
+  "result": {
+    "devices": []
+  }
+}

@@ -2,12 +2,14 @@ import type { DeviceId } from './device-id.js';
 
 type DeviceKind = {
   readonly platform: 'android' | 'ios';
-  readonly type: 'emulator' | 'simulator';
+  readonly type: 'emulator' | 'simulator' | 'physical';
 };
 
 export type RunningDevice = DeviceKind & {
   /** Undefined while the platform cannot report the Name yet (an emulator that is still starting). */
   readonly name: DeviceId | undefined;
+  /** The free-text name the phone's owner gave it; shown to the agent, never used to build a command. */
+  readonly displayName?: string;
   readonly address: DeviceId;
   readonly state: 'booted' | 'offline';
   /** Reached over the network rather than started by this server; boot and shutdown do not apply. */
@@ -29,6 +31,10 @@ export function isRunning(device: Device): device is RunningDevice {
 
 export function isRemote(device: Device): boolean {
   return isRunning(device) && device.remote === true;
+}
+
+export function isPhysical(device: Device): boolean {
+  return device.type === 'physical';
 }
 
 export function canTakeAppCommands(device: Device): device is BootedDevice {

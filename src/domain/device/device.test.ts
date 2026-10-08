@@ -5,6 +5,7 @@ import {
   bootedAt,
   canTakeAppCommands,
   isNameKnown,
+  isPhysical,
   isRemote,
   isRunning,
   shutDown,
@@ -98,5 +99,22 @@ describe('Device rules', () => {
     const result = shutDown(bootedDevice);
     expect(result).toEqual({ ...kind, name: NAME, state: 'shutdown' });
     expect('address' in result).toBe(false);
+  });
+});
+
+describe('isPhysical', () => {
+  const phone: RunningDevice = {
+    platform: 'ios',
+    type: 'physical',
+    name: undefined,
+    displayName: 'Sergey Phone',
+    address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+    state: 'booted',
+  };
+
+  it('is true only for type physical', () => {
+    expect(isPhysical(phone)).toBe(true);
+    expect(isPhysical({ ...phone, type: 'simulator' })).toBe(false);
+    expect(isPhysical({ platform: 'android', type: 'emulator', name: DeviceId.parse('Pixel'), state: 'shutdown' })).toBe(false);
   });
 });

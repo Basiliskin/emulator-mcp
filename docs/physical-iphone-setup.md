@@ -130,4 +130,4 @@ curl -s -X DELETE http://127.0.0.1:4723/session/$SESSION
 - Tap worked: yes (the back button in Settings; a second screenshot showed the previous screen)
 - Differences from this document: none after the corrections above. The first session attempt failed with `xcodebuild failed with code 65` until the helper app was trusted in step 5.
 
-The Appium decision is recorded in [ADR 0002](adr/0002-appium-drives-the-physical-iphone.md). The first horizon to plan is `device_list` and `device_status` for a Physical Device.
+The Appium decision is recorded in [ADR 0002](adr/0002-appium-drives-the-physical-iphone.md). `device_list` and `device_status` list the phone: see the [smoke run](smoke/horizon-30-physical-iphone-device-list-status-smoke.md).

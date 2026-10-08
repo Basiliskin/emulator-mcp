@@ -25,6 +25,7 @@ import { TypeSecret } from '../application/type-secret.js';
 import { TypeText } from '../application/type-text.js';
 import { UninstallApp } from '../application/uninstall-app.js';
 import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
+import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
 import { AndroidAppInspector } from '../infrastructure/android/android-app-inspector.js';
@@ -80,6 +81,7 @@ async function main(): Promise<void> {
     emulatorPath: 'emulator',
     commandTimeoutMs: 30_000,
   }, connectedNetworkDevices);
+  const iosCatalog = new IosPhysicalDeviceCatalog(runner);
   const booter = new AndroidEmulatorBooter({
     adb,
     registry,
@@ -116,9 +118,9 @@ async function main(): Promise<void> {
   const foregroundAppReader = new AndroidForegroundAppReader(adb);
   const server = createServer([
     ...deviceTools({
-      listDevices: new ListDevices([catalog]),
+      listDevices: new ListDevices([catalog, iosCatalog]),
       bootDevice: new BootDevice([catalog], booter),
-      getDeviceStatus: new GetDeviceStatus([catalog]),
+      getDeviceStatus: new GetDeviceStatus([catalog, iosCatalog]),
       shutdownDevice: new ShutdownDevice([catalog], stopper),
     }),
     ...appTools({

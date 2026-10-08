@@ -48,4 +48,30 @@ describe('GetDeviceStatus', () => {
 
     await expect(status.execute({ device: NAME })).rejects.toMatchObject({ code: 'ADB_NOT_FOUND' });
   });
+
+  describe('with a Physical Device', () => {
+    const UDID = '00008110-001A2B3C4D5E801E';
+    const phone: Device = {
+      platform: 'ios',
+      type: 'physical',
+      name: undefined,
+      displayName: 'Sergey Phone',
+      address: DeviceId.parse(UDID),
+      state: 'booted',
+    };
+
+    it('finds the phone by UDID in the second catalog and reports it booted', async () => {
+      const result = await new GetDeviceStatus([catalog([device('booted')]), catalog([phone])]).execute({ device: UDID });
+
+      expect(result).toEqual({
+        device: { id: UDID, platform: 'ios', name: 'Sergey Phone', state: 'booted', type: 'physical' },
+      });
+    });
+
+    it('does not find the phone by its display name', async () => {
+      await expect(new GetDeviceStatus([catalog([phone])]).execute({ device: 'Sergey Phone' })).rejects.toBeInstanceOf(
+        DomainError,
+      );
+    });
+  });
 });

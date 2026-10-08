@@ -1,0 +1,68 @@
+{
+  "info": {
+    "commandType": "devicectl.list.devices",
+    "outcome": "success"
+  },
+  "result": {
+    "devices": [
+      {
+        "identifier": "9523DE66-A575-5F74-9431-CC735A0DA04C",
+        "hardwareProperties": {
+          "deviceType": "iPhone",
+          "marketingName": "iPhone 13 Pro",
+          "platform": "iOS",
+          "reality": "physical",
+          "udid": "00008110-000C65C82132801E"
+        },
+        "deviceProperties": {
+          "name": "Sergey Phone"
+        },
+        "properties": {
+          "connection": {
+            "state": "connected",
+            "transportType": "wired"
+          },
+          "hardware": {
+            "deviceType": "iPhone",
+            "marketingName": "iPhone 13 Pro",
+            "platform": "iOS",
+            "reality": "physical",
+            "udid": "00008110-000C65C82132801E"
+          },
+          "state": {
+            "name": "Sergey Phone"
+          }
+        }
+      },
+      {
+        "identifier": "0484FDE3-BB1A-4A0C-B3AE-B341A841B712",
+        "hardwareProperties": {
+          "deviceType": "iPhone",
+          "marketingName": "iPhone 18 Pro",
+          "platform": "iOS",
+          "reality": "simulated",
+          "udid": "0484FDE3-BB1A-4A0C-B3AE-B341A841B712"
+        },
+        "deviceProperties": {
+          "name": "test"
+        },
+        "properties": {
+          "connection": {
+            "state": "disconnected",
+            "transportType": "sameMachine"
+          },
+          "hardware": {
+            "deviceType": "iPhone",
+            "marketingName": "iPhone 18 Pro",
+            "platform": "iOS",
+            "reality": "simulated",
+            "udid": "0484FDE3-BB1A-4A0C-B3AE-B341A841B712"
+          },
+          "state": {
+            "name": "test"
+          }
+        }
+      }
+    ]
+  }
+}

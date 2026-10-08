@@ -46,6 +46,24 @@ describe('ListDevices', () => {
     });
   });
 
+  it('merges an emulator and a Physical Device in catalog order', async () => {
+    const phone: Device = {
+      platform: 'ios',
+      type: 'physical',
+      name: undefined,
+      displayName: 'Sergey Phone',
+      address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+      state: 'booted',
+    };
+
+    const result = await new ListDevices([catalogOf(device('emulator-5554', 'Pixel')), catalogOf(phone)]).execute();
+
+    expect(result.devices.map((entry) => [entry.id, entry.name, entry.type])).toEqual([
+      ['emulator-5554', 'Pixel', 'emulator'],
+      ['00008110-001A2B3C4D5E801E', 'Sergey Phone', 'physical'],
+    ]);
+  });
+
   it('returns a Running device with an unknown name using its Address as id and name', async () => {
     const result = await new ListDevices([catalogOf(unnamedDevice)]).execute();
 
