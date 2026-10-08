@@ -80,3 +80,18 @@ export function parseIosUiTree(xml: string): IosUiTreeOutcome {
     },
   };
 }
+
+export function iosBundleIdOf(xml: string): string | null {
+  const parser = new SaxesParser();
+  let bundleId: string | null = null;
+  parser.on("error", () => undefined);
+  parser.on("opentag", (tag) => {
+    if (tag.name === APPLICATION && bundleId === null) bundleId = tag.attributes["bundleId"] || null;
+  });
+  try {
+    parser.write(xml).close();
+  } catch {
+    return bundleId;
+  }
+  return bundleId;
+}

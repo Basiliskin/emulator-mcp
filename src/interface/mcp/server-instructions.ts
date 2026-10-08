@@ -1,12 +1,12 @@
 export const SERVER_INSTRUCTIONS = `emulator-mcp drives Android emulators via adb and an iPhone. Descriptions carry parameters and errors; this is workflow.
 
-Loop: device_list, then device_boot if nothing is booted. Per screen: screen_info (package, activity, screen_signal), screen_screenshot with max_width (small Inline Image), then ui_dump to list elements. Act with ui_tap_element (by text or id) or ui_tap. With ui_tap, ui_swipe or ui_press_key call screen_wait_for_change BEFORE the action; with ui_tap_element do not (its dump collides: UI_DUMP_FAILED), compare screen_signal from screen_info after. Then re-read the screen. changed:false after a timeout is no error.
+Loop: device_list, then device_boot if nothing is booted. Per screen: screen_info (package, activity, screen_signal), screen_screenshot with max_width (small Inline Image), then ui_dump to list elements. Act with ui_tap_element (by text or id) or ui_tap. With ui_tap, ui_swipe or ui_press_key call screen_wait_for_change BEFORE the action; with ui_tap_element do not (its dump collides: UI_DUMP_FAILED), compare screen_signal from screen_info after. changed:false after a timeout is no error.
 
 Coordinates: ui_tap and ui_swipe take points in the Inline Image you were shown, with its size and the Screen Size (shownSize, screenSize of the screenshot). ui_dump bounds are pixels on Android, points on the iPhone.
 
 Rules:
-- Sign in with ui_type_secret after focusing the field with ui_tap_element (\`totp\` for a configured code field); no screenshot or ui_dump between typing and the sign-in tap. Hand over at Google sign-in, other codes, payment, a missing Secret.
+- Sign in with ui_type_secret after focusing the field with ui_tap_element (\`totp\` for a configured code field); no screenshot or ui_dump between typing and the sign-in tap. Hand over at Google sign-in, other codes, payment, no Secret.
 - Never ask for credentials in chat or type them with ui_type.
 - A screen the device refuses to capture (FLAG_SECURE) is a gap: move on.
 - open_url opens a link, e.g. market://.
-- An iPhone supports screen_screenshot, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type and ui_press_key (home, volume_up, volume_down); the rest refuse it (UNSUPPORTED_ON_PHYSICAL_DEVICE), do not retry.`;
+- An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type and ui_press_key (home, volume_up, volume_down); others refuse it (UNSUPPORTED_ON_PHYSICAL_DEVICE), do not retry.`;

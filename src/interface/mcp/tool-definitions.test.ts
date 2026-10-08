@@ -103,6 +103,10 @@ describe('Server instructions', () => {
     expect(SERVER_INSTRUCTIONS).not.toContain('device_demo_mode');
   });
 
+  it('lists screen_info and screen_wait_for_change among the Tools an iPhone supports', () => {
+    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type and ui_press_key');
+  });
+
   it('tells the agent a Physical Device is refused and not to retry', () => {
     expect(SERVER_INSTRUCTIONS).toContain('UNSUPPORTED_ON_PHYSICAL_DEVICE');
     expect(SERVER_INSTRUCTIONS).toContain('do not retry');
@@ -212,8 +216,8 @@ describe('Tool definitions', () => {
     ['ui_dump', ['screenSize', 'elements', 'bounds', 'real screen pixels', 'points', 'iPhone', 'APPIUM_UNAVAILABLE', 'ui_tap', 'image_width', 'UI_DUMP_FAILED', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT']],
     ['ui_tap_element', ['ui_dump', 'ui_tap for a tap by coordinates', 'ELEMENT_NOT_FOUND', 'ELEMENT_NOT_UNIQUE', 'nothing is tapped', 'neither scrolls nor waits', SELECTOR_RULE, 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['open_url', [URL_RULE, 'accepted the intent', 'not that a page loaded', 'URL_NOT_HANDLED', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'screen_screenshot']],
-    ['screen_info', ['package', 'activity', 'screen_signal', 'null', 'not an error', 'screen_wait_for_change', 'Android only', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'UI_DUMP_FAILED', 'device_boot']],
-    ['screen_wait_for_change', ['changed', 'false', 'not an error', 'overshoot', 'open_url', 'timeout_ms', 'poll_interval_ms', 'cancelled', 'Android only', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['screen_info', ['package', 'activity', 'screen_signal', 'null', 'not an error', 'screen_wait_for_change', 'iPhone', 'bundle id', 'status bar', 'APPIUM_UNAVAILABLE', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'UI_DUMP_FAILED', 'device_boot']],
+    ['screen_wait_for_change', ['changed', 'false', 'not an error', 'overshoot', 'open_url', 'timeout_ms', 'poll_interval_ms', 'cancelled', 'iPhone', '8 to 9 s', 'status bar', 'APPIUM_UNAVAILABLE', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;

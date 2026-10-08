@@ -1,14 +1,21 @@
 import { createHash } from 'node:crypto';
 import { DomainError } from '../shared/errors.js';
-import type { UiTree } from '../ui/ui-tree.js';
+import type { Bounds, UiTree } from '../ui/ui-tree.js';
 
 export type ScreenSignal = string & { readonly __screenSignal: true };
 
 const VOLATILE_PART_IDS: ReadonlySet<string> = new Set(['com.android.systemui:id/clock', 'android:id/time']);
 
+const STATUS_BAR_TYPE = 'XCUIElementTypeStatusBar';
+
+const lies = (inner: Bounds, outer: Bounds): boolean =>
+  inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom;
+
 export function screenSignalOf(tree: UiTree): ScreenSignal {
+  const statusBars = tree.elements.filter(({ type }) => type === STATUS_BAR_TYPE).map(({ bounds }) => bounds);
   const elements = tree.elements
     .filter(({ id }) => !VOLATILE_PART_IDS.has(id))
+    .filter(({ bounds }) => !statusBars.some((bar) => lies(bounds, bar)))
     .map(({ bounds, text, type, id }) => ({ bounds, text, type, id }));
   return createHash('sha256').update(JSON.stringify(elements)).digest('hex') as ScreenSignal;
 }

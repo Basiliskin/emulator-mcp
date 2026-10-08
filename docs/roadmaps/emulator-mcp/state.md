@@ -71,3 +71,5 @@
 - 2026-10-08 | horizon 34 | completed | 3 phases | real-phone smoke ran for tap, tap by text, swipe, Appium-down
 - 2026-10-08 | horizon 35 | planned | 4 phases (probe typing/buttons on the phone; iPhone text rule + key routing; Appium adapters; wiring + smoke); lite path, critic gate not run — see horizon-35 roadmap.md
 - 2026-10-08 | horizon 35 | completed | 4 phases | ui_type and ui_press_key (home, volume_up, volume_down) on the iPhone; real-phone smoke ran
+- 2026-10-08 | horizon 36 | planned | 2 phases (screen_info; screen_wait_for_change on iPhone); template of horizon 35 — see horizon-36 roadmap.md
+- 2026-10-08 | horizon 36 | completed | 2 phases | screen_info and screen_wait_for_change on the iPhone; real-phone smoke ran (lock case not run); iPhone polls overrun timeout_ms

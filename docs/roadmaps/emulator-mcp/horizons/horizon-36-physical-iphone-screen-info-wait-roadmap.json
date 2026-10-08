@@ -1,0 +1,336 @@
+{
+  "task": "Plan horizon 36: screen_info and screen_wait_for_change on the Physical iPhone",
+  "analysis": {
+    "objective": "Make screen_info and screen_wait_for_change work on the USB-connected Physical iPhone through Appium, reusing the Android rules, with the change signal built only from the recorded ui_dump page source.",
+    "successDefinition": "Done when: (1) screen_info accepts the iPhone's UDID and returns the foreground app's bundle id as package, activity null, and a screen_signal that ignores the status bar clock and battery; (2) screen_wait_for_change accepts the UDID, reports changed:true when the foreground app or the non-status-bar elements change, changed:false after the timeout otherwise, and keeps the Android limits and answers; (3) a locked phone mid-wait does not end the wait with an error, and an unreachable Appium is reported as APPIUM_UNAVAILABLE; (4) both Tool descriptions and the server instructions say what the iPhone really supports, and smoke documents record a real run or say it was not run; Android behaviour and the Android signal value are unchanged.",
+    "assumptions": [
+      "Planned from horizon-35-physical-iphone-type-press-key as a template (plan --like)",
+      "package on the iPhone is the bundleId attribute of the root XCUIElementTypeApplication (recorded in docs/smoke/horizon-33-ios-page-source-probe.md: com.apple.springboard on the home screen, com.apple.Preferences in Settings); activity is null because an iPhone has no activity. This is a naming choice the user can redirect before execution.",
+      "The signal reuses ui_dump (horizon 33) only, not pixels: screenshots take 22.7 s on the first call and are PNG-encoded with a changing status bar; the page source already carries the recorded StatusBar element (clock 09:32 and battery value), so elements inside a StatusBar element's bounds are left out of the digest. Android has no StatusBar type, so its digest is unchanged.",
+      "The Android limits (default 10 s, ceiling 25 s, poll 2.5 s, floor 500 ms) are reused unchanged for the iPhone; recorded iPhone ui_dump latency is 8 to 9.4 s per read, so a call can run longer than timeout_ms; the description says so and the smoke measures it. No iPhone-specific ceiling is decided here.",
+      "Wait only compares, so success means a read succeeded; no new error code is added (UI_DUMP_FAILED for a locked phone, APPIUM_UNAVAILABLE already exists)."
+    ],
+    "risks": [
+      "The phone must be online, unlocked, with Appium running and Settings > Developer > Enable UI Automation on; if not, the smoke cannot run and the phase marks it not run.",
+      "screen_info and each wait poll read the page source twice (foreground app, then tree) at 8 to 9 s each on the phone, so a wait may overshoot timeout_ms and the 30 s client limit; the smoke measures it.",
+      "A phone that locks during a wait makes the foreground reader throw UI_DUMP_FAILED, which the Android wait loop does not swallow for the app read; this must be handled or a wait ends in an error instead of changed:false/true.",
+      "The signal must not change the Android digest; one changed hash silently breaks every stored screen_signal comparison."
+    ],
+    "outOfScope": [
+      "ui_wait_for, ui_assert and ui_type_secret on the iPhone",
+      "An iPhone-specific timeout ceiling or a single-read optimisation for the foreground app plus tree",
+      "Pixel or screenshot comparison as a change signal",
+      "Changing the Android foreground reader, Android limits or the Android signal",
+      "app_launch, app_terminate, app_info, open_url, app_uninstall and the Dataset skill on the iPhone",
+      "Starting Appium for the user; any reset of the phone"
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same bounded context as horizons 30-35: devices, screen reading and the per-platform capability matrix, with rules a QA engineer would name (what counts as the same screen, how long a wait lasts).",
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "meaning": "The real iPhone connected by USB, driven through Appium."
+      },
+      {
+        "term": "Screen Signal",
+        "meaning": "A digest of the ui_dump elements; two equal values mean the screen did not change. On the iPhone the status bar (clock, battery) is left out."
+      },
+      {
+        "term": "Foreground App",
+        "meaning": "The app in front: package and activity on Android; the bundle id as package and no activity on the iPhone."
+      },
+      {
+        "term": "Wait Limits",
+        "meaning": "timeout_ms (default 10 s, at most 25 s) and poll_interval_ms (default 2.5 s, at least 500 ms), shared by both platforms."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "Routing pattern",
+      "finding": "Horizons 34 and 35 routed gestures and keys with an Ios adapter, a Platform router in src/infrastructure/input and a routing test, wired in main.ts.",
+      "filePath": "src/infrastructure/input/platform-key-presser.ts",
+      "implication": "The foreground app reader follows the same shape: IosForegroundAppReader, PlatformForegroundAppReader and a routing test."
+    },
+    {
+      "area": "Existing use cases",
+      "finding": "GetScreenInfo and WaitForScreenChange take a catalog list, a UiTreeReader and a ForegroundAppReader and look the device up with lookUpBootedDevice; main.ts builds both with [catalog] and the Android readers.",
+      "filePath": "src/interface/main.ts",
+      "implication": "Only the catalog list and the two readers change in the wiring; the use cases keep their shape."
+    },
+    {
+      "area": "Screen signal",
+      "finding": "screenSignalOf hashes bounds, text, type and id of all elements except two Android clock ids; limits are default 10 s, max 25 s, poll 2.5 s, min 500 ms.",
+      "filePath": "src/domain/screen/screen-signal.ts",
+      "implication": "The iPhone status bar needs its own exclusion without changing the Android digest; the limits are reused."
+    },
+    {
+      "area": "iPhone page source",
+      "finding": "The recorded iPhone page source has an XCUIElementTypeStatusBar element holding the clock StaticText (value 09:32) and the battery element; bundleId appears only on the root XCUIElementTypeApplication (com.apple.springboard on home, com.apple.Preferences in Settings).",
+      "filePath": "src/infrastructure/ios/__fixtures__/appium-page-source.home.xml",
+      "implication": "Both the volatile-element rule and the foreground package come from recorded data, not guesses."
+    },
+    {
+      "area": "iPhone reader",
+      "finding": "IosUiTreeReader refuses a locked phone with UI_DUMP_FAILED and a hint to unlock by hand, then parses the page source through the PhonePageSource port (isLocked, pageSource).",
+      "filePath": "src/infrastructure/ios/ios-ui-tree-reader.ts",
+      "implication": "IosForegroundAppReader reuses the same port and the same locked-phone failure."
+    },
+    {
+      "area": "Wait loop",
+      "finding": "WaitForScreenChange swallows only COMMAND_FAILED and COMMAND_TIMEOUT on the app read and only UI_DUMP_FAILED on the tree read during the wait.",
+      "filePath": "src/application/wait-for-screen-change.ts",
+      "implication": "An iPhone locking mid-wait would escape through the app read, so the app read must also tolerate UI_DUMP_FAILED."
+    },
+    {
+      "area": "Timing",
+      "finding": "iPhone ui_dump took 8.1 s and 9.4 s in the horizon 33 and 34 smokes; the first screenshot took 22.7 s.",
+      "filePath": "docs/smoke/horizon-33-physical-iphone-ui-dump-smoke.md",
+      "implication": "A wait with two reads per poll can overrun timeout_ms; the description says so and the smoke measures it."
+    },
+    {
+      "area": "Instructions",
+      "finding": "SERVER_INSTRUCTIONS line 12 lists what the iPhone supports and tells the agent to call screen_wait_for_change before ui_tap, ui_swipe or ui_press_key.",
+      "filePath": "src/interface/mcp/server-instructions.ts",
+      "implication": "Each wiring step rewrites line 12 to the real list and tool-definitions.test.ts pins it."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "ios-screen-info",
+      "order": 0,
+      "name": "Report foreground app and screen signal on iPhone",
+      "goal": "screen_info accepts the iPhone's UDID and returns the bundle id as package, a null activity and a screen_signal that stays the same while only the clock or battery change.",
+      "rationale": "One small slice across layers built on an established pattern: the use case, UiTreeReader routing and ForegroundAppReader port already exist, so the iPhone needs a status-bar rule in the signal, an iPhone foreground reader, a router like horizon 34 and 35, and the wiring, with a smoke run.",
+      "filesAffected": [
+        "src/domain/screen/screen-signal.ts",
+        "src/domain/screen/screen-signal.test.ts",
+        "src/infrastructure/ios/ios-foreground-app-reader.ts (new)",
+        "src/infrastructure/ios/ios-foreground-app-reader.test.ts (new)",
+        "src/infrastructure/screen/platform-foreground-app-reader.ts (new)",
+        "src/infrastructure/screen/platform-foreground-app-reader.test.ts (new)",
+        "src/interface/main.ts",
+        "src/interface/mcp/screen-info-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/smoke/horizon-36-physical-iphone-screen-info-smoke.md (new)"
+      ],
+      "changes": [
+        "screenSignalOf: leave out every element whose bounds lie inside an element of type XCUIElementTypeStatusBar (the clock and battery recorded in src/infrastructure/ios/__fixtures__/appium-page-source.home.xml); the Android digest for the same input stays byte-identical",
+        "Add IosForegroundAppReader (implements ForegroundAppReader): refuse a locked phone with UI_DUMP_FAILED as IosUiTreeReader does, read the page source through the same PhonePageSource port, and return { package: bundleId of the root XCUIElementTypeApplication, activity: null }; a page source with no bundleId returns null; a page source that is not a UI tree throws UI_DUMP_FAILED",
+        "Add PlatformForegroundAppReader: a Physical Device goes to the iPhone reader, every other device to the Android reader",
+        "main.ts: build GetScreenInfo with [catalog, iosCatalog], dumpUiTreeReader and the new platform foreground reader; leave WaitForScreenChange, TypeSecret and every other use case unchanged",
+        "Rewrite the screen_info description: Android and iPhone, package is the bundle id and activity is null on the iPhone, the status bar is ignored in screen_signal, add APPIUM_UNAVAILABLE to its errors; update SERVER_INSTRUCTIONS line 12 and tool-definitions.test.ts keywords",
+        "Tests: a changed clock string gives the same signal and a changed icon label gives a different one, using the recorded home and text-field fixtures; Android signal pinned to a literal hash; the Android reader fake is never called for a phone (calls equal []) and the iPhone reader never for Android; locked phone and non-UI-tree page source each assert the exact code",
+        "Run the smoke on the phone: home screen, Settings, locked phone, Appium down; write each case as ran with timing and the observed values, or not run with the reason"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "src/infrastructure/ios/__fixtures__/appium-page-source.home.xml and appium-page-source.text-field.xml",
+        "docs/smoke/horizon-33-ios-page-source-probe.md (bundleId on the root only, StatusBar element)",
+        "The phone online and unlocked, Appium running (docs/physical-iphone-setup.md) for the smoke"
+      ],
+      "expectedResult": "screen_info with the iPhone's UDID returns package, null activity and a screen_signal that ignores the status bar; Android answers and signal values are unchanged; the smoke document records a real run or states it was not run",
+      "dependsOn": [],
+      "rubric": [
+        {
+          "id": "android-signal-unchanged",
+          "label": "Android signal and reader unchanged",
+          "ruleStatement": "The status-bar rule changes nothing for a tree that has no StatusBar element, and Android devices never reach the iPhone reader.",
+          "passCriteria": [
+            "A test pins the Android digest of a fixed tree to a literal hash that is identical before and after the change",
+            "Existing get-screen-info and screen-signal tests pass without edits to their expectations",
+            "A routing test asserts the iPhone reader is not called for an Android device and the Android reader is not called for a phone (calls equal [])",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "A clock filter by text pattern that also removes an Android element, shifting the hash",
+            "Router decides by a device-id prefix instead of the Physical Device flag"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "status-bar-ignored-not-more",
+          "label": "Only the status bar is ignored",
+          "ruleStatement": "Elements inside the StatusBar bounds do not change the signal; every other element, including one just below it, still does.",
+          "passCriteria": [
+            "A test changes only the clock text and the battery value from the recorded fixture and expects equal signals",
+            "A test changes the text of an element outside the status bar bounds and expects different signals",
+            "The filter reads element type and bounds only, with no hard-coded time or battery strings"
+          ],
+          "failureExamples": [
+            "Filter drops everything with y below 40, hiding a banner or a navigation title",
+            "Test only compares two identical trees"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "foreground-reader-failures",
+          "label": "iPhone foreground reader fails cleanly",
+          "ruleStatement": "A locked phone and a page source that is not a UI tree throw UI_DUMP_FAILED with a phone-specific hint; a missing bundleId is a normal null result, not an error.",
+          "passCriteria": [
+            "One test per failure asserts the exact code and a hint naming unlock or restarting the Appium session",
+            "A home-screen fixture returns com.apple.springboard and the text-field fixture returns com.apple.Preferences, each with activity null",
+            "APPIUM_UNAVAILABLE from the session propagates unchanged"
+          ],
+          "failureExamples": [
+            "A catch-all that turns APPIUM_UNAVAILABLE into null",
+            "Locked phone returns package null as if no app had focus"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layers-and-wiring",
+          "label": "Layers and wiring are narrow",
+          "ruleStatement": "The signal rule is in the domain with no I/O, the Appium reads are in infrastructure, the entry point only wires and describes, and only GetScreenInfo gets the iPhone catalog.",
+          "passCriteria": [
+            "The main.ts diff touches only the GetScreenInfo construction and the new platform reader (WaitForScreenChange and TypeSecret still take [catalog] and the Android readers)",
+            "screen-info-tools.ts holds no rule, only the description and the schema",
+            "Descriptions and server-instructions line 12 list exactly the Tools that accept the phone, pinned by tool-definitions.test.ts",
+            "The smoke document marks each case ran or not run with a reason and shows the observed package and signal for ran cases"
+          ],
+          "failureExamples": [
+            "WaitForScreenChange given iosCatalog in this phase",
+            "Description still says Android only"
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "Most likely the Android digest shifts or the router checks the wrong flag; fix by filtering only elements inside a StatusBar element's bounds and routing on the Physical Device flag, then re-run npm run check."
+    },
+    {
+      "id": "ios-wait-for-change",
+      "order": 1,
+      "name": "Wait for screen change on iPhone",
+      "goal": "screen_wait_for_change accepts the iPhone's UDID, returns changed:true when the foreground app or the screen signal changes, changed:false after the timeout, and survives the phone locking mid-wait.",
+      "rationale": "One small slice across layers built on an established pattern: the wait loop, limits and error handling exist from the Android work; this phase reuses the iPhone readers from the screen_info phase, closes one gap in the loop and wires the Tool. It depends on the previous phase for the foreground reader and the status-bar rule.",
+      "filesAffected": [
+        "src/application/wait-for-screen-change.ts",
+        "src/application/wait-for-screen-change.test.ts",
+        "src/interface/main.ts",
+        "src/interface/mcp/wait-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-36-physical-iphone-wait-for-change-smoke.md (new)"
+      ],
+      "changes": [
+        "WaitForScreenChange.readAppDuringWait: also treat UI_DUMP_FAILED as 'no reading this time' (as the tree read already does), so a phone that locks mid-wait keeps waiting; APPIUM_UNAVAILABLE and every other code still propagate",
+        "Tests with fakes and a Physical Device in the catalog: app bundle id change returns changed:true; only the status-bar clock changing returns changed:false at the timeout; locked phone during the wait (both readers throw UI_DUMP_FAILED) returns changed:false; APPIUM_UNAVAILABLE during the wait is thrown; baseline read on a locked phone throws UI_DUMP_FAILED; Android cases unchanged; limits (default, ceiling, floor) still apply to a phone",
+        "main.ts: build WaitForScreenChange with [catalog, iosCatalog], dumpUiTreeReader and the platform foreground reader; leave TypeSecret on [catalog] and the Android readers",
+        "Rewrite the screen_wait_for_change description: Android and iPhone, the same limits, each iPhone read takes about 8 to 9 s so a call can run past timeout_ms, status bar ignored, add APPIUM_UNAVAILABLE to its errors; update SERVER_INSTRUCTIONS line 12 and tool-definitions.test.ts keywords; add the wait step to docs/physical-iphone-setup.md",
+        "Run the smoke on the phone: wait with no change (changed:false), wait while the agent taps Settings (changed:true), phone locked before the call, Appium down; record real elapsed time against timeout_ms for each ran case, or mark not run with the reason"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phase ios-screen-info complete (IosForegroundAppReader, PlatformForegroundAppReader, status-bar rule)",
+        "docs/smoke/horizon-34-physical-iphone-tap-swipe-smoke.md and horizon-33 smoke (iPhone read timing 8 to 9.4 s)",
+        "The phone online and unlocked, Appium running (docs/physical-iphone-setup.md) for the smoke"
+      ],
+      "expectedResult": "screen_wait_for_change works on the phone as described, the Android behaviour is unchanged, and the smoke document records a real run with measured times or states it was not run",
+      "dependsOn": [
+        "ios-screen-info"
+      ],
+      "rubric": [
+        {
+          "id": "locked-mid-wait-handled",
+          "label": "Failures during the wait are asserted",
+          "ruleStatement": "Inside the wait, a failed read of the foreground app or the tree for UI_DUMP_FAILED, COMMAND_FAILED or COMMAND_TIMEOUT is skipped, while APPIUM_UNAVAILABLE and unknown errors are thrown.",
+          "passCriteria": [
+            "A test makes the foreground reader throw UI_DUMP_FAILED during a poll and asserts the wait returns changed:false at the timeout, not an error",
+            "A test makes either reader throw APPIUM_UNAVAILABLE during a poll and asserts that exact code is thrown",
+            "The baseline read on a locked phone is asserted to throw UI_DUMP_FAILED",
+            "Each assertion checks the returned value or the thrown code, not merely that the fake was called"
+          ],
+          "failureExamples": [
+            "readAppDuringWait still lets UI_DUMP_FAILED out, so a lock mid-wait aborts the Tool",
+            "Catch widened to swallow every DomainError, hiding APPIUM_UNAVAILABLE"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "android-wait-unchanged",
+          "label": "Android wait and limits unchanged",
+          "ruleStatement": "Existing Android wait behaviour and the shared limits (default 10 s, ceiling 25 s, poll 2.5 s, floor 500 ms) are the same for a phone and for Android.",
+          "passCriteria": [
+            "Existing wait-for-screen-change tests pass without edits to their expectations",
+            "A phone-case test asserts a timeout_ms above 25000 is INVALID_ARGUMENT and the default applies when omitted",
+            "A clock-only change on a phone fixture yields changed:false and an app change yields changed:true, each asserted with waited_ms from the fake clock",
+            "npm run check (typecheck, lint including g1, tests) passes"
+          ],
+          "failureExamples": [
+            "A separate iPhone ceiling introduced without a decision",
+            "Wait test uses real sleeps, making the suite slow or flaky"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "wiring-and-description-true",
+          "label": "Wiring is narrow and descriptions are true",
+          "ruleStatement": "Only WaitForScreenChange gets the iPhone catalog in this phase and the Tool description states the real iPhone behaviour, including that a call can overrun timeout_ms.",
+          "passCriteria": [
+            "The main.ts diff touches only the WaitForScreenChange construction (TypeSecret and the Android readers keep [catalog])",
+            "wait-tools.ts holds only the description and schema, no rule",
+            "Description and instructions line 12 list exactly the Tools that accept the phone, pinned by tool-definitions.test.ts, with no claim of Android only",
+            "The setup doc gains the wait step"
+          ],
+          "failureExamples": [
+            "TypeSecret given iosCatalog",
+            "Description promises the call returns within timeout_ms on the phone"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest",
+          "ruleStatement": "Every case is marked ran or not run with a reason; no result is written for a case that did not run, and the locked-phone and Appium-down cases are real captures or marked not run.",
+          "passCriteria": [
+            "Each ran case gives the call, elapsed time versus timeout_ms and the returned changed/waited_ms",
+            "Not-run cases give the reason",
+            "The document states the measured per-read time and whether any call exceeded 30 s"
+          ],
+          "failureExamples": [
+            "Locked-phone case claimed from fakes",
+            "Elapsed time estimated, not measured"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Most likely UI_DUMP_FAILED from the foreground reader escapes the loop; fix by tolerating that one code in readAppDuringWait and adding the lock-mid-wait test."
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) screen_info accepts the iPhone's UDID and returns the foreground app's bundle id as package, activity null, and a screen_signal that ignores the status bar clock and battery; (2) screen_wait_for_change accepts the UDID, reports changed:true when the foreground app or the non-status-bar elements change, changed:false after the timeout otherwise, and keeps the Android limits and answers; (3) a locked phone mid-wait does not end the wait with an error, and an unreachable Appium is reported as APPIUM_UNAVAILABLE; (4) both Tool descriptions and the server instructions say what the iPhone really supports, and smoke documents record a real run or say it was not run; Android behaviour and the Android signal value are unchanged.",
+    "Report foreground app and screen signal on iPhone: screen_info with the iPhone's UDID returns package, null activity and a screen_signal that ignores the status bar; Android answers and signal values are unchanged; the smoke document records a real run or states it was not run",
+    "Wait for screen change on iPhone: screen_wait_for_change works on the phone as described, the Android behaviour is unchanged, and the smoke document records a real run with measured times or states it was not run"
+  ],
+  "deferred": [
+    "ui_wait_for, ui_assert and ui_type_secret on the iPhone",
+    "An iPhone-specific timeout ceiling or a single-read optimisation for the foreground app plus tree",
+    "Pixel or screenshot comparison as a change signal",
+    "Changing the Android foreground reader, Android limits or the Android signal",
+    "app_launch, app_terminate, app_info, open_url, app_uninstall and the Dataset skill on the iPhone",
+    "Starting Appium for the user; any reset of the phone",
+    "An iPhone-specific timeout ceiling or a single page-source read per poll — each iPhone read takes 8 to 9.4 s (horizon 33 and 34 smokes) and two reads per poll can overrun the 30 s client limit; the right limit needs the measured times from the wait smoke and a new decision, so it is not guessed here",
+    "ui_wait_for, ui_assert and ui_type_secret on the iPhone — not requested in this batch"
+  ],
+  "revision": 0
+}

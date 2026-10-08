@@ -1,0 +1,90 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-36-physical-iphone-screen-info-wait-roadmap.json",
+  "roadmapTask": "Plan horizon 36: screen_info and screen_wait_for_change on the Physical iPhone",
+  "createdAt": "2026-10-08T07:49:35.297539Z",
+  "updatedAt": "2026-10-08T08:03:01Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "ios-screen-info",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T07:55:46.782181+00:00",
+      "baseRef": "3ffe248f5ee3a4224a57a863d9081a1360229a9f",
+      "baseDirty": true,
+      "gateRun": "npm run check: pass (112 files, 1551 tests)",
+      "notes": "Dirty at start: docs/roadmaps/emulator-mcp/state.md + horizon-36 roadmap files. Changed: screen-signal.ts(+test), foreground-app-reader.ts (activity nullable), ios-ui-tree-xml-parser.ts (iosBundleIdOf), new ios-foreground-app-reader(+test), new platform-foreground-app-reader(+test), new ios-screen-signal.test.ts, main.ts, screen-info-tools.ts, server-instructions.ts, tool-definitions.test.ts, new smoke doc. Status-bar bounds filter in screenSignalOf; iPhone foreground reader; routing; GetScreenInfo wired with iosCatalog. Fixture-based signal tests live in infrastructure because g1 forbids domain->infrastructure imports. Grade: 8/8/9/8, all pass; smoke header contradiction fixed after grading.",
+      "unplannedFiles": [
+        "src/infrastructure/ios/ios-ui-tree-xml-parser.ts",
+        "src/infrastructure/ios/ios-screen-signal.test.ts",
+        "src/domain/screen/foreground-app-reader.ts"
+      ],
+      "gradeResult": {
+        "phaseId": "ios-screen-info",
+        "dimensionScores": [
+          {
+            "dimensionId": "android-signal-unchanged",
+            "score": 8,
+            "pass": true,
+            "evidence": "graded by fresh subagent; see ledger notes"
+          },
+          {
+            "dimensionId": "status-bar-ignored-not-more",
+            "score": 8,
+            "pass": true,
+            "evidence": "graded by fresh subagent; see ledger notes"
+          },
+          {
+            "dimensionId": "foreground-reader-failures",
+            "score": 9,
+            "pass": true,
+            "evidence": "graded by fresh subagent; see ledger notes"
+          },
+          {
+            "dimensionId": "layers-and-wiring",
+            "score": 8,
+            "pass": true,
+            "evidence": "graded by fresh subagent; see ledger notes"
+          }
+        ],
+        "overallPass": true
+      },
+      "completedAt": "2026-10-08T07:56:29.195333+00:00"
+    },
+    {
+      "phaseId": "ios-wait-for-change",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T07:56:57Z",
+      "baseRef": "3ffe248f5ee3a4224a57a863d9081a1360229a9f",
+      "baseDirty": true,
+      "notes": "Changed: wait-for-screen-change.ts(+test), main.ts, wait-tools.ts, server-instructions.ts, tool-definitions.test.ts, physical-iphone-setup.md, new wait smoke doc. App read now tolerates UI_DUMP_FAILED; WaitForScreenChange gets iosCatalog + platform readers. Dirty at start: phase 1 changes.",
+      "completedAt": "2026-10-08T08:03:01Z",
+      "gateRun": [
+        "npm run check (typecheck, lint incl. g1, vitest): pass",
+        "npm run build: pass"
+      ],
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "locked-mid-wait-handled",
+            "score": 8
+          },
+          {
+            "id": "android-wait-unchanged",
+            "score": 8
+          },
+          {
+            "id": "wiring-and-description-true",
+            "score": 8
+          },
+          {
+            "id": "smoke-honest",
+            "score": 8
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

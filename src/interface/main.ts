@@ -33,6 +33,7 @@ import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js'
 import { IosScreenSwiper } from '../infrastructure/ios/ios-screen-swiper.js';
 import { IosScreenTapper } from '../infrastructure/ios/ios-screen-tapper.js';
 import { IosTextTyper } from '../infrastructure/ios/ios-text-typer.js';
+import { IosForegroundAppReader } from '../infrastructure/ios/ios-foreground-app-reader.js';
 import { IosUiTreeReader } from '../infrastructure/ios/ios-ui-tree-reader.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
@@ -60,6 +61,7 @@ import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-sh
 import { PlatformKeyPresser } from '../infrastructure/input/platform-key-presser.js';
 import { PlatformScreenSwiper } from '../infrastructure/input/platform-screen-swiper.js';
 import { PlatformScreenTapper } from '../infrastructure/input/platform-screen-tapper.js';
+import { PlatformForegroundAppReader } from '../infrastructure/screen/platform-foreground-app-reader.js';
 import { PlatformScreenCapturer } from '../infrastructure/screen/platform-screen-capturer.js';
 import { PlatformUiTreeReader } from '../infrastructure/ui/platform-ui-tree-reader.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
@@ -134,6 +136,7 @@ async function main(): Promise<void> {
   const dumpUiTreeReader = new PlatformUiTreeReader(new IosUiTreeReader(appiumSession), uiTreeReader);
   const urlOpener = new AndroidUrlOpener(adb);
   const foregroundAppReader = new AndroidForegroundAppReader(adb);
+  const platformForegroundAppReader = new PlatformForegroundAppReader(new IosForegroundAppReader(appiumSession), foregroundAppReader);
   const server = createServer([
     ...deviceTools({
       listDevices: new ListDevices([catalog, iosCatalog]),
@@ -157,8 +160,8 @@ async function main(): Promise<void> {
     ...dumpTools({ dumpUi: new DumpUi([catalog, iosCatalog], dumpUiTreeReader) }),
     ...elementTools({ tapElement: new TapElement([catalog, iosCatalog], dumpUiTreeReader, screenTapper) }),
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
-    ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),
-    ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),
+    ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader, sleep, now) }),
+    ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader) }),
     ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper, sleep, now) }),
     ...connectTools({ connectDevice: new ConnectDevice(new AndroidDeviceConnector(adb, connectedNetworkDevices)) }),
   ]);

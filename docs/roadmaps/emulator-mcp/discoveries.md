@@ -391,3 +391,4 @@
 - 2026-10-08 | horizon 35 | Instructions | SERVER_INSTRUCTIONS line 12 says the iPhone supports screenshot and ui_dump only, stale since horizon 34 [src/interface/mcp/server-instructions.ts] → rewrite in the wiring phase
 - 2026-10-08 | horizon 35 | Typing target | AppiumSession.typeText finds the field with GET element/active (W3C), which the probe never ran [src/infrastructure/ios/appium-session.ts] → phase 4 smoke must confirm it on the phone
 - 2026-10-08 | horizon 35 | Smoke | ui_type inserts at the cursor (not the end); a newline acts as Return [docs/smoke/horizon-35-physical-iphone-type-press-key-smoke.md] → tap places the caret before typing
+- 2026-10-08 | horizon 36 | Appium page source kept reporting Settings after the home key was accepted [docs/smoke/horizon-36-physical-iphone-screen-info-smoke.md] → package on the iPhone may lag the real foreground; do not rely on it right after home

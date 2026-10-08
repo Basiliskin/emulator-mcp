@@ -57,7 +57,7 @@ export class WaitForScreenChange {
     try {
       return await this.foregroundAppReader.read(device);
     } catch (error) {
-      if (error instanceof DomainError && (error.code === 'COMMAND_FAILED' || error.code === 'COMMAND_TIMEOUT')) return undefined;
+      if (error instanceof DomainError && (error.code === 'COMMAND_FAILED' || error.code === 'COMMAND_TIMEOUT' || error.code === 'UI_DUMP_FAILED')) return undefined;
       throw error;
     }
   }

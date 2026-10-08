@@ -262,4 +262,71 @@ describe('WaitForScreenChange', () => {
       expect(outcome).toEqual({ changed: false, waited_ms: 5000 });
     });
   });
+
+  describe('Physical Device', () => {
+    const UDID = '00008110-001A2B3C4D5E6F78';
+    const phone: Device = { platform: 'ios', type: 'physical', name: DeviceId.parse('iPhone'), address: DeviceId.parse(UDID), state: 'booted' };
+    const MAIL = { package: 'com.apple.mobilemail', activity: null };
+    const SETTINGS_APP = { package: 'com.apple.Preferences', activity: null };
+    const dumpFailed = new DomainError('UI_DUMP_FAILED', 'locked');
+
+    function phoneTree(clock: string): UiTree {
+      return {
+        screenSize: { width: 390, height: 844 },
+        elements: [
+          { bounds: { left: 0, top: 0, right: 390, bottom: 50 }, text: '', type: 'XCUIElementTypeStatusBar', id: '' },
+          { bounds: { left: 10, top: 10, right: 60, bottom: 40 }, text: clock, type: 'XCUIElementTypeStaticText', id: '' },
+          { bounds: { left: 0, top: 100, right: 390, bottom: 150 }, text: 'General', type: 'XCUIElementTypeCell', id: 'General' },
+        ],
+      };
+    }
+
+    function phoneHarness(app: (t: number) => AppStep, tree: (t: number) => UiTree | Error) {
+      const clock = { t: 0 };
+      const wait = new WaitForScreenChange(
+        [catalog([phone])],
+        { read: () => { const r = tree(clock.t); return r instanceof Error ? Promise.reject(r) : Promise.resolve(r); } },
+        { read: () => { const r = app(clock.t); return r instanceof Error ? Promise.reject(r) : Promise.resolve(r); } },
+        (ms) => { clock.t += ms; return Promise.resolve(); },
+        () => clock.t,
+      );
+      return { wait, clock };
+    }
+
+    it('returns changed when the foreground bundle id changes', async () => {
+      const h = phoneHarness((t) => (t >= 5000 ? MAIL : SETTINGS_APP), () => phoneTree('9:41'));
+      expect(await h.wait.execute({ device: UDID, timeoutMs: 10_000, pollIntervalMs: 2500 })).toEqual({ changed: true, waited_ms: 5000 });
+    });
+
+    it('ignores a status-bar clock change and times out with changed false', async () => {
+      const h = phoneHarness(() => SETTINGS_APP, (t) => phoneTree(t >= 2500 ? '9:42' : '9:41'));
+      expect(await h.wait.execute({ device: UDID, timeoutMs: 10_000, pollIntervalMs: 2500 })).toEqual({ changed: false, waited_ms: 10_000 });
+    });
+
+    it('keeps waiting when both readers fail with UI_DUMP_FAILED during the wait', async () => {
+      const h = phoneHarness((t) => (t === 0 ? SETTINGS_APP : dumpFailed), (t) => (t === 0 ? phoneTree('9:41') : dumpFailed));
+      expect(await h.wait.execute({ device: UDID, timeoutMs: 5000, pollIntervalMs: 2500 })).toEqual({ changed: false, waited_ms: 5000 });
+    });
+
+    it.each(['app', 'tree'] as const)('throws APPIUM_UNAVAILABLE from the %s read during the wait', async (which) => {
+      const down = new DomainError('APPIUM_UNAVAILABLE', 'down');
+      const h = phoneHarness(
+        (t) => (t === 0 || which === 'tree' ? SETTINGS_APP : down),
+        (t) => (t === 0 || which === 'app' ? phoneTree('9:41') : down),
+      );
+      await expect(h.wait.execute({ device: UDID, timeoutMs: 10_000, pollIntervalMs: 2500 })).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+    });
+
+    it('throws UI_DUMP_FAILED when the baseline read hits a locked phone', async () => {
+      const h = phoneHarness(() => dumpFailed, () => dumpFailed);
+      await expect(h.wait.execute({ device: UDID })).rejects.toMatchObject({ code: 'UI_DUMP_FAILED' });
+    });
+
+    it('applies the shared limits to a phone', async () => {
+      const h = phoneHarness(() => SETTINGS_APP, () => phoneTree('9:41'));
+      await expect(h.wait.execute({ device: UDID, timeoutMs: 25_001 })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      await expect(h.wait.execute({ device: UDID, timeoutMs: 400 })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(await h.wait.execute({ device: UDID, pollIntervalMs: 5000 })).toEqual({ changed: false, waited_ms: 10_000 });
+    });
+  });
 });

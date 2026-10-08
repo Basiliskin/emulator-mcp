@@ -74,3 +74,9 @@ describe('parseWaitLimits', () => {
     expect(() => parseWaitLimits({ timeoutMs: 5000, pollIntervalMs })).toThrowError(expect.objectContaining({ code: 'INVALID_ARGUMENT', hint: expect.stringContaining(POLL_INTERVAL_MS_RULE) as string }) as Error);
   });
 });
+
+describe('screen signal on Android is pinned', () => {
+  it('keeps the digest of a fixed tree byte-identical', () => {
+    expect(screenSignalOf(tree(element('a')))).toBe('71ede35d952b6d9071f09c4e6ed0b8ee99d4c22673a8d8a2111090243150599e');
+  });
+});
