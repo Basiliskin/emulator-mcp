@@ -1,0 +1,100 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-41-iphone-dataset-skill-rules-roadmap.json",
+  "roadmapTask": "plan Dataset skill and agent rules for the iPhone",
+  "createdAt": "2026-10-08T12:15:47Z",
+  "updatedAt": "2026-10-08T12:24:06Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "iphone-dataset-walk-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T12:15:47Z",
+      "baseRef": "c4b4bcf4fa7f90ad486760240cd5e601c14eaadf",
+      "baseDirty": true,
+      "notes": "Files: docs/smoke/horizon-41-iphone-dataset-walk-probe.md (new). Walk on Settings (com.apple.Preferences). Other 3 dimensions pass. Retry or override needs the user.",
+      "gateRun": "npm run check: pass",
+      "unplannedFiles": [],
+      "gradeResult": {
+        "overallPass": false,
+        "dimensions": [
+          {
+            "id": "walk-recorded",
+            "score": 8,
+            "minScore": 8
+          },
+          {
+            "id": "way-back-found",
+            "score": 9,
+            "minScore": 8
+          },
+          {
+            "id": "no-side-effects",
+            "score": 8,
+            "minScore": 9
+          },
+          {
+            "id": "decisions-grounded",
+            "score": 8,
+            "minScore": 8
+          }
+        ]
+      },
+      "failures": [
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "no-side-effects"
+          ],
+          "detail": "no-side-effects 8 vs minScore 9: ui_type_secret password call R25",
+          "resolvedBy": "override",
+          "resolution": "User authorized override of no-side-effects 8<9."
+        }
+      ],
+      "override": {
+        "authorizedBy": "user",
+        "at": "2026-10-08T12:24:06Z",
+        "dimensionIds": [
+          "no-side-effects"
+        ],
+        "reason": "The single ui_type_secret call was refused with DEVICE_NOT_FOUND and typed nothing; the user accepts the phase.",
+        "gradeResultBefore": {
+          "overallPass": false,
+          "dimensions": [
+            {
+              "id": "walk-recorded",
+              "score": 8,
+              "minScore": 8
+            },
+            {
+              "id": "way-back-found",
+              "score": 9,
+              "minScore": 8
+            },
+            {
+              "id": "no-side-effects",
+              "score": 8,
+              "minScore": 9
+            },
+            {
+              "id": "decisions-grounded",
+              "score": 8,
+              "minScore": 8
+            }
+          ]
+        }
+      },
+      "completedAt": "2026-10-08T12:24:06Z"
+    },
+    {
+      "phaseId": "iphone-rules-in-instructions",
+      "status": "not-started",
+      "attempts": 0
+    },
+    {
+      "phaseId": "iphone-dataset-skill",
+      "status": "not-started",
+      "attempts": 0
+    }
+  ]
+}

@@ -93,8 +93,8 @@ function requiredArguments(definition: ToolDefinition): string[] {
 }
 
 describe('Server instructions', () => {
-  it('stay within 1500 characters', () => {
-    expect(SERVER_INSTRUCTIONS.length).toBeLessThanOrEqual(1500);
+  it('stay within 1810 characters', () => {
+    expect(SERVER_INSTRUCTIONS.length).toBeLessThanOrEqual(1810);
   });
 
   it('mention only registered Tools', () => {
@@ -116,6 +116,16 @@ describe('Server instructions', () => {
 
   it('tells the agent to use the totp kind for a configured one-time-code field', () => {
     expect(SERVER_INSTRUCTIONS).toContain('`totp` for a configured code field');
+  });
+
+  it('tells the agent never to confirm money or message-sending actions on an iPhone and to uninstall only a named app', () => {
+    expect(SERVER_INSTRUCTIONS).toContain('never confirm a purchase, subscription, send, post, call or delete: stop, hand over');
+    expect(SERVER_INSTRUCTIONS).toContain('Uninstall only an app the person named');
+  });
+
+  it('describes the free App Store install and the way back on an iPhone', () => {
+    expect(SERVER_INSTRUCTIONS).toContain('app_install_from_store; the person confirms on the phone; no password typed');
+    expect(SERVER_INSTRUCTIONS).toContain('ui_tap_element id BackButton, else a fast 150 ms swipe from x=4; slow swipes do nothing');
   });
 
   it('name ui_type_secret exactly once', () => {

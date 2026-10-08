@@ -268,3 +268,4 @@
 - 2026-10-08 | horizon 34 | On the iPhone the agent passes screen_width/height from ui_dump (points), never from the screenshot (pixels); no new conversion code — because TapScreen already scales image to screen
 - 2026-10-08 | horizon 35 | iPhone text is a separate branded PhoneText (1-40 characters, any character) with its own port; TypedText stays the strict Android rule — because adb re-parses text, so its safety must not loosen
 - 2026-10-08 | horizon 35 | Failed typing or button presses on the iPhone use one new code INPUT_FAILED, not GESTURE_FAILED (its hint is about gestures); back/enter/delete/app_switch/power stay refused — because they are never imitated
+- 2026-10-08 | horizon 41 | The iPhone rules go in the server instructions and the dataset skill as agent advice only; the server gains no check or allowlist — because the user decided no server-side allowlist

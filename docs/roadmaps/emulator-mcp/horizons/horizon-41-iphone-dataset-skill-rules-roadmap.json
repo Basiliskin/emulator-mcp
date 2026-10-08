@@ -1,0 +1,432 @@
+{
+  "task": "plan Dataset skill and agent rules for the iPhone",
+  "analysis": {
+    "objective": "Let an agent walk an App Store app on the USB-connected Physical iPhone and write the same Mobbin-style dataset it writes on Android, safely: the server instructions and the app-dataset skill carry the iPhone rules, with every iPhone-specific behaviour first recorded by hand on the phone.",
+    "successDefinition": "A probe document records from the real phone, on one app the person names, how the existing Tools behave while walking 3 screens (going back without a back key, system dialogs, login screens with no Secret, points versus image pixels, what app_info and the App Store page give for the display name and version); the server instructions state the iPhone rules (never confirm a purchase, subscription, send, post, call or delete; never uninstall an app the person did not name; free installs through app_install_from_store with the person confirming on the phone) and still pass the instructions tests; skills/app-dataset/SKILL.md has an iPhone path using only Tools the iPhone supports, the same Handover rules and an iPhone app.json; npm run check passes.",
+    "assumptions": [
+      "Aside from the rules the user decided on 2026-10-07 (never confirm purchase/subscription/send/post/call/delete; never uninstall an app the user did not name), the wording of rules comes from what the probe observes, not from this plan.",
+      "ui_type_secret, ui_press_key back and screen_record are refused on the iPhone, so an iPhone login is always a Handover; no Secret is typed on the phone.",
+      "The probe needs the phone unlocked, Appium running and one app the person names that is already installed; if any is missing the probe phase is blocked, not filled in from documentation.",
+      "The skill stays one Markdown file at skills/app-dataset/SKILL.md (decision of horizon 25); the server only returns short cross-Tool instructions."
+    ],
+    "risks": [
+      "SERVER_INSTRUCTIONS is 1496 of its 1500-character test cap, so adding rules means tightening existing text; raising the cap is a recorded decision, not a quiet edit.",
+      "The user rejected 'stay inside the app' and 'never open system apps' rules; adding either would reopen a decided item.",
+      "Handover rules are only advice to the agent; nothing in the server stops an agent tapping a Buy button, and the plan must not imply it does.",
+      "The probe can only tell what the walked app does; a different app may show other dialogs, so the skill must say what was observed on which app."
+    ],
+    "outOfScope": [
+      "Any server behaviour change: no new Tool, no allowlist, no Tool that blocks a tap on a button label",
+      "A 'stay inside the app' or 'never open system apps' rule (user rejected both on 2026-10-07)",
+      "Credentials through the MCP on the iPhone, or a Secret for the phone",
+      "A crawler, manifest tool or model in the server",
+      "iOS simulator support",
+      "Running a full dataset capture of a real app (the next step after this horizon)"
+    ],
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "meaning": "A real phone connected by USB, carrying the user's real accounts; the server never erases or resets it."
+      },
+      {
+        "term": "Handover",
+        "meaning": "The agent stops, asks the person to act by hand and waits until they say they are done."
+      },
+      {
+        "term": "Server instructions",
+        "meaning": "The short workflow text the server returns to an MCP client when it connects."
+      },
+      {
+        "term": "Dataset skill",
+        "meaning": "skills/app-dataset/SKILL.md, the agent guide for collecting an app's screens into a folder."
+      },
+      {
+        "term": "Inline Image",
+        "meaning": "The narrowed screenshot returned in a tool result; its pixels differ from the screen's points."
+      },
+      {
+        "term": "Screen Signal",
+        "meaning": "A fingerprint of the current screen; a different one means a different screen."
+      },
+      {
+        "term": "Secret",
+        "meaning": "A stored username, password or one-time-code seed the server types for the agent; not available on the iPhone."
+      }
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same recognisable mobile-test-automation domain as the rest of the project (Handover, Physical Device, Dataset); the work is agent-facing rules and guidance, so phases carry a context and layer but little layering applies."
+  },
+  "discoveryFindings": [
+    {
+      "area": "Server instructions",
+      "finding": "SERVER_INSTRUCTIONS is 1496 characters against a test cap of 1500; tests also require the exact iPhone Tool list sentence, 'UNSUPPORTED_ON_PHYSICAL_DEVICE', 'do not retry', the 'totp for a configured code field' phrase, ui_type_secret named exactly once, and only registered Tool names.",
+      "filePath": "src/interface/mcp/tool-definitions.test.ts",
+      "implication": "New rules must fit by tightening other text, and the tests that pin existing sentences must keep passing or be updated in the same phase."
+    },
+    {
+      "area": "Dataset skill",
+      "finding": "skills/app-dataset/SKILL.md is Android only: Play Store install by market:// URL, ui_press_key back, ui_type_secret sign-in, FLAG_SECURE gaps, app.json with versionCode and an AVD name.",
+      "filePath": "skills/app-dataset/SKILL.md",
+      "implication": "The iPhone path needs its own install step (app_install_from_store), a way back without a back key, Handover logins and an iPhone app.json; shared parts (exploration loop, layout) should not be duplicated."
+    },
+    {
+      "area": "iPhone Tool support",
+      "finding": "The server instructions list the iPhone's supported Tools; ui_type_secret, ui_press_key back/enter/delete/app_switch/power, screen recording, set_permission and app_install are refused there.",
+      "filePath": "src/interface/mcp/server-instructions.ts",
+      "implication": "The skill's iPhone path must only name supported Tools and treat logins as Handover."
+    },
+    {
+      "area": "Store install smoke",
+      "finding": "app_install_from_store was run once through built code (Plank, Redownload) and never through an MCP client; no priced-app case and no first-time Get case were run.",
+      "filePath": "docs/smoke/horizon-40-physical-iphone-store-install-smoke.md",
+      "implication": "The skill may describe the install flow only as far as that smoke saw it and must say what was not seen."
+    },
+    {
+      "area": "Handover definition",
+      "finding": "GLOSSARY.md defines Handover for logins, codes and payments; it does not yet list send, post, call, delete or subscription.",
+      "filePath": "GLOSSARY.md",
+      "implication": "The glossary entry must change with the rules so the term and the instructions agree."
+    },
+    {
+      "area": "Smoke document pattern",
+      "finding": "Each iPhone horizon wrote a probe or smoke document under docs/smoke recording requests, results, and what was not run.",
+      "filePath": "docs/smoke/horizon-40-ios-store-install-probe.md",
+      "implication": "The probe phase follows the same pattern."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "iphone-dataset-walk-probe",
+      "order": 0,
+      "name": "Record how an iPhone app is walked",
+      "goal": "Walk 3 screens of one app the person names on the real iPhone with the existing Tools, and write down what is different from Android.",
+      "boundedContext": "Agent guidance",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "dependsOn": [],
+      "inputs": [
+        "The phone unlocked and connected by USB, Appium running, APPIUM_URL set",
+        "One app already installed on the phone that the person names",
+        "GLOSSARY.md and skills/app-dataset/SKILL.md for the Android loop to compare against"
+      ],
+      "rationale": "The skill and the rules would otherwise be written from the Android guide and guesses. The iPhone has no back key, no Secrets and its own system dialogs, so what the agent must do there has to be seen on the phone first.",
+      "filesAffected": [
+        "docs/smoke/horizon-41-iphone-dataset-walk-probe.md"
+      ],
+      "changes": [
+        "Name the app the person chose and confirm it is already installed with app_info before the first tap",
+        "Run the exploration loop (screen_info, screen_screenshot with max_width, ui_dump, ui_tap_element or ui_tap) over 3 screens and record each request and result",
+        "Find and record how to go back one screen on the iPhone (an on-screen back button via ui_tap_element, or an edge swipe via ui_swipe) and which of them works",
+        "Record any system dialog that appeared (notifications, tracking, location, Face ID) and what the agent could do about it",
+        "Record what ui_dump and screen_screenshot show for a login screen and a password field, and that ui_type_secret is refused",
+        "Record what app_info returns for the app and where the display name and version can be read",
+        "Record whether an equal Screen Signal on a second visit matched, and any locked-phone result; mark cases not run as not run"
+      ],
+      "expectedResult": "docs/smoke/horizon-41-iphone-dataset-walk-probe.md records the app, the 3-screen walk with requests and results, the way back, the dialogs seen, the login-screen findings, the app_info and display-name findings, and a Decisions section; nothing was installed, uninstalled or confirmed.",
+      "guardNotes": [],
+      "rubric": [
+        {
+          "id": "walk-recorded",
+          "label": "The walk is recorded from the phone",
+          "ruleStatement": "Every claim in the document comes from a request made against the phone in this run.",
+          "passCriteria": [
+            "Each of the 3 screens has its Screen Signal, the ui_dump element count and the action taken to leave it",
+            "Every request and its result is in the document, not a summary",
+            "Cases not run (locked phone, login) are marked not run with the reason"
+          ],
+          "failureExamples": [
+            "A 'back works' statement with no request showing it",
+            "A screen described from the Android guide instead of the phone"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "way-back-found",
+          "label": "The way back is found, not assumed",
+          "ruleStatement": "The document says how to go back one screen on this phone and shows the request that did it.",
+          "passCriteria": [
+            "At least one back attempt is recorded with the Screen Signal before and after",
+            "If the first attempt failed, the one that worked is shown too",
+            "The Decisions section states the way back in one sentence"
+          ],
+          "failureExamples": [
+            "Writing 'use the back button' without a request on a screen that has one",
+            "Treating an edge swipe that did not change the Screen Signal as working"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "no-side-effects",
+          "label": "The probe changes nothing on the phone",
+          "ruleStatement": "No purchase, subscription, send, post, call, delete, install or uninstall is made, and no text is typed into a login field.",
+          "passCriteria": [
+            "Every tap request names an element that only navigates",
+            "No request calls app_install_from_store, app_uninstall, ui_type on a login field or any Tool that confirms a purchase",
+            "If a screen offered a purchase, send or delete button the document records it as read only"
+          ],
+          "failureExamples": [
+            "Tapping a Continue button on a payment screen to see what comes next",
+            "Typing a throwaway value into a login field to see the error"
+          ],
+          "minScore": 9
+        },
+        {
+          "id": "decisions-grounded",
+          "label": "Decisions follow from the observations",
+          "ruleStatement": "Each line in Decisions names the observation it comes from and tells the next phase what to write.",
+          "passCriteria": [
+            "Each decision cites a request number or case from the document",
+            "Decisions cover the way back, dialogs, logins and the display name/version source",
+            "What the walk could not show is listed so the skill does not claim it"
+          ],
+          "failureExamples": [
+            "A decision that rests on a case marked not run",
+            "A rule that restates the 2026-10-07 user rules with no new observation"
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "If the phone, Appium or the named app is not available the phase is blocked, not filled in from documentation."
+    },
+    {
+      "id": "iphone-rules-in-instructions",
+      "order": 1,
+      "name": "Add the iPhone safety rules to the server instructions",
+      "goal": "Put the iPhone rules in the text the server returns to every MCP client, within the length test.",
+      "boundedContext": "Agent guidance",
+      "layer": "interface",
+      "blastRadius": "small",
+      "dependsOn": [
+        "iphone-dataset-walk-probe"
+      ],
+      "inputs": [
+        "The probe document's Decisions section",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts, the Server instructions tests"
+      ],
+      "rationale": "The server instructions are the only text every client reads, whether or not it has the skill. The person decided that an agent must never confirm money or message-sending actions and must not uninstall an app they did not name; without the text in the instructions an agent working without the skill would not know.",
+      "filesAffected": [
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts"
+      ],
+      "changes": [
+        "Add one rule: on a Physical Device never confirm a purchase, subscription, send, post, call or delete; stop and hand over to the person",
+        "Add one rule: never uninstall an app the person did not name",
+        "Add one line on how a free App Store app is installed (app_install_from_store, the person confirms on the phone, the tool never types a password) and one line on the way back found by the probe",
+        "Tighten the existing wording to stay at 1500 characters or fewer; if that is not possible without losing a tested sentence, raise the cap in the test to the smallest number that fits and say so in the final report",
+        "Add tests that the instructions contain the two rules, the install line and the way-back line, keep the existing sentence tests passing, and keep the mentioned Tool names registered"
+      ],
+      "expectedResult": "SERVER_INSTRUCTIONS states the two user rules, the free-install flow and the way back; the Server instructions tests cover them; npm run check passes.",
+      "guardNotes": [
+        "g1: both files are under src/interface and import nothing new; domain and application layers are not touched."
+      ],
+      "rubric": [
+        {
+          "id": "rules-stated",
+          "label": "Both rules are in the instructions",
+          "ruleStatement": "The instructions tell an agent plainly not to confirm purchase, subscription, send, post, call or delete, and not to uninstall an app the person did not name.",
+          "passCriteria": [
+            "The text names each of the six actions",
+            "The text says to stop and hand over rather than skip silently",
+            "It says uninstall is allowed only for an app the person named",
+            "A test asserts each of these sentences"
+          ],
+          "failureExamples": [
+            "Only 'be careful with purchases'",
+            "A rule that says 'stay inside the app' or 'never open system apps', which the user rejected"
+          ],
+          "minScore": 9
+        },
+        {
+          "id": "within-limit",
+          "label": "The tests still hold",
+          "ruleStatement": "Existing instruction tests pass unchanged except where this phase deliberately changes them, and the length test passes.",
+          "passCriteria": [
+            "npm run check exits 0",
+            "Any change to an existing assertion is listed in the final report with its reason",
+            "If the cap was raised the new number and why are in the report"
+          ],
+          "failureExamples": [
+            "Deleting the 'do not retry' assertion to make room",
+            "Raising the cap to 3000 for a few lines"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "grounded-in-probe",
+          "label": "Install and way-back lines match the probe",
+          "ruleStatement": "The install line and the way-back line say only what the probe and the horizon 40 smoke saw.",
+          "passCriteria": [
+            "The way-back line matches the probe's Decisions section",
+            "The install line matches horizon 40's flow and says the person confirms on the phone",
+            "No claim about a priced app or first-time Get beyond what was observed"
+          ],
+          "failureExamples": [
+            "Saying a priced app is refused when that case was never run",
+            "Naming a back key the iPhone does not have"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "no-behaviour-change",
+          "label": "The server behaves as before",
+          "ruleStatement": "Only text and its tests change.",
+          "passCriteria": [
+            "git diff touches only server-instructions.ts and its test",
+            "Tool registration and descriptions are unchanged",
+            "The tool-definitions tests that count registered Tools still pass"
+          ],
+          "failureExamples": [
+            "Adding a Tool-side check that blocks a tap on a Buy button",
+            "Editing a Tool description to carry the rule"
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "If the rules cannot fit by tightening, raising the 1500 cap is allowed once; removing a pinned sentence is not."
+    },
+    {
+      "id": "iphone-dataset-skill",
+      "order": 2,
+      "name": "Teach the dataset skill to walk an iPhone app",
+      "goal": "Give skills/app-dataset/SKILL.md an iPhone path that uses only Tools the iPhone supports and carries the same rules.",
+      "boundedContext": "Agent guidance",
+      "layer": "cross-cutting",
+      "blastRadius": "medium",
+      "dependsOn": [
+        "iphone-dataset-walk-probe",
+        "iphone-rules-in-instructions"
+      ],
+      "inputs": [
+        "The probe document's Decisions section",
+        "skills/app-dataset/SKILL.md",
+        "GLOSSARY.md Handover entry",
+        "docs/agent-skills.md"
+      ],
+      "rationale": "An agent asked to collect an iPhone app today reads an Android-only guide that tells it to use Play Store links, a back key and Secrets, none of which exist on the phone. The skill must say what to do instead, in one file, without copying the shared loop twice.",
+      "filesAffected": [
+        "skills/app-dataset/SKILL.md",
+        "GLOSSARY.md",
+        "docs/agent-skills.md"
+      ],
+      "changes": [
+        "Change the skill description and Prerequisites so they cover an Android emulator and a Physical iPhone (USB, unlocked, Appium running, the person's own accounts)",
+        "Keep the exploration loop and dataset layout shared and mark each Android-only or iPhone-only step in place instead of writing two skills",
+        "Add 'Get the app on the iPhone': app_info first, then app_install_from_store only for a free app the person named, the person confirms on the phone, a priced app is a Handover",
+        "Add the way back found by the probe, the dialogs the probe saw and what to do about each, and that every login is a Handover because no Secret exists on the iPhone",
+        "Add the safety rules from the server instructions word for word in a Rules section: never confirm a purchase, subscription, send, post, call or delete; never uninstall an app the person did not name",
+        "Give an iPhone app.json: bundleId as the folder name, displayName, version fields as the probe found them (null where not available), device name and UDID, capturedAt; record what cannot be captured as gaps",
+        "Update the GLOSSARY Handover entry to list the actions above, and point docs/agent-skills.md at the iPhone path"
+      ],
+      "expectedResult": "skills/app-dataset/SKILL.md reads as one skill for both platforms; every Tool it names on the iPhone path is on the server's iPhone-supported list; the rules match the server instructions; GLOSSARY.md and docs/agent-skills.md agree with it.",
+      "guardNotes": [],
+      "rubric": [
+        {
+          "id": "iphone-path-works",
+          "label": "An agent can follow the iPhone path",
+          "ruleStatement": "Every step on the iPhone path names a Tool the iPhone supports and says what to do when it is refused or the screen needs a person.",
+          "passCriteria": [
+            "A check lists every Tool name in the iPhone-marked steps and each is on the iPhone-supported list in the server instructions",
+            "No iPhone step uses ui_type_secret, ui_press_key back, screen recording, set_permission or app_install",
+            "Logins, priced apps and system prompts the agent cannot dismiss each name a Handover"
+          ],
+          "failureExamples": [
+            "An iPhone step that says 'press back'",
+            "Telling the agent to type a password with ui_type"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "rules-match",
+          "label": "The rules match the server instructions",
+          "ruleStatement": "The skill's Rules section states the same two rules as the server instructions.",
+          "passCriteria": [
+            "The six confirm actions are listed",
+            "The uninstall rule says only an app the person named",
+            "A grep for the rule sentences finds them in both files"
+          ],
+          "failureExamples": [
+            "A softer wording in the skill than in the instructions",
+            "Adding 'stay inside the app'"
+          ],
+          "minScore": 9
+        },
+        {
+          "id": "android-unchanged",
+          "label": "The Android path still reads the same",
+          "ruleStatement": "No Android step lost or changed meaning; shared sections are not duplicated.",
+          "passCriteria": [
+            "The diff for each Android-only step shows only a platform label added",
+            "The dataset layout section exists once",
+            "The FLAG_SECURE and Secrets sections are marked Android-only or say what the iPhone does instead"
+          ],
+          "failureExamples": [
+            "Rewriting the Android install steps while adding the iPhone ones",
+            "Copying the exploration loop into a second section"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "grounded-claims",
+          "label": "Only observed behaviour is claimed",
+          "ruleStatement": "Each iPhone-specific statement traces to the probe or the horizon 40 smoke; anything unobserved is said to be unobserved.",
+          "passCriteria": [
+            "The way back, dialogs and version fields match the probe's Decisions",
+            "Priced apps and first-time Get are described as not tested",
+            "The not-captured list (version code, secure screens) matches what the probe saw"
+          ],
+          "failureExamples": [
+            "Stating the iPhone returns a version code when the probe saw none",
+            "Describing the install confirmation from the documentation"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "docs-agree",
+          "label": "Glossary and docs agree",
+          "ruleStatement": "GLOSSARY.md's Handover entry and docs/agent-skills.md match the skill.",
+          "passCriteria": [
+            "The Handover entry lists the same actions as the Rules section",
+            "docs/agent-skills.md mentions the iPhone path",
+            "npm run check passes"
+          ],
+          "failureExamples": [
+            "Leaving the glossary listing only logins and payments"
+          ],
+          "minScore": 8
+        }
+      ],
+      "healerHint": "If a statement cannot be traced to the probe, remove it or mark it unobserved rather than keep it."
+    }
+  ],
+  "successCriteria": [
+    "A probe document records from the real phone, on one app the person names, how the existing Tools behave while walking 3 screens (going back without a back key, system dialogs, login screens with no Secret, points versus image pixels, what app_info and the App Store page give for the display name and version); the server instructions state the iPhone rules (never confirm a purchase, subscription, send, post, call or delete; never uninstall an app the person did not name; free installs through app_install_from_store with the person confirming on the phone) and still pass the instructions tests; skills/app-dataset/SKILL.md has an iPhone path using only Tools the iPhone supports, the same Handover rules and an iPhone app.json; npm run check passes.",
+    "Record how an iPhone app is walked: docs/smoke/horizon-41-iphone-dataset-walk-probe.md records the app, the 3-screen walk with requests and results, the way back, the dialogs seen, the login-screen findings, the app_info and display-name findings, and a Decisions section; nothing was installed, uninstalled or confirmed.",
+    "Add the iPhone safety rules to the server instructions: SERVER_INSTRUCTIONS states the two user rules, the free-install flow and the way back; the Server instructions tests cover them; npm run check passes.",
+    "Teach the dataset skill to walk an iPhone app: skills/app-dataset/SKILL.md reads as one skill for both platforms; every Tool it names on the iPhone path is on the server's iPhone-supported list; the rules match the server instructions; GLOSSARY.md and docs/agent-skills.md agree with it."
+  ],
+  "deferred": [
+    "Any server behaviour change: no new Tool, no allowlist, no Tool that blocks a tap on a button label",
+    "A 'stay inside the app' or 'never open system apps' rule (user rejected both on 2026-10-07)",
+    "Credentials through the MCP on the iPhone, or a Secret for the phone",
+    "A crawler, manifest tool or model in the server",
+    "iOS simulator support",
+    "Running a full dataset capture of a real app (the next step after this horizon)",
+    "A real dataset capture of an iPhone app, run with the finished skill"
+  ],
+  "revision": 0
+}

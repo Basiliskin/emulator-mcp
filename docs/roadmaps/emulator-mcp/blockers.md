@@ -130,3 +130,4 @@
 - 2026-10-08 | horizon 35 | Which Appium command types text into the focused field on this phone, and what does it answer with nothing focused? Phase 1 records it by hand. — resolved
 - 2026-10-08 | horizon 35 | Are Appium's pressButton names home, volumeUp, volumeDown right on this phone, and does it reject an unknown name? Phase 1 records it. — resolved
 - 2026-10-08 | horizon 35 | Does a newline in typed text act as Return on the iPhone and submit a form? The smoke notes what happens. — resolved
+- 2026-10-08 | horizon 41 | How to go back a screen on the iPhone (no back key) is unknown until the probe walks an app on the phone — see horizon-41 roadmap.md

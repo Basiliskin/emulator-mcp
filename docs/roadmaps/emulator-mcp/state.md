@@ -81,3 +81,5 @@
 - 2026-10-08 | horizon 39 | completed | 2 phases | app_uninstall on the iPhone via mobile: removeApp; Appium replies true even for absent ids, so no APP_NOT_INSTALLED; smoke ran (protected app, Android, locked phone not run)
 - 2026-10-08 | horizon 40 | planned | 3 phases (probe store install on the phone; adapter; tool and smoke); template of horizon 39; no critic gate — see horizon-40 roadmap.md
 - 2026-10-08 | horizon 40 | completed | 3 phases | app_install_from_store on the iPhone (Get tap, person confirms on phone, new bundle id by app-list diff); smoke not run, no person at the phone — see horizon-40 roadmap.md
+- 2026-10-08 | horizon 41 | planned | 3 phases (probe walking an iPhone app; rules in server instructions; iPhone path in dataset skill); no critic gate — see horizon-41 roadmap.md
+- 2026-10-08 | horizon 41 | completed | 3 phases | iPhone walk probe, iPhone rules in server instructions, iPhone path in app-dataset skill; login, dialogs, priced apps untested — see horizon-41 roadmap.md

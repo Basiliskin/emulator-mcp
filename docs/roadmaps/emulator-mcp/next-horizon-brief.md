@@ -1,17 +1,16 @@
-# Planning brief for the next horizon (horizon 36)
+# Planning brief for the next horizon (horizon 42)
 
-Written by horizon 35's planning run. A scope hint, not a phase list.
+Written by horizon 41's planning run. A scope hint, not a phase list.
 
 ## Recommended scope
 
-screen_info and screen_wait_for_change on the Physical iPhone (foreground app, Screen Signal over the iPhone ui tree), so the agent can tell when the screen changed after a tap or typing. Then, in the agreed order: launch/terminate/app_info, open_url, uninstall, skill.
+Run the finished dataset skill on a real iPhone app (a full capture with a person at the phone), then close the unrun smoke cases: the store install of a first-time Get and a priced app, a locked phone, and the Appium-down case through an MCP client. Separately, run revise-vision: vision.md still describes iOS simulators.
 
 ## Unknowns
 
-- How does Appium report the foreground app on the phone (`mobile: activeAppInfo`)?
-- Does the iPhone ui tree have volatile parts (status bar clock, battery) that make the Screen Signal change on an idle screen?
-- Did typing and button presses (horizon 35 smoke) hold up, and did a newline act as Return?
+- Did the horizon 41 probe find a reliable way back on the iPhone, and which system dialogs block the agent?
+- Does the skill's iPhone path survive a whole app, not just 3 screens?
 
 ## Artifacts to inspect
 
-src/application/get-screen-info.ts; src/application/wait-for-screen-change.ts; src/domain/screen/screen-signal.ts; horizon 35 smoke document.
+skills/app-dataset/SKILL.md; docs/smoke/horizon-41-iphone-dataset-walk-probe.md; src/interface/mcp/server-instructions.ts.

@@ -253,7 +253,7 @@ A value, such as an app password or a one-time-code seed (kind `totp`), that the
 _Avoid_: credential, password (a Secret is the stored value, not the field it is typed into)
 
 **Handover**:
-The point where the agent stops and asks the user to act by hand, then waits until the user says they are done; used for logins and one-time codes the server holds no Secret for (SMS and email codes always), and for payments.
+The point where the agent stops and asks the user to act by hand, then waits until the user says they are done; used for logins and one-time codes the server holds no Secret for (SMS and email codes always), for payments, and, on an iPhone, for every login and for any purchase, subscription, send, post, call or delete.
 _Avoid_: pause, manual step
 
 **Remote Device**:
