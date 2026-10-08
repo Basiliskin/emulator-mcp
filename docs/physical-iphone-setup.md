@@ -146,4 +146,6 @@ Missing variables or an unreachable Appium give `APPIUM_UNAVAILABLE`. Servers wi
 
 `ui_tap`, `ui_tap_element` and `ui_swipe` also work on the phone (same variables, Appium running): coordinates are points, so pass `screen_width` and `screen_height` from the `screenSize` of `ui_dump`. See the [smoke run](smoke/horizon-34-physical-iphone-tap-swipe-smoke.md).
 
+`ui_type` types 1 to 40 characters of any kind (accented and CJK included) into the field that already has focus, and `ui_press_key` presses `home`, `volume_up` or `volume_down`; every other key is refused. Same variables, Appium running. Tap the field first (`ui_tap_element`); with nothing focused, `ui_type` answers `INPUT_FAILED`. See the [smoke run](smoke/horizon-35-physical-iphone-type-press-key-smoke.md).
+
 A screenshot of the phone is in pixels, which are larger than the point coordinates a later tap uses. Measured on an iPhone 13 Pro: the image is 960 x 2078 pixels for a 390 x 844 point screen, about 2.46 pixels per point (not 3).

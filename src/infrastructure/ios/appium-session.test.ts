@@ -261,4 +261,81 @@ describe('AppiumSession gestures', () => {
     expect(error.code).toBe('APPIUM_UNAVAILABLE');
     expect(error.hint).toContain('appium');
   });
+  describe('input', () => {
+    const active: Reply = { body: { value: { 'element-6066-11e4-a52e-4f735466cecf': 'E1' } } };
+
+    it('finds the active element, then posts the text to it unchanged', async () => {
+      const text = 'He said "é日本 ✓"\n@ \\ end';
+      const { session, calls } = scripted([opened('s1'), active, done]);
+      await session.typeText(UDID, text);
+      expect(calls.slice(1).map((c) => `${c.method} ${c.url}`)).toEqual([
+        'GET http://127.0.0.1:4723/session/s1/element/active',
+        'POST http://127.0.0.1:4723/session/s1/element/E1/value',
+      ]);
+      expect(calls[2]?.body).toBe(JSON.stringify({ text }));
+    });
+
+    it('accepts the legacy ELEMENT key for the active element', async () => {
+      const { session, calls } = scripted([opened('s1'), { body: { value: { ELEMENT: 'E9' } } }, done]);
+      await session.typeText(UDID, 'a');
+      expect(calls[2]?.url).toBe('http://127.0.0.1:4723/session/s1/element/E9/value');
+    });
+
+    it('sends a button as mobile: pressButton with the name', async () => {
+      const { session, calls } = scripted([opened('s1'), done]);
+      await session.pressButton(UDID, 'volumeUp');
+      expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+      expect(sent(calls, 1)).toEqual({ script: 'mobile: pressButton', args: [{ name: 'volumeUp' }] });
+    });
+
+    it('retries typing once after a lost session', async () => {
+      const { session, calls } = scripted([opened('s1'), done, invalid, opened('s2'), active, done]);
+      await session.pressButton(UDID, 'home');
+      await session.typeText(UDID, 'hi');
+      expect(calls.map((c) => c.url).slice(2)).toEqual([
+        'http://127.0.0.1:4723/session/s1/element/active',
+        'http://127.0.0.1:4723/session',
+        'http://127.0.0.1:4723/session/s2/element/active',
+        'http://127.0.0.1:4723/session/s2/element/E1/value',
+      ]);
+    });
+
+    it('retries a button once after a lost session and then gives INPUT_FAILED', async () => {
+      const { session } = scripted([opened('s1'), done, invalid, opened('s2'), invalid]);
+      await session.pressButton(UDID, 'home');
+      await expect(session.pressButton(UDID, 'home')).rejects.toMatchObject({ code: 'INPUT_FAILED' });
+    });
+
+    it('turns a refused button into INPUT_FAILED with the phone hint', async () => {
+      const { session } = scripted([
+        opened('s1'),
+        { status: 500, body: { value: { error: 'unknown error', message: "The button 'power' is not supported" } } },
+      ]);
+      const error = (await session.pressButton(UDID, 'power').catch((e: unknown) => e)) as DomainError;
+      expect(error.code).toBe('INPUT_FAILED');
+      expect(error.message).toContain('not supported');
+      expect(error.hint).toBe('Unlock the phone, tap into a text field and try again.');
+    });
+
+    it('turns a stale element into INPUT_FAILED', async () => {
+      const { session } = scripted([
+        opened('s1'),
+        active,
+        { status: 404, body: { value: { error: 'stale element reference', message: 'gone' } } },
+      ]);
+      await expect(session.typeText(UDID, 'x')).rejects.toMatchObject({ code: 'INPUT_FAILED' });
+    });
+
+    it('turns a missing active element into INPUT_FAILED', async () => {
+      const { session } = scripted([opened('s1'), { body: { value: null } }]);
+      const error = (await session.typeText(UDID, 'x').catch((e: unknown) => e)) as DomainError;
+      expect(error.code).toBe('INPUT_FAILED');
+      expect(error.message).toContain('no focused text field');
+    });
+
+    it('keeps APPIUM_UNAVAILABLE when Appium is unreachable', async () => {
+      const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+      await expect(session.typeText(UDID, 'x')).rejects.toMatchObject({ code: 'APPIUM_UNAVAILABLE' });
+    });
+  });
 });

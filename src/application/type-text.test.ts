@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { DeviceId } from '../domain/device/device-id.js';
 import type { Device } from '../domain/device/device.js';
+import type { PhoneTextTyper } from '../domain/input/phone-text-typer.js';
 import type { TextTyper } from '../domain/input/text-typer.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { TypeText } from './type-text.js';
@@ -29,9 +30,30 @@ function fakeTyper(outcome?: Error): TextTyper & { calls: { address: string; tex
   };
 }
 
-function typeText(state: Device['state'], typer: TextTyper): TypeText {
-  return new TypeText([catalog([device(state)])], typer);
+function fakePhoneTyper(): PhoneTextTyper & { calls: { address: string; text: string }[] } {
+  const calls: { address: string; text: string }[] = [];
+  return {
+    calls,
+    type(target, text) {
+      calls.push({ address: target.address, text });
+      return Promise.resolve();
+    },
+  };
 }
+
+function typeText(state: Device['state'], typer: TextTyper, phoneTyper: PhoneTextTyper = fakePhoneTyper()): TypeText {
+  return new TypeText([catalog([device(state)])], typer, phoneTyper);
+}
+
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+const PHONE_ID = '00008110-001A2B3C4D5E801E';
 
 describe('TypeText', () => {
   it.each([NAME, SERIAL])('types on a booted device found by %s, passing its Address', async (id) => {
@@ -79,5 +101,34 @@ describe('TypeText', () => {
 
   it('propagates an unexpected typer error unchanged', async () => {
     await expect(typeText('booted', fakeTyper(new Error('boom'))).execute({ device: NAME, text: 'hello' })).rejects.toThrow('boom');
+  });
+
+  describe('on a Physical Device', () => {
+    function phoneTypeText(typer: TextTyper, phoneTyper: PhoneTextTyper): TypeText {
+      return new TypeText([catalog([phone])], typer, phoneTyper);
+    }
+
+    it('rejects text with a quote on Android but accepts it for the phone', async () => {
+      const typer = fakeTyper();
+      await expect(typeText('booted', typer).execute({ device: NAME, text: "it's" })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+
+      const phoneTyper = fakePhoneTyper();
+      await expect(phoneTypeText(typer, phoneTyper).execute({ device: PHONE_ID, text: "it's" })).resolves.toEqual({ text: "it's" });
+      expect(phoneTyper.calls).toEqual([{ address: PHONE_ID, text: "it's" }]);
+    });
+
+    it('never reaches the Android typer', async () => {
+      const typer = fakeTyper();
+      await phoneTypeText(typer, fakePhoneTyper()).execute({ device: PHONE_ID, text: 'café 日本' });
+      expect(typer.calls).toEqual([]);
+    });
+
+    it.each(['', 'a'.repeat(41)])('rejects %j without typing', async (text) => {
+      const typer = fakeTyper();
+      const phoneTyper = fakePhoneTyper();
+      await expect(phoneTypeText(typer, phoneTyper).execute({ device: PHONE_ID, text })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+      expect(phoneTyper.calls).toEqual([]);
+      expect(typer.calls).toEqual([]);
+    });
   });
 });

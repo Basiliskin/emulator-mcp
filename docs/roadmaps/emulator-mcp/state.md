@@ -69,3 +69,5 @@
 - 2026-10-08 | horizon 33 | completed | 4 phases | 1 amendment; ui_dump works on the Physical iPhone (points); real-phone smoke ran, locked-phone case not run
 - 2026-10-08 | horizon 34 | planned | 3 phases (Appium tap/swipe commands; iPhone tapper/swiper and routing; wiring ui_tap/ui_swipe/element tap + smoke); lite path; critic gate not run, stages done inline — see horizon-34 roadmap.md
 - 2026-10-08 | horizon 34 | completed | 3 phases | real-phone smoke ran for tap, tap by text, swipe, Appium-down
+- 2026-10-08 | horizon 35 | planned | 4 phases (probe typing/buttons on the phone; iPhone text rule + key routing; Appium adapters; wiring + smoke); lite path, critic gate not run — see horizon-35 roadmap.md
+- 2026-10-08 | horizon 35 | completed | 4 phases | ui_type and ui_press_key (home, volume_up, volume_down) on the iPhone; real-phone smoke ran

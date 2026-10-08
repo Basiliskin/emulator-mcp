@@ -3,7 +3,7 @@ import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { DeviceId } from '../domain/device/device-id.js';
 import type { Device } from '../domain/device/device.js';
 import type { KeyPresser } from '../domain/input/key-presser.js';
-import { KEY_NAMES, PHYSICAL_DEVICE_KEY_NAMES } from '../domain/input/key.js';
+import { KEY_NAMES, PHYSICAL_DEVICE_KEY_NAMES, isOnPhysicalDevice } from '../domain/input/key.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { PressKey } from './press-key.js';
 
@@ -98,12 +98,17 @@ describe('PressKey', () => {
     await expect(pressKey('booted', fakePresser(new Error('boom'))).execute({ device: NAME, key: 'home' })).rejects.toThrow('boom');
   });
 
-  it.each(KEY_NAMES)('refuses %s on a Physical Device without pressing, with a message that differs for a lacking Key', async (key) => {
+  it.each(PHYSICAL_DEVICE_KEY_NAMES)('sends %s on a Physical Device to the presser', async (key) => {
     const presser = fakePresser();
-    const lacking = !PHYSICAL_DEVICE_KEY_NAMES.some((name) => name === key);
+    await expect(new PressKey([catalog([phone])], presser).execute({ device: PHONE_ID, key })).resolves.toEqual({ key });
+    expect(presser.calls).toEqual([{ address: PHONE_ID, key }]);
+  });
+
+  it.each(KEY_NAMES.filter((key) => !isOnPhysicalDevice(key)))('refuses %s on a Physical Device without pressing, naming the Keys it has', async (key) => {
+    const presser = fakePresser();
     await expect(new PressKey([catalog([phone])], presser).execute({ device: PHONE_ID, key })).rejects.toMatchObject({
       code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE',
-      hint: lacking ? expect.stringContaining('never imitated') as unknown : expect.stringContaining('not available yet') as unknown,
+      hint: expect.stringContaining(PHYSICAL_DEVICE_KEY_NAMES.join(', ')) as unknown,
     });
     expect(presser.calls).toEqual([]);
   });

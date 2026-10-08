@@ -1,0 +1,139 @@
+{
+  "roadmapId": null,
+  "roadmapRevision": 0,
+  "updatedAt": "2026-10-08T07:40:36Z",
+  "phases": [
+    {
+      "phaseId": "ios-input-probe",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T07:25:14.276154Z",
+      "baseRef": "fbc87c9658269f110d746c028e0bdb03c7eb3350",
+      "baseDirty": true,
+      "notes": "Added docs/smoke/horizon-35-ios-typing-key-probe.md. Probe on iPhone 13 Pro. Re-graded failure-cases-recorded only after a real no-keyboard capture was added (7->9); other dimensions carried forward.",
+      "completedAt": "2026-10-08T07:29:03.534864+00:00",
+      "gateRun": "npm run check: pass",
+      "failures": [
+        {
+          "kind": "grade",
+          "dimensionIds": [
+            "failure-cases-recorded"
+          ],
+          "detail": "failure-cases-recorded 7 < minScore 8",
+          "resolvedBy": "healer-fix",
+          "resolution": "captured a real no-keyboard case (SpringBoard) and recorded the replies"
+        }
+      ],
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "captures-are-real",
+            "score": 8
+          },
+          {
+            "id": "failure-cases-recorded",
+            "score": 9
+          },
+          {
+            "id": "decisions-stated",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "physical-input-rules",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T07:31:08Z",
+      "baseRef": "fbc87c9658269f110d746c028e0bdb03c7eb3350",
+      "baseDirty": true,
+      "gateRun": "npm run check: pass",
+      "notes": "Added PhoneText + PhoneTextTyper (domain/input); TypeText takes a phone typer and routes Physical Devices through PhoneText; PressKey sends home/volume_up/volume_down on a phone to the presser. Unplanned: src/interface/main.ts (interim stub phone typer, replaced in phase 3), src/infrastructure/android/android-text-typer.test.ts (third ctor arg).",
+      "completedAt": "2026-10-08T07:31:40Z",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "android-path-unchanged",
+            "score": 9
+          },
+          {
+            "id": "phone-text-rule",
+            "score": 9
+          },
+          {
+            "id": "unsupported-keys-still-refused",
+            "score": 9
+          },
+          {
+            "id": "layer-direction",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "appium-input-adapters",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T07:33:45Z",
+      "baseRef": "fbc87c9658269f110d746c028e0bdb03c7eb3350",
+      "baseDirty": true,
+      "notes": "Added INPUT_FAILED, AppiumSession.typeText (GET element/active then POST element/{id}/value {text}) and pressButton (mobile: pressButton), IosTextTyper, IosKeyPresser (home/volumeUp/volumeDown), PlatformKeyPresser, with tests. Active-element lookup is unprobed (probe left element lookup to this phase): phase 4 smoke must confirm it. Not wired in main.ts (phase 4).",
+      "completedAt": "2026-10-08T07:34:25Z",
+      "gateRun": "npm run check (typecheck, lint incl. g1, 1537 tests): pass",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "request-bodies-match-probe",
+            "score": 8
+          },
+          {
+            "id": "failure-codes",
+            "score": 8
+          },
+          {
+            "id": "key-mapping-total",
+            "score": 9
+          },
+          {
+            "id": "routing-by-device",
+            "score": 8
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-input-wiring-smoke",
+      "status": "done",
+      "attempts": 0,
+      "notes": "Files: src/interface/main.ts, mcp/text-tools.ts, mcp/ui-tools.ts, mcp/server-instructions.ts, mcp/tool-definitions.test.ts, docs/physical-iphone-setup.md, docs/smoke/horizon-35-physical-iphone-type-press-key-smoke.md (new). Wires TypeText with [catalog, iosCatalog]+IosTextTyper and PressKey with PlatformKeyPresser; descriptions/instructions updated; real smoke run on the iPhone. Dirty at start: all earlier horizon-35 phases. Graded by fresh subagent, all pass. Smoke found text inserts at the cursor; description corrected.",
+      "completedAt": "2026-10-08T07:40:36Z",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "only-two-use-cases-change",
+            "score": 9
+          },
+          {
+            "id": "docs-match-behaviour",
+            "score": 9
+          },
+          {
+            "id": "smoke-honest",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ],
+  "unplannedFiles": [
+    "src/interface/main.ts",
+    "src/infrastructure/android/android-text-typer.test.ts"
+  ]
+}

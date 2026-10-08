@@ -127,3 +127,6 @@
 - 2026-10-08 | horizon 32 | Does `mobile: isLocked` work on this xcuitest driver? Phase 2 probes on the phone and drops the lock check if not. — resolved
 - 2026-10-08 | horizon 33 | Phase 1 needs the phone: start Appium + session (docs/physical-iphone-setup.md), open a search field with keyboard, then execute --retry ios-page-source-fixture.
 - 2026-10-08 | horizon 33 | iPhone refuses UI testing (XCTDaemon Code=41); enable Settings > Developer > Enable UI Automation, unlock phone, then retry phase 1.
+- 2026-10-08 | horizon 35 | Which Appium command types text into the focused field on this phone, and what does it answer with nothing focused? Phase 1 records it by hand. — resolved
+- 2026-10-08 | horizon 35 | Are Appium's pressButton names home, volumeUp, volumeDown right on this phone, and does it reject an unknown name? Phase 1 records it. — resolved
+- 2026-10-08 | horizon 35 | Does a newline in typed text act as Return on the iPhone and submit a form? The smoke notes what happens. — resolved

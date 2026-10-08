@@ -266,3 +266,5 @@
 - 2026-10-08 | horizon 33 | ui_dump on the Physical iPhone reports bounds and screenSize in points, not screenshot pixels; the mapper is built on a hand-recorded real page source, never a guess — because taps on the phone use points
 - 2026-10-08 | horizon 34 | Failed taps and swipes on the Physical iPhone use one new error code GESTURE_FAILED; ui_tap by element is included because ui_dump already reads the phone — because COMMAND_FAILED hints talk about adb
 - 2026-10-08 | horizon 34 | On the iPhone the agent passes screen_width/height from ui_dump (points), never from the screenshot (pixels); no new conversion code — because TapScreen already scales image to screen
+- 2026-10-08 | horizon 35 | iPhone text is a separate branded PhoneText (1-40 characters, any character) with its own port; TypedText stays the strict Android rule — because adb re-parses text, so its safety must not loosen
+- 2026-10-08 | horizon 35 | Failed typing or button presses on the iPhone use one new code INPUT_FAILED, not GESTURE_FAILED (its hint is about gestures); back/enter/delete/app_switch/power stay refused — because they are never imitated

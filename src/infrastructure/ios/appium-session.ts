@@ -19,7 +19,7 @@ interface WebDriverReply {
 
 const INVALID_SESSION = 'invalid session id';
 
-type ReadFailureCode = 'SCREENSHOT_FAILED' | 'UI_DUMP_FAILED' | 'GESTURE_FAILED';
+type ReadFailureCode = 'SCREENSHOT_FAILED' | 'UI_DUMP_FAILED' | 'GESTURE_FAILED' | 'INPUT_FAILED';
 
 type ReadResult = { kind: 'value'; value: unknown } | { kind: 'invalid-session'; message: string };
 
@@ -77,10 +77,30 @@ export class AppiumSession {
     });
   }
 
-  private async gesture(udid: string, command: { script: string; args: unknown[] }): Promise<void> {
+  async typeText(udid: string, text: string): Promise<void> {
+    await this.withSession(udid, 'INPUT_FAILED', async (settings, sessionId) => {
+      const active = await this.read(settings, sessionId, 'INPUT_FAILED', 'GET', '/element/active');
+      if (active.kind !== 'value') return active;
+      const elementId = elementIdOf(active.value);
+      if (elementId === undefined) {
+        throw failure('INPUT_FAILED', 'There is no focused text field on the iPhone', 'Appium returned no active element');
+      }
+      return this.read(settings, sessionId, 'INPUT_FAILED', 'POST', `/element/${elementId}/value`, JSON.stringify({ text }));
+    });
+  }
+
+  async pressButton(udid: string, name: string): Promise<void> {
+    await this.gesture(udid, { script: 'mobile: pressButton', args: [{ name }] }, 'INPUT_FAILED');
+  }
+
+  private async gesture(
+    udid: string,
+    command: { script: string; args: unknown[] },
+    code: 'GESTURE_FAILED' | 'INPUT_FAILED' = 'GESTURE_FAILED',
+  ): Promise<void> {
     const body = JSON.stringify(command);
-    await this.withSession(udid, 'GESTURE_FAILED', (settings, sessionId) =>
-      this.read(settings, sessionId, 'GESTURE_FAILED', 'POST', '/execute/sync', body),
+    await this.withSession(udid, code, (settings, sessionId) =>
+      this.read(settings, sessionId, code, 'POST', '/execute/sync', body),
     );
   }
 
@@ -103,7 +123,7 @@ export class AppiumSession {
     throw new DomainError(
       code,
       `Appium lost the session for ${udid} again: ${reply.message}`,
-      code === 'GESTURE_FAILED' ? gestureHint : retryHint,
+      hintFor(code),
     );
   }
 
@@ -180,10 +200,22 @@ export class AppiumSession {
 const retryHint = 'Unlock the phone, keep it connected, and try again.';
 const gestureHint = 'Unlock the phone, keep it connected, and look at the screen; a gesture may have been refused.';
 
+const inputHint = 'Unlock the phone, tap into a text field and try again.';
+
+const hintFor = (code: ReadFailureCode): string =>
+  code === 'GESTURE_FAILED' ? gestureHint : code === 'INPUT_FAILED' ? inputHint : retryHint;
+
 const failure = (code: ReadFailureCode | 'APPIUM_UNAVAILABLE', message: string, detail: string): DomainError =>
   new DomainError(code, `${message}: ${detail}`, code === 'APPIUM_UNAVAILABLE'
     ? 'Check the phone is connected, unlocked and trusts this Mac, and read the Appium log; see docs/physical-iphone-setup.md.'
-    : code === 'GESTURE_FAILED' ? gestureHint : retryHint);
+    : hintFor(code));
+
+const elementIdOf = (value: unknown): string | undefined => {
+  if (value === null || typeof value !== 'object') return undefined;
+  const reference = value as Record<string, unknown>;
+  const id = reference['element-6066-11e4-a52e-4f735466cecf'] ?? reference['ELEMENT'];
+  return typeof id === 'string' && id !== '' ? id : undefined;
+};
 
 const describeFailure = (status: number, reply: WebDriverReply): string => {
   const value = reply.value;

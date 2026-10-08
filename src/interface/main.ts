@@ -28,9 +28,11 @@ import { WaitForScreenChange } from '../application/wait-for-screen-change.js';
 import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
+import { IosKeyPresser } from '../infrastructure/ios/ios-key-presser.js';
 import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js';
 import { IosScreenSwiper } from '../infrastructure/ios/ios-screen-swiper.js';
 import { IosScreenTapper } from '../infrastructure/ios/ios-screen-tapper.js';
+import { IosTextTyper } from '../infrastructure/ios/ios-text-typer.js';
 import { IosUiTreeReader } from '../infrastructure/ios/ios-ui-tree-reader.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
@@ -55,6 +57,7 @@ import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.j
 import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
+import { PlatformKeyPresser } from '../infrastructure/input/platform-key-presser.js';
 import { PlatformScreenSwiper } from '../infrastructure/input/platform-screen-swiper.js';
 import { PlatformScreenTapper } from '../infrastructure/input/platform-screen-tapper.js';
 import { PlatformScreenCapturer } from '../infrastructure/screen/platform-screen-capturer.js';
@@ -115,10 +118,10 @@ async function main(): Promise<void> {
   const installer = new AndroidAppInstaller(adb, { installTimeoutMs: 35_000 });
   const clearer = new AndroidAppDataClearer(adb);
   const uninstaller = new AndroidAppUninstaller(adb);
-  const keyPresser = new AndroidKeyPresser(adb);
   const permissionSetter = new AndroidPermissionSetter(adb);
   const textTyper = new AndroidTextTyper(adb);
   const appiumSession = new AppiumSession(fetch, () => readAppiumSettings(process.env));
+  const keyPresser = new PlatformKeyPresser(new IosKeyPresser(appiumSession), new AndroidKeyPresser(adb));
   const screenCapturer = new PlatformScreenCapturer(
     new IosScreenCapturer(appiumSession),
     new AndroidScreenCapturer(adb),
@@ -148,7 +151,7 @@ async function main(): Promise<void> {
     }),
     ...uiTools({ pressKey: new PressKey([catalog, iosCatalog], keyPresser) }),
     ...permissionTools({ setPermission: new SetPermission([catalog, iosCatalog], permissionSetter) }),
-    ...textTools({ typeText: new TypeText([catalog], textTyper) }),
+    ...textTools({ typeText: new TypeText([catalog, iosCatalog], textTyper, new IosTextTyper(appiumSession)) }),
     ...screenTools({ takeScreenshot: new TakeScreenshot([catalog, iosCatalog], screenCapturer, screenshotStore, screenshotShrinker) }),
     ...gestureTools({ tap: new TapScreen([catalog, iosCatalog], screenTapper), swipe: new SwipeScreen([catalog, iosCatalog], screenSwiper) }),
     ...dumpTools({ dumpUi: new DumpUi([catalog, iosCatalog], dumpUiTreeReader) }),

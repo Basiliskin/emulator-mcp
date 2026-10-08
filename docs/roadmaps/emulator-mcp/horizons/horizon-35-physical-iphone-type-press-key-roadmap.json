@@ -1,0 +1,469 @@
+{
+  "task": "Plan horizon 35: ui_type and ui_press_key on the Physical iPhone",
+  "analysis": {
+    "objective": "Make ui_type (any character, length limit only) and ui_press_key (home, volume_up, volume_down) work on the USB-connected Physical iPhone through Appium.",
+    "successDefinition": "Done when: (1) a probe document records, from the real phone, which Appium commands type text and press the three buttons; (2) a PhoneText rule accepts 1 to 40 of any characters and a separate port keeps it away from adb; (3) AppiumSession types text and presses buttons and fails with INPUT_FAILED or APPIUM_UNAVAILABLE; (4) ui_type and ui_press_key accept the iPhone's UDID and are described for it, and a smoke document records a real run or says it was not run; Android behaviour and the refusal of back, enter, delete, app_switch and power on the iPhone are unchanged.",
+    "assumptions": [
+      "The 40-character limit from the Android rule is reused for the iPhone; the decision says 'max length only' without a number, and one limit keeps the Tool schema simple.",
+      "A new error code INPUT_FAILED (not GESTURE_FAILED) is used because the GESTURE_FAILED hint talks about gestures; the user can redirect before execution.",
+      "Appium's `mobile: pressButton` names are home, volumeUp, volumeDown and some Appium command types into the focused field; both are unverified until phase 1 runs on the phone, and phase 1's capture decides the exact commands.",
+      "ui_type_secret keeps its Android-only routing: it shares the Android typer and is out of scope here.",
+      "Planned with the lite path: critic gate not run; stages done inline, as in horizons 30-34."
+    ],
+    "risks": [
+      "Phase 1 needs the phone online, unlocked and with Appium running; if it is not, the phase blocks as in horizon 33 and the other phases wait.",
+      "Typing into a real phone can reach a real account; the probe and smoke use only Settings' search field, and the Handover rule stays in the instructions.",
+      "Typed text containing a newline may act as the Return key and submit a form; the smoke records what happens.",
+      "Appium may accept a typing or button command and do nothing visible; success means accepted, as on Android."
+    ],
+    "outOfScope": [
+      "ui_type_secret, ui_wait_for, ui_assert, screen_info and screen_wait_for_change on the iPhone",
+      "The iPhone keys back, enter, delete, app_switch and power (never imitated)",
+      "Clearing or replacing text already in a field",
+      "Focusing a field (the agent taps it first)",
+      "Changing the Android text rule or the Android key presser",
+      "Starting Appium for the user; any reset of the phone"
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same bounded context as horizons 30-34: devices, input and the per-platform capability matrix, with a rule a QA engineer would name (what text a device accepts).",
+    "ubiquitousLanguage": [
+      {
+        "term": "Physical Device",
+        "meaning": "The real iPhone connected by USB, driven through Appium."
+      },
+      {
+        "term": "Key",
+        "meaning": "A named hardware button press; an iPhone has only home, volume_up and volume_down."
+      },
+      {
+        "term": "Typed Text",
+        "meaning": "The text ui_type sends to the focused field; Android restricts it to safe ASCII because adb re-parses it, the iPhone only limits its length."
+      },
+      {
+        "term": "Handover",
+        "meaning": "The agent stops and asks the user before confirming a purchase, send, post, call or delete."
+      }
+    ]
+  },
+  "discoveryFindings": [
+    {
+      "area": "Text rule",
+      "finding": "TypedText.parse accepts only a printable-ASCII whitelist of at most 40 characters because adb shell re-parses the text; AndroidTextTyper and TypeSecret both take that brand.",
+      "filePath": "src/domain/input/typed-text.ts",
+      "implication": "The iPhone needs its own branded type and port, so the shell-safety guarantee of TypedText never loosens."
+    },
+    {
+      "area": "Routing",
+      "finding": "TypeText is built with [catalog] only, so the iPhone gets DEVICE_NOT_FOUND from ui_type today.",
+      "filePath": "src/interface/main.ts",
+      "implication": "TypeText must get [catalog, iosCatalog] and branch on isPhysical after lookup."
+    },
+    {
+      "area": "Key refusal",
+      "finding": "PressKey refuses every Key on a Physical Device, with the hint 'not available yet' for home, volume_up and volume_down.",
+      "filePath": "src/application/press-key.ts",
+      "implication": "Supported Keys must go on to a presser; only the other five stay refused, with the existing hint."
+    },
+    {
+      "area": "Appium client",
+      "finding": "AppiumSession already has a private gesture() helper that posts to /execute/sync; its failure-code type allows SCREENSHOT_FAILED, UI_DUMP_FAILED and GESTURE_FAILED only.",
+      "filePath": "src/infrastructure/ios/appium-session.ts",
+      "implication": "Typing and button presses reuse the same session and retry-on-lost-session path and add INPUT_FAILED."
+    },
+    {
+      "area": "Routing pattern",
+      "finding": "Horizon 34 routed taps and swipes with an Ios adapter, a Platform router in src/infrastructure/input and a routing test, wired in main.ts.",
+      "filePath": "src/infrastructure/input/platform-screen-tapper.ts",
+      "implication": "The key presser follows the same shape; the text typer does not need a router because its port differs."
+    },
+    {
+      "area": "Instructions",
+      "finding": "SERVER_INSTRUCTIONS line 12 still says an iPhone supports screen_screenshot and ui_dump only, although horizon 34 added ui_tap, ui_tap_element and ui_swipe.",
+      "filePath": "src/interface/mcp/server-instructions.ts",
+      "implication": "The wiring phase rewrites that line to the real list."
+    },
+    {
+      "area": "Open question",
+      "finding": "blockers.md holds the horizon 31 question whether the iPhone Key set (home, volume_up, volume_down) is right; it was assumed from Appium docs.",
+      "filePath": "docs/roadmaps/emulator-mcp/blockers.md",
+      "implication": "Phase 1 answers it on the phone."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "ios-input-probe",
+      "order": 0,
+      "name": "Record how the iPhone accepts typing and buttons",
+      "goal": "Capture, from the real phone, the Appium commands that type text and press home, volume up and volume down, before any code assumes them.",
+      "rationale": "Nothing in the repo shows how Appium types text or presses a button on this phone, and the Key set was only assumed from Appium's documentation. Writing code from a guess is how horizon 33 nearly shipped a wrong page-source mapper, so the real replies are recorded first.",
+      "filesAffected": [
+        "docs/smoke/horizon-35-ios-typing-key-probe.md (new)"
+      ],
+      "changes": [
+        "Start Appium and a session as in docs/physical-iphone-setup.md; open Settings and tap its search field so the keyboard shows",
+        "Send each candidate typing command by hand (curl to the session) with the text 'Ab1 @' and then 'é日本 ✓'; write down the request body and Appium's reply, then read the field's value with ui_dump to see what was typed",
+        "Send the same typing command with no field focused and record the reply",
+        "Send mobile: pressButton with home, volumeUp, volumeDown and one unknown name; record each reply and what the phone did",
+        "State at the end the one chosen command for typing, the exact button spellings, and whether the Key set home, volume_up, volume_down is right"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "cross-cutting",
+      "blastRadius": "small",
+      "inputs": [
+        "The phone online, unlocked, USB, Appium running (docs/physical-iphone-setup.md)",
+        "docs/smoke/horizon-33-ios-page-source-probe.md as the pattern"
+      ],
+      "expectedResult": "docs/smoke/horizon-35-ios-typing-key-probe.md exists with, for typing and for each of the three buttons, the request sent and Appium's real reply",
+      "dependsOn": [],
+      "rubric": [
+        {
+          "id": "captures-are-real",
+          "label": "Captures come from the phone",
+          "ruleStatement": "Every request and reply in the document was produced by a run on the phone, not written from documentation.",
+          "passCriteria": [
+            "Each case shows the request body and Appium's reply verbatim",
+            "The document gives the date, device and Appium version",
+            "Typed text is shown next to the field value read back with ui_dump"
+          ],
+          "failureExamples": [
+            "A case filled in from Appium docs without being run",
+            "A reply paraphrased as 'worked' with no body"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "failure-cases-recorded",
+          "label": "Failure cases are covered",
+          "ruleStatement": "The document records what Appium answers when nothing is focused and when a button name is unknown.",
+          "passCriteria": [
+            "A no-focus typing case with its reply",
+            "An unknown button name case with its reply"
+          ],
+          "failureExamples": [
+            "Only the success path recorded, so the INPUT_FAILED hint has nothing real to be written from",
+            "Both failure cases listed as 'not tried' without saying the phone was unavailable"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "decisions-stated",
+          "label": "Chosen commands are stated",
+          "ruleStatement": "The document ends with the one command per action and the answer to the Key set question, so later phases need no guesswork.",
+          "passCriteria": [
+            "The typing command and button spellings are named in one place",
+            "The Key set question is answered yes or no with the evidence"
+          ],
+          "failureExamples": [
+            "The document lists three typing commands and never says which one phase 3 should use"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the phone is not available the phase is blocked, not filled in from documentation."
+    },
+    {
+      "id": "physical-input-rules",
+      "order": 1,
+      "name": "Add the iPhone text rule and key routing",
+      "goal": "The ui_type and ui_press_key use cases accept a Physical Device: text is checked against an iPhone-only rule and sent through its own port, and the three supported Keys go on to a presser.",
+      "rationale": "Android text is restricted to safe ASCII because adb re-parses it; an iPhone has no such need and the decision is 'any character, length only'. Giving it a separate type and port keeps the Android safety rule exactly as strict as before.",
+      "filesAffected": [
+        "src/domain/input/phone-text.ts (new)",
+        "src/domain/input/phone-text.test.ts (new)",
+        "src/domain/input/phone-text-typer.ts (new)",
+        "src/application/type-text.ts",
+        "src/application/type-text.test.ts",
+        "src/application/press-key.ts",
+        "src/application/press-key.test.ts"
+      ],
+      "changes": [
+        "Add PhoneText, a branded string type, whose parse accepts 1 to 40 characters of any kind (counted as characters, not UTF-16 units) and otherwise throws INVALID_ARGUMENT with a hint naming the rule",
+        "Add the PhoneTextTyper port: type(device, text: PhoneText)",
+        "Give TypeText a second port, PhoneTextTyper; after the device lookup a Physical Device is parsed with PhoneText and sent to the phone typer, any other device follows the unchanged Android path",
+        "Change PressKey so a Physical Device with home, volume_up or volume_down goes on to the presser, and the other five Keys still throw UNSUPPORTED_ON_PHYSICAL_DEVICE with the existing hint",
+        "Tests: Android text with a quote is still rejected on Android; the same text is accepted for the phone; a phone never reaches the Android typer or presser fakes (calls equal []); over-length and empty phone text are rejected"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "application",
+      "blastRadius": "small",
+      "inputs": [
+        "Phase 1's note on what characters Appium rejected, if any",
+        "src/application/tap-screen.ts as the pattern for isPhysical handling"
+      ],
+      "expectedResult": "TypeText and PressKey tests prove the phone gets PhoneText and its own port while the Android path is unchanged",
+      "dependsOn": [
+        "ios-input-probe"
+      ],
+      "guardNotes": [
+        "g1: domain files import only domain; the use cases import domain and application only, as the existing ones do"
+      ],
+      "rubric": [
+        {
+          "id": "android-path-unchanged",
+          "label": "Android behaviour is unchanged",
+          "ruleStatement": "Typing and key presses on Android devices behave exactly as before this phase.",
+          "passCriteria": [
+            "Existing TypeText and PressKey tests pass without edits to their expectations",
+            "An Android device given text with a single quote is still rejected before the typer",
+            "npm run check (typecheck, lint, tests) passes"
+          ],
+          "failureExamples": [
+            "TypedText loosened so the iPhone text passes",
+            "The Android typer fake receives a call for a phone"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "phone-text-rule",
+          "label": "The iPhone rule is length only",
+          "ruleStatement": "PhoneText accepts any character and rejects only the empty string and more than 40 characters.",
+          "passCriteria": [
+            "Tests cover accented letters, CJK, an emoji, a quote and a newline accepted",
+            "Tests cover empty and 41 characters rejected with INVALID_ARGUMENT and a hint"
+          ],
+          "failureExamples": [
+            "Length counted in UTF-16 units so an emoji counts twice",
+            "The brand is the same as TypedText so adb can receive it"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "unsupported-keys-still-refused",
+          "label": "Other Keys stay refused",
+          "ruleStatement": "back, enter, delete, app_switch and power on a Physical Device throw UNSUPPORTED_ON_PHYSICAL_DEVICE before any port call.",
+          "passCriteria": [
+            "A test per refused Key with presser calls equal []",
+            "The hint still lists home, volume_up, volume_down"
+          ],
+          "failureExamples": [
+            "Refusal moved after the presser call",
+            "All Keys now pass through to the presser"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "layer-direction",
+          "label": "Layers point inward",
+          "ruleStatement": "New files respect the lint boundary rule.",
+          "passCriteria": [
+            "No import of infrastructure or node:fs from domain or application",
+            "npm run lint passes"
+          ],
+          "failureExamples": [
+            "The use case importing the Appium class"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Keep PhoneText a separate brand; do not widen TypedText."
+    },
+    {
+      "id": "appium-input-adapters",
+      "order": 2,
+      "name": "Send typing and button presses to Appium",
+      "goal": "AppiumSession types text and presses buttons using the commands phase 1 recorded, and the iPhone typer, iPhone key presser and a router send each device kind to its own implementation.",
+      "rationale": "The use cases now hand the phone its own ports, but nothing talks to Appium for typing yet. The existing Appium session already handles opening a session and retrying a lost one, so typing and buttons reuse it and add one error code whose hint talks about the phone, not adb.",
+      "filesAffected": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/domain/shared/errors.ts",
+        "src/infrastructure/ios/ios-text-typer.ts (new)",
+        "src/infrastructure/ios/ios-text-typer.test.ts (new)",
+        "src/infrastructure/ios/ios-key-presser.ts (new)",
+        "src/infrastructure/ios/ios-key-presser.test.ts (new)",
+        "src/infrastructure/input/platform-key-presser.ts (new)",
+        "src/infrastructure/input/platform-key-routing.test.ts (new)"
+      ],
+      "changes": [
+        "Add ErrorCode INPUT_FAILED",
+        "Add AppiumSession.typeText(udid, text) and AppiumSession.pressButton(udid, name), sending exactly the requests phase 1 recorded, through the same session, lost-session retry and APPIUM_UNAVAILABLE path as the reads; failures map to INPUT_FAILED with a hint to unlock the phone, tap into a text field and try again",
+        "Add IosTextTyper (implements PhoneTextTyper) and IosKeyPresser (implements KeyPresser) with a total map from home, volume_up, volume_down to the Appium button names phase 1 recorded",
+        "Add PlatformKeyPresser, which sends a Physical Device to the iPhone presser and every other device to the Android presser",
+        "Tests with a faked Appium: exact request bodies, a lost session retried once, INPUT_FAILED and APPIUM_UNAVAILABLE, the key-name map, and the router reaching the right implementation"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "infrastructure",
+      "blastRadius": "medium",
+      "inputs": [
+        "docs/smoke/horizon-35-ios-typing-key-probe.md (the chosen commands and spellings)",
+        "src/infrastructure/ios/ios-screen-tapper.ts and src/infrastructure/input/platform-screen-tapper.ts as the pattern"
+      ],
+      "expectedResult": "AppiumSession, IosTextTyper, IosKeyPresser and PlatformKeyPresser exist with tests that fail if a request body, a button name or the routing is wrong",
+      "dependsOn": [
+        "ios-input-probe",
+        "physical-input-rules"
+      ],
+      "guardNotes": [
+        "g1: infrastructure imports domain and application ports only; nothing here imports src/interface"
+      ],
+      "rubric": [
+        {
+          "id": "request-bodies-match-probe",
+          "label": "Requests match the recorded probe",
+          "ruleStatement": "The request bodies in tests equal those recorded on the phone in phase 1.",
+          "passCriteria": [
+            "A test asserts the typing body and each button body byte for byte",
+            "Text with quotes, accents and a newline is passed through JSON unchanged"
+          ],
+          "failureExamples": [
+            "A command invented from documentation that differs from the probe",
+            "Text trimmed or escaped before sending"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "failure-codes",
+          "label": "Failures use the right code",
+          "ruleStatement": "A refused typing or button command is INPUT_FAILED, an unreachable Appium is APPIUM_UNAVAILABLE, and the existing reads keep their codes.",
+          "passCriteria": [
+            "Tests for each failure with the hint text",
+            "Existing appium-session tests pass without edits"
+          ],
+          "failureExamples": [
+            "INPUT_FAILED reusing the gesture hint",
+            "A typing failure surfacing as SCREENSHOT_FAILED"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "key-mapping-total",
+          "label": "Every supported Key maps",
+          "ruleStatement": "Each of home, volume_up and volume_down maps to one recorded button name and no other Key can reach the phone presser.",
+          "passCriteria": [
+            "A test per Key",
+            "The map is typed so a missing Key fails compilation"
+          ],
+          "failureExamples": [
+            "volume_up mapped to the wrong spelling",
+            "A default branch that sends an unmapped Key as-is"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "routing-by-device",
+          "label": "Each device kind reaches its own presser",
+          "ruleStatement": "PlatformKeyPresser sends a Physical Device to the iPhone presser and any other device to the Android one.",
+          "passCriteria": [
+            "A routing test with both fakes recording calls",
+            "npm run check (typecheck, lint, tests) passes"
+          ],
+          "failureExamples": [
+            "Both device kinds sent to the iPhone presser"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Take request bodies from the probe document, never from memory of the Appium docs."
+    },
+    {
+      "id": "ios-input-wiring-smoke",
+      "order": 3,
+      "name": "Wire and smoke-test ui_type and ui_press_key",
+      "goal": "ui_type and ui_press_key accept the iPhone's UDID and are described for it, and a smoke document records a real run.",
+      "rationale": "Until the server builds the use cases with the iPhone catalog and the new adapters, the phone still answers DEVICE_NOT_FOUND to ui_type. The agent also reads the Tool descriptions and server instructions, which still say text goes to 'an Android device' and that the iPhone supports only screenshots and ui_dump.",
+      "filesAffected": [
+        "src/interface/main.ts",
+        "src/interface/mcp/text-tools.ts",
+        "src/interface/mcp/ui-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-35-physical-iphone-type-press-key-smoke.md (new)"
+      ],
+      "changes": [
+        "Build TypeText with [catalog, iosCatalog], the Android typer and IosTextTyper; build PressKey with PlatformKeyPresser; leave TypeSecret and every other use case unchanged",
+        "Rewrite the ui_type description: Android text rule and the iPhone rule (any character, 1 to 40), appended not replaced; add INPUT_FAILED and APPIUM_UNAVAILABLE to its errors",
+        "Update ui_press_key's description: home, volume_up and volume_down work on the iPhone; the others are refused",
+        "Rewrite SERVER_INSTRUCTIONS line 12 to list what the iPhone really supports (screenshot, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, ui_press_key) and that the others are refused",
+        "Extend tool-definitions.test.ts to pin the new keywords; add the typing and button steps to docs/physical-iphone-setup.md",
+        "Run the smoke cases on the phone (Settings search field only): type ASCII, type accented and CJK text, press home, volume_up, volume_down, press back (refused), over-length text (rejected), nothing focused, Appium down; write the results, marking any case not run and why"
+      ],
+      "boundedContext": "Physical Device input",
+      "layer": "interface",
+      "blastRadius": "medium",
+      "inputs": [
+        "Phases 2 and 3 complete",
+        "The phone online and unlocked, Appium running (docs/physical-iphone-setup.md)"
+      ],
+      "expectedResult": "ui_type and ui_press_key work on the phone as documented, and the smoke document records a real run or states it was not run",
+      "dependsOn": [
+        "appium-input-adapters"
+      ],
+      "rubric": [
+        {
+          "id": "only-two-use-cases-change",
+          "label": "Wiring is narrow",
+          "ruleStatement": "Only TypeText and PressKey get the iPhone catalog and adapters; every other use case is constructed as before.",
+          "passCriteria": [
+            "The main.ts diff touches only those two constructions and imports",
+            "ui_type_secret still takes [catalog]"
+          ],
+          "failureExamples": [
+            "TypeSecret given the phone typer",
+            "WaitForScreenChange given iosCatalog"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "docs-match-behaviour",
+          "label": "Descriptions and instructions are true",
+          "ruleStatement": "The Tool descriptions, server instructions and setup doc say what the code does, with no claim the iPhone cannot meet.",
+          "passCriteria": [
+            "tool-definitions.test.ts pins the new keywords",
+            "Line 12 lists exactly the Tools that accept the phone",
+            "npm run check (typecheck, lint, tests) passes"
+          ],
+          "failureExamples": [
+            "Instructions still say the iPhone supports only screenshot and ui_dump",
+            "Description says any text works on Android"
+          ],
+          "minScore": 8
+        },
+        {
+          "id": "smoke-honest",
+          "label": "The smoke document is honest",
+          "ruleStatement": "Every case is marked ran or not run with a reason; no result is written for a case that did not run.",
+          "passCriteria": [
+            "Each ran case has timing and what ui_dump showed afterwards",
+            "Not-run cases give the reason"
+          ],
+          "failureExamples": [
+            "A case reported as ran with no observed screen",
+            "Locked-phone case claimed from fakes"
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "Keep the diff to main.ts, two tool files, instructions, one test, docs."
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) a probe document records, from the real phone, which Appium commands type text and press the three buttons; (2) a PhoneText rule accepts 1 to 40 of any characters and a separate port keeps it away from adb; (3) AppiumSession types text and presses buttons and fails with INPUT_FAILED or APPIUM_UNAVAILABLE; (4) ui_type and ui_press_key accept the iPhone's UDID and are described for it, and a smoke document records a real run or says it was not run; Android behaviour and the refusal of back, enter, delete, app_switch and power on the iPhone are unchanged.",
+    "Record how the iPhone accepts typing and buttons: docs/smoke/horizon-35-ios-typing-key-probe.md exists with, for typing and for each of the three buttons, the request sent and Appium's real reply",
+    "Add the iPhone text rule and key routing: TypeText and PressKey tests prove the phone gets PhoneText and its own port while the Android path is unchanged",
+    "Send typing and button presses to Appium: AppiumSession, IosTextTyper, IosKeyPresser and PlatformKeyPresser exist with tests that fail if a request body, a button name or the routing is wrong",
+    "Wire and smoke-test ui_type and ui_press_key: ui_type and ui_press_key work on the phone as documented, and the smoke document records a real run or states it was not run"
+  ],
+  "deferred": [
+    "ui_type_secret, ui_wait_for, ui_assert, screen_info and screen_wait_for_change on the iPhone — held for the next Planning Horizon (the next-horizon brief names screen_info and screen_wait_for_change first)",
+    "app_launch, app_terminate, app_info, open_url, app_uninstall and the Dataset skill on the iPhone — later horizons in the agreed order",
+    "The iPhone keys back, enter, delete, app_switch, power — never imitated (decision, horizon 31)",
+    "Clearing a field before typing — not asked for; the agent can select and delete with taps",
+    "Starting Appium for the user; any reset of the phone — decided against"
+  ],
+  "revision": 0
+}

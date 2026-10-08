@@ -159,7 +159,7 @@ describe('TypeText over AndroidTextTyper and the quoting probes', () => {
   async function typeThroughUseCase(raw: string, argument: string) {
     const { runner, typer } = setup();
     runner.respondWith(ADB, input(argument), {});
-    const error = await rejection(new TypeText([catalog], typer).execute({ device: 'emulator-5554', text: raw }));
+    const error = await rejection(new TypeText([catalog], typer, { type: () => Promise.reject(new Error('phone typer must not be reached')) }).execute({ device: 'emulator-5554', text: raw }));
     return { error, calls: runner.calls };
   }
 

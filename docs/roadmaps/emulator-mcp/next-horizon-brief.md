@@ -1,16 +1,17 @@
-# Planning brief for the next horizon (horizon 35)
+# Planning brief for the next horizon (horizon 36)
 
-Written by horizon 34's planning run. A scope hint, not a phase list.
+Written by horizon 35's planning run. A scope hint, not a phase list.
 
 ## Recommended scope
 
-ui_type and ui_press_key on the Physical iPhone (any character, max length only; Keys home, volume_up, volume_down), confirming the Key set on the phone.
+screen_info and screen_wait_for_change on the Physical iPhone (foreground app, Screen Signal over the iPhone ui tree), so the agent can tell when the screen changed after a tap or typing. Then, in the agreed order: launch/terminate/app_info, open_url, uninstall, skill.
 
 ## Unknowns
 
-- Does the Key set in blockers.md (home, volume_up, volume_down) match what Appium's `mobile: pressButton` accepts on this phone?
-- Did `mobile: tap` / `mobile: dragFromToForDuration` work on the phone (horizon 34 smoke)?
+- How does Appium report the foreground app on the phone (`mobile: activeAppInfo`)?
+- Does the iPhone ui tree have volatile parts (status bar clock, battery) that make the Screen Signal change on an idle screen?
+- Did typing and button presses (horizon 35 smoke) hold up, and did a newline act as Return?
 
 ## Artifacts to inspect
 
-src/application/type-text.ts; src/application/press-key.ts; horizon 34 smoke document.
+src/application/get-screen-info.ts; src/application/wait-for-screen-change.ts; src/domain/screen/screen-signal.ts; horizon 35 smoke document.
