@@ -41,6 +41,15 @@ function fakeStopper(error?: Error): DeviceStopper & { calls: { name: string; ad
 
 const shutDownDto = { id: NAME, platform: 'android', name: NAME, state: 'shutdown', type: 'emulator' };
 
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+
 describe('ShutdownDevice', () => {
   it('stops a booted device found by name and returns it shut down with the AVD name as id', async () => {
     const stopper = fakeStopper();
@@ -71,6 +80,17 @@ describe('ShutdownDevice', () => {
     const result = await new ShutdownDevice([catalog([device('shutdown')])], stopper).execute({ device: NAME });
 
     expect(result).toEqual({ device: shutDownDto });
+    expect(stopper.calls).toEqual([]);
+  });
+
+  it('refuses a Physical Device before any stopper call', async () => {
+    const stopper = fakeStopper();
+
+    await expect(new ShutdownDevice([catalog([phone])], stopper).execute({ device: '00008110-001A2B3C4D5E801E' })).rejects.toMatchObject({
+      code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE',
+      message: expect.stringContaining('device_shutdown') as unknown,
+      hint: expect.stringContaining('use the phone itself') as unknown,
+    });
     expect(stopper.calls).toEqual([]);
   });
 

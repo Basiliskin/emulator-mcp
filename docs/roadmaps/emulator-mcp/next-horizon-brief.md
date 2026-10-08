@@ -1,17 +1,17 @@
-# Planning brief for the next horizon (horizon 31)
+# Planning brief for the next horizon (horizon 32)
 
-Written by horizon 30's planning run. A scope hint, not a phase list.
+Written by horizon 31's planning run. A scope hint, not a phase list.
 
 ## Recommended scope
 
-Clean refusals on a Physical Device for device_boot, device_shutdown, device_connect, app_install, app_clear_data, set_permission and Keys the iPhone lacks, each with a specific error and hint (see memory note physical-iphone-support order). Then screenshot via Appium.
+Screenshot on the Physical Device via Appium (first Appium client, URL environment variable, lock-state), per the memory note physical-iphone-support order. Then ui_dump, tap/swipe, type, press_key.
 
 ## Unknowns
 
-- Reuse DEVICE_NOT_MANAGED or add a new error code for unsupported-on-Physical-Device?
-- Do refusals need the iPhone catalog passed to those use cases, so they refuse instead of saying DEVICE_NOT_FOUND?
-- Where does the Appium URL environment variable first appear (screenshot horizon)?
+- Name and shape of the Appium URL environment variable and its failure error when unset or unreachable.
+- Does the Appium screenshot return PNG base64 that the existing artifact store and inline-image path accept unchanged?
+- Is the iPhone Key set confirmed (blockers.md)?
 
 ## Artifacts to inspect
 
-src/domain/shared/errors.ts; src/application/device-lookup.ts; src/interface/main.ts; docs/adr/0002; horizon 30 smoke document.
+src/application/take-screenshot.ts; src/interface/main.ts; docs/adr/0002; docs/physical-iphone-setup.md; horizon 31 smoke document.

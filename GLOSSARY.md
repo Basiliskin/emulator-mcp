@@ -9,7 +9,7 @@ An emulator or Physical Device an agent can act on, known by its Name and, while
 _Avoid_: Target, instance
 
 **Physical Device**:
-A real phone connected to the machine running the server, carrying its user's real accounts and data. This server does not own it and never powers it on, reboots it, or erases or resets it.
+A real phone connected to the machine running the server, carrying its user's real accounts and data. This server does not own it and never powers it on, reboots it, or erases or resets it. A Tool that cannot work on it answers with the error code `UNSUPPORTED_ON_PHYSICAL_DEVICE` and a hint, and changes nothing on the phone.
 _Avoid_: Real device, hardware device, handset
 
 **Name**:

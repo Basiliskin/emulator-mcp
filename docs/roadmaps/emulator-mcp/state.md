@@ -61,3 +61,5 @@
 - 2026-10-05 | horizon 29 | completed | 3 phases | ui_type_secret totp mode shipped; emulator smoke confirmed against independent generator
 - 2026-10-08 | horizon 30 | planned | 3 phases (Physical Device in Device model; devicectl catalog; device_list/device_status wiring + real-phone smoke); lite path; critic gate not run — see horizon-30 roadmap.md
 - 2026-10-08 | horizon 30 | completed | 3 phases, 0 amendments, 0 overrides; device_list/device_status list the USB iPhone; unplug smoke case not run
+- 2026-10-08 | horizon 31 | planned | 3 phases (boot/shutdown refusal + new error; install/clear/permission/key refusals; wiring, descriptions, real-phone smoke); lite path; critic gate not run, stages done inline — see horizon-31 roadmap.md
+- 2026-10-08 | horizon 31 | completed | 3 phases | Physical iPhone refusals; real-phone smoke not run (phone offline)

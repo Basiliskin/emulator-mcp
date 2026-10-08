@@ -103,6 +103,11 @@ describe('Server instructions', () => {
     expect(SERVER_INSTRUCTIONS).not.toContain('device_demo_mode');
   });
 
+  it('tells the agent a Physical Device is refused and not to retry', () => {
+    expect(SERVER_INSTRUCTIONS).toContain('UNSUPPORTED_ON_PHYSICAL_DEVICE');
+    expect(SERVER_INSTRUCTIONS).toContain('do not retry');
+  });
+
   it('tells the agent to use the totp kind for a configured one-time-code field', () => {
     expect(SERVER_INSTRUCTIONS).toContain('`totp` for a configured code field');
   });
@@ -188,19 +193,19 @@ describe('Tool definitions', () => {
 
   it.each([
     ['device_list', ['adb serial', 'AVD name', 'stays the same across boot', 'Physical Device', 'UDID', 'do not accept a Physical Device yet']],
-    ['device_boot', ['120 s', 'a second emulator', 'booted device']],
+    ['device_boot', ['120 s', 'a second emulator', 'booted device', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
     ['device_status', ['adb reports the device', 'only device_boot waits', 'Physical Device', 'not unlocked']],
-    ['device_shutdown', ['already shut down', '`shutdown`']],
+    ['device_shutdown', ['already shut down', '`shutdown`', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
     ['app_info', ['installed: false', 'versionCode', 'versionName', 'not returned', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_launch', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
     ['app_terminate', ['not installed', 'DEVICE_NOT_BOOTED', 'device_boot']],
-    ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_clear_data', ['leaves the app installed', 'APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
     ['app_uninstall', ['Uninstalls an installed app', 'APP_NOT_INSTALLED', 'app_info', 'DEVICE_NOT_BOOTED', 'device_boot']],
-    ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT']],
-    ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted']],
+    ['ui_press_key', ['back', 'home', 'enter', 'delete', 'app_switch', 'power', 'volume_up', 'volume_down', 'Booted', 'INVALID_ARGUMENT', 'an iPhone has only home, volume_up and volume_down', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
+    ['set_permission', ['APP_NOT_INSTALLED', 'DEVICE_NOT_BOOTED', 'device_boot', 'INVALID_ARGUMENT', 'grant', 'revoke', 'accepted', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
     ['ui_type', ['INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'focused', 'accepted']],
     ['ui_type_secret', ['never the value', 'APP_PASS_', 'APP_USER_', 'APP_TOTP_', 'totp', 'foreground', 'focused', 'process list', 'SECRET_NOT_SET', 'WRONG_FOREGROUND_APP', 'FIELD_NOT_READY', 'DEVICE_NOT_BOOTED', 'device_boot']],
-    ['device_connect', [HOST_RULE, PORT_RULE, 'explicitly', 'screen, UI and app Tools', 'device_boot and device_shutdown do not apply', 'DEVICE_NOT_MANAGED', 'DEVICE_UNREACHABLE', 'INVALID_ARGUMENT']],
+    ['device_connect', [HOST_RULE, PORT_RULE, 'explicitly', 'screen, UI and app Tools', 'device_boot and device_shutdown do not apply', 'DEVICE_NOT_MANAGED', 'cannot connect an iPhone', 'DEVICE_UNREACHABLE', 'INVALID_ARGUMENT']],
     ['screen_screenshot', ['PNG', 'path', 'sizeBytes', 'SCREENSHOT_FAILED', 'DEVICE_NOT_BOOTED', 'device_boot', 'file write', 'emulator-mcp/screenshots', 'inline', 'image/png', 'max_width', 'shownSize', 'screenSize']],
     ['ui_tap', ['screen_screenshot', 'shownSize', 'screenSize', 'image_width', 'screen_width', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
     ['ui_swipe', ['screen_screenshot', 'shownSize', 'screenSize', 'start_x', 'end_y', 'duration_ms', '300', '5000', 'accepted', 'new screenshot', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'COMMAND_TIMEOUT', 'COMMAND_FAILED', 'ADB_NOT_FOUND']],
@@ -209,7 +214,7 @@ describe('Tool definitions', () => {
     ['open_url', [URL_RULE, 'accepted the intent', 'not that a page loaded', 'URL_NOT_HANDLED', 'INVALID_ARGUMENT', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'device_boot', 'screen_screenshot']],
     ['screen_info', ['package', 'activity', 'screen_signal', 'null', 'not an error', 'screen_wait_for_change', 'Android only', 'DEVICE_NOT_FOUND', 'DEVICE_NOT_BOOTED', 'UI_DUMP_FAILED', 'device_boot']],
     ['screen_wait_for_change', ['changed', 'false', 'not an error', 'overshoot', 'open_url', 'timeout_ms', 'poll_interval_ms', 'cancelled', 'Android only', 'DEVICE_NOT_BOOTED', 'device_boot']],
-    ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot']],
+    ['app_install', ['.apk', 'absolute', 'APP_INSTALL_FAILED', 'INVALID_ARGUMENT', 'DEVICE_NOT_BOOTED', 'device_boot', 'UNSUPPORTED_ON_PHYSICAL_DEVICE']],
   ])('describes %s with its key phrases', (name, phrases) => {
     const description = byName(realDefinitions().definitions, name).description;
     for (const phrase of phrases) expect(description).toContain(phrase);

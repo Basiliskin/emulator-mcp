@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError } from '../shared/errors.js';
-import { KEY_NAMES, Key } from './key.js';
+import { KEY_NAMES, Key, PHYSICAL_DEVICE_KEY_NAMES, isOnPhysicalDevice } from './key.js';
 
 const HINT = 'Use one of: back, home, enter, delete, app_switch, power, volume_up, volume_down.';
 
@@ -20,5 +20,15 @@ describe('Key', () => {
 
   it('echoes only the first 80 characters of a rejected key, JSON-quoted', () => {
     expect(() => Key.parse('x'.repeat(200))).toThrow(expect.objectContaining({ message: `Invalid key: ${JSON.stringify('x'.repeat(80))}` }));
+  });
+
+  it('records the iPhone Keys as a subset of KEY_NAMES that excludes back and power', () => {
+    expect(PHYSICAL_DEVICE_KEY_NAMES.every((name) => KEY_NAMES.some((known) => known === name))).toBe(true);
+    expect(PHYSICAL_DEVICE_KEY_NAMES).not.toContain('back');
+    expect(PHYSICAL_DEVICE_KEY_NAMES).not.toContain('power');
+  });
+
+  it.each(KEY_NAMES)('tells whether %s is on an iPhone', (key) => {
+    expect(isOnPhysicalDevice(key)).toBe(['home', 'volume_up', 'volume_down'].includes(key));
   });
 });

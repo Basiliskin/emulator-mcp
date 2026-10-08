@@ -259,3 +259,6 @@
 - 2026-10-08 | horizon 30 | For a Physical Device Booted means connected over USB; lock state waits for the screenshot horizon — because reading it needs an Appium session
 - 2026-10-08 | horizon 30 | Phone name is a separate displayName field; DeviceId's safe-id regex is not loosened; lookup is by UDID only — because names contain spaces and ids reach commands
 - 2026-10-08 | horizon 30 | Only device_list and device_status get the iPhone catalog; other Tools say DEVICE_NOT_FOUND until the refusals horizon — because refusals are the next planned Tool step
+- 2026-10-08 | horizon 31 | One new error code UNSUPPORTED_ON_PHYSICAL_DEVICE for every Physical Device refusal; DEVICE_NOT_MANAGED stays Remote-only — because its hint points to Docker
+- 2026-10-08 | horizon 31 | The six refusing use cases get [catalog, iosCatalog] and refuse before any other work; all other Tools stay Android-only — because the phone must not reach Android commands
+- 2026-10-08 | horizon 31 | iPhone Keys: home, volume_up, volume_down; others refused, never imitated; device_connect has no code path (no device id), description only — because it takes host:port

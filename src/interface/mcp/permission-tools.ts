@@ -4,7 +4,7 @@ import { PERMISSION_ACTIONS } from '../../domain/permission/permission-action.js
 import { defineTool, type ToolDefinition } from './tool-definition.js';
 
 const SET_PERMISSION_DESCRIPTION =
-  'Grants or revokes one runtime permission for an installed app on a booted Android device. `device` is the AVD ' +
+  'Grants or revokes one runtime permission for an installed app on a booted Android device. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE. `device` is the AVD ' +
   'name or adb serial; `appId` is the app\'s package name; `permission` is a fully qualified permission name such ' +
   `as android.permission.CAMERA; \`action\` is one of: ${PERMISSION_ACTIONS.join(', ')}. Returns ` +
   '`{ app: { id }, permission, action }`. Success means the device accepted the command, not that the permission ' +

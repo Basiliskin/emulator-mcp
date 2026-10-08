@@ -4,6 +4,9 @@ export const KEY_NAMES = ['back', 'home', 'enter', 'delete', 'app_switch', 'powe
 
 export type Key = (typeof KEY_NAMES)[number];
 
+// Hardware buttons Appium's iOS driver can press on a real iPhone; back, enter, delete, app_switch and power have no equivalent and are refused.
+export const PHYSICAL_DEVICE_KEY_NAMES = ['home', 'volume_up', 'volume_down'] as const satisfies readonly Key[];
+
 const MAX_ECHOED_LENGTH = 80;
 
 export const Key = {
@@ -19,3 +22,7 @@ export const Key = {
     return key;
   },
 };
+
+export function isOnPhysicalDevice(key: Key): boolean {
+  return (PHYSICAL_DEVICE_KEY_NAMES as readonly Key[]).includes(key);
+}

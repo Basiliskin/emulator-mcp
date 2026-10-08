@@ -1,0 +1,90 @@
+{
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "refuse-boot-shutdown-physical",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:25:37Z",
+      "baseRef": "125795ed1e8a54a412d7fe3ae56edfdd9e1b230e",
+      "baseDirty": true,
+      "notes": "Changed: src/domain/shared/errors.ts, src/application/{device-lookup,boot-device,shutdown-device}.ts and their tests. Adds UNSUPPORTED_ON_PHYSICAL_DEVICE and refuseOnPhysicalDevice; boot/shutdown call it right after lookUpDevice. Pre-dirty: docs/roadmaps/emulator-mcp memory files. Graded by subagent, all 8; compensation: revert the phase commit.",
+      "failures": [
+        {
+          "kind": "gate",
+          "gate": "npm test",
+          "detail": "device-lookup.test expected displayName in message; nameOrAddress yields UDID",
+          "resolvedBy": "gate-fix",
+          "resolution": "test now expects the UDID"
+        }
+      ],
+      "gateRun": [
+        "typecheck: pass",
+        "lint: pass",
+        "test: pass"
+      ],
+      "completedAt": "2026-10-08T05:26:00Z",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "refuses-before-any-port-call",
+            "score": 8
+          },
+          {
+            "id": "other-devices-unchanged",
+            "score": 8
+          },
+          {
+            "id": "layers-respected",
+            "score": 8
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "refuse-install-clear-permission-key",
+      "status": "done",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:31:29Z",
+      "baseRef": "125795ed1e8a54a412d7fe3ae56edfdd9e1b230e",
+      "baseDirty": true,
+      "notes": "Changed: src/domain/input/key.ts(+test), src/application/{install-app,clear-app-data,set-permission,press-key}.ts(+tests). Adds PHYSICAL_DEVICE_KEY_NAMES/isOnPhysicalDevice; four use cases refuse a Physical Device before their port. Pre-dirty: horizon-30/31 files from phase 1. gates typecheck/lint/test pass. Graded by subagent, all 9. compensation: revert the phase commit.",
+      "completedAt": "2026-10-08T05:31:59Z",
+      "gateRun": [
+        "typecheck: pass",
+        "lint: pass",
+        "test: pass"
+      ],
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "no-android-command-reaches-the-phone",
+            "score": 9
+          },
+          {
+            "id": "keys-are-never-imitated",
+            "score": 9
+          },
+          {
+            "id": "existing-behavior-intact",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "wire-refusals-and-docs",
+      "status": "awaiting-verification",
+      "attempts": 1,
+      "startedAt": "2026-10-08T05:33:30Z",
+      "baseRef": "125795ed1e8a54a412d7fe3ae56edfdd9e1b230e",
+      "baseDirty": true,
+      "notes": "Changed main.ts (iosCatalog on 6 use cases), 5 *-tools.ts descriptions, server-instructions.ts, tool-definitions.test.ts, GLOSSARY.md; new smoke doc stating 'not run' (phone offline).",
+      "unplannedFiles": [],
+      "gateRun": "npm run typecheck && npm run lint && npm test: pass"
+    }
+  ],
+  "updatedAt": "2026-10-08T05:35:01Z"
+}

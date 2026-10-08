@@ -15,7 +15,7 @@ const DEVICE_LIST_DESCRIPTION =
 const DEVICE_BOOT_DESCRIPTION =
   'Boots an Android emulator and waits until it has finished booting. `device` is the AVD name or adb serial. ' +
   'May take up to 120 s; if your client times out, call device_boot again or device_status — a second emulator ' +
-  'is never started. Returns the booted device.';
+  'is never started. Returns the booted device. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE.';
 
 const DEVICE_STATUS_DESCRIPTION =
   'Reports the current state of one device by AVD name, adb serial or, for a Physical Device, UDID. `booted` means adb reports the device ' +
@@ -23,7 +23,7 @@ const DEVICE_STATUS_DESCRIPTION =
 
 const DEVICE_SHUTDOWN_DESCRIPTION =
   'Stops a running Android emulator and waits until it is gone. `device` is the AVD name or adb serial. ' +
-  'Succeeds without doing anything if the device is already shut down. Returns the device in state `shutdown`.';
+  'Succeeds without doing anything if the device is already shut down. Returns the device in state `shutdown`. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE.';
 
 export interface DeviceToolUseCases {
   readonly listDevices: Pick<ListDevices, 'execute'>;

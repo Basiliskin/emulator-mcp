@@ -3,7 +3,7 @@ import type { DeviceStopper } from '../domain/device/device-stopper.js';
 import { isNameKnown, isRemote, isRunning, shutDown } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { nameOrAddress, toDeviceDto, type DeviceDto } from './device-dto.js';
-import { lookUpDevice } from './device-lookup.js';
+import { lookUpDevice, refuseOnPhysicalDevice } from './device-lookup.js';
 
 export class ShutdownDevice {
   constructor(
@@ -13,6 +13,7 @@ export class ShutdownDevice {
 
   async execute(input: { readonly device: string }): Promise<{ device: DeviceDto }> {
     const found = await lookUpDevice(this.catalogs, input.device);
+    refuseOnPhysicalDevice(found, 'device_shutdown', 'A phone is never powered off by this server; use the phone itself.');
     if (isRemote(found)) {
       throw new DomainError(
         'DEVICE_NOT_MANAGED',

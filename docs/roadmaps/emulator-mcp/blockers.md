@@ -123,3 +123,4 @@
 - 2026-10-05 | horizon 27 | What is the status of the orphan 'horizon 27' decision in decisions.md (TOTP as a mode of ui_type_secret, no roadmap)? Wanted before Docker work, or stale? — resolved by decision 2026-10-05 (horizon 29 plans it)
 - 2026-10-08 | horizon 30 | Does 'devicectl list devices --quiet --json-output -' write clean JSON to stdout on this Mac? Phase 2 checks first and falls back to a temp file — resolved
 - 2026-10-08 | horizon 30 | Apple marks deviceProperties.name deprecated; what replaces the owner's name in a later Xcode? — resolved
+- 2026-10-08 | horizon 31 | Is the iPhone Key set (home, volume_up, volume_down) right? Assumed from Appium docs, unverified; the press-key horizon must confirm on the phone.

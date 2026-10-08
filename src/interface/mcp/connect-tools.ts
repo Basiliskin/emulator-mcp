@@ -11,6 +11,7 @@ const DEVICE_CONNECT_DESCRIPTION =
   'Returns `{ device }` with the Device Name (the AVD name when it can be read, otherwise its address) and its host:port address. ' +
   'The Device then works with the screen, UI and app Tools, using either the Name or the address as `device`. ' +
   'device_boot and device_shutdown do not apply to a Remote Device and are refused with DEVICE_NOT_MANAGED: its lifecycle belongs to whatever started it. ' +
+  'It connects Android devices by host:port and cannot connect an iPhone; plug the phone in by USB. '+
   'Errors: INVALID_ARGUMENT, DEVICE_UNREACHABLE, COMMAND_TIMEOUT, COMMAND_FAILED, ADB_NOT_FOUND. The connection is held in memory and is lost when the server restarts.';
 
 export interface ConnectToolUseCases {

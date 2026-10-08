@@ -29,7 +29,7 @@ const APP_TERMINATE_DESCRIPTION =
   'device the error is DEVICE_NOT_BOOTED — call device_boot, then retry.';
 
 const APP_INSTALL_DESCRIPTION =
-  'Installs an Android .apk onto a booted device, replacing an existing install of the same app. `device` is ' +
+  'Installs an Android .apk onto a booted device, replacing an existing install of the same app. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE. `device` is ' +
   'the AVD name or adb serial from device_list; `path` is the absolute path of an .apk on the machine running ' +
   'this server (not on the device). Returns `{ app: { file } }`. Errors: INVALID_ARGUMENT — the path is not ' +
   'absolute, does not end in .apk, or the file does not exist; APP_INSTALL_FAILED — the device rejected the ' +
@@ -37,7 +37,7 @@ const APP_INSTALL_DESCRIPTION =
   'DEVICE_NOT_FOUND — check device_list; COMMAND_TIMEOUT — the install did not finish in 35 s.';
 
 const APP_CLEAR_DATA_DESCRIPTION =
-  'Clears all stored data of an installed app on a booted Android device and leaves the app installed. ' +
+  'Clears all stored data of an installed app on a booted Android device and leaves the app installed. On a Physical Device (an iPhone) it is refused with UNSUPPORTED_ON_PHYSICAL_DEVICE. ' +
   '`device` is the AVD name or adb serial; `appId` is the Android package name (e.g. com.example.app). ' +
   'Returns `{ app: { id } }`. An app that is not installed is the error APP_NOT_INSTALLED — check with ' +
   'app_info. The device must be booted first: on a shut-down or still-booting device the error is ' +

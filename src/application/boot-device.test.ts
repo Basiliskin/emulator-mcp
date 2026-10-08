@@ -54,6 +54,15 @@ function fakeBooter(options: { waitError?: Error; startError?: Error } = {}): De
   };
 }
 
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+
 describe('BootDevice', () => {
   it('starts a shut-down device, then waits on the Address the start returned', async () => {
     const booter = fakeBooter();
@@ -107,6 +116,17 @@ describe('BootDevice', () => {
   it('carries a start failure from the booter', async () => {
     const booter = fakeBooter({ startError: new DomainError('COMMAND_FAILED', 'emulator exited early') });
     await expect(new BootDevice([catalog([device('shutdown')])], booter).execute({ device: NAME })).rejects.toMatchObject({ code: 'COMMAND_FAILED', message: 'emulator exited early' });
+  });
+
+  it('refuses a Physical Device before any booter call', async () => {
+    const booter = fakeBooter();
+
+    await expect(new BootDevice([catalog([phone])], booter).execute({ device: '00008110-001A2B3C4D5E801E' })).rejects.toMatchObject({
+      code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE',
+      message: expect.stringContaining('device_boot') as unknown,
+      hint: expect.stringContaining('unlock it and plug it in by USB') as unknown,
+    });
+    expect(booter.calls).toEqual([]);
   });
 
   it.each(['booted', 'offline'] as const)('refuses a %s Remote Device before any booter call', async (state) => {

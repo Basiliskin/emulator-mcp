@@ -34,6 +34,16 @@ function clearAppData(state: Device['state'], clearer: AppDataClearer): ClearApp
   return new ClearAppData([catalog([device(state)])], clearer);
 }
 
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+const PHONE_ID = '00008110-001A2B3C4D5E801E';
+
 describe('ClearAppData', () => {
   it.each([NAME, SERIAL])('clears data on a booted device found by %s, passing its Address', async (id) => {
     const clearer = fakeClearer();
@@ -81,5 +91,11 @@ describe('ClearAppData', () => {
   it('propagates an unexpected clearer error unchanged', async () => {
     const failure = new Error('boom');
     await expect(clearAppData('booted', fakeClearer(failure)).execute({ device: NAME, appId: APP })).rejects.toBe(failure);
+  });
+
+  it('refuses a Physical Device before parsing the app id, and never clears', async () => {
+    const clearer = fakeClearer();
+    await expect(new ClearAppData([catalog([phone])], clearer).execute({ device: PHONE_ID, appId: 'a;b' })).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE' });
+    expect(clearer.calls).toEqual([]);
   });
 });

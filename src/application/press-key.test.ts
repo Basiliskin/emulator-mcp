@@ -3,7 +3,7 @@ import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { DeviceId } from '../domain/device/device-id.js';
 import type { Device } from '../domain/device/device.js';
 import type { KeyPresser } from '../domain/input/key-presser.js';
-import { KEY_NAMES } from '../domain/input/key.js';
+import { KEY_NAMES, PHYSICAL_DEVICE_KEY_NAMES } from '../domain/input/key.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { PressKey } from './press-key.js';
 
@@ -33,6 +33,16 @@ function fakePresser(outcome?: Error): KeyPresser & { calls: { address: string; 
 function pressKey(state: Device['state'], presser: KeyPresser): PressKey {
   return new PressKey([catalog([device(state)])], presser);
 }
+
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+const PHONE_ID = '00008110-001A2B3C4D5E801E';
 
 describe('PressKey', () => {
   it.each([NAME, SERIAL])('presses on a booted device found by %s, passing its Address', async (id) => {
@@ -86,5 +96,20 @@ describe('PressKey', () => {
 
   it('propagates an unexpected presser error unchanged', async () => {
     await expect(pressKey('booted', fakePresser(new Error('boom'))).execute({ device: NAME, key: 'home' })).rejects.toThrow('boom');
+  });
+
+  it.each(KEY_NAMES)('refuses %s on a Physical Device without pressing, with a message that differs for a lacking Key', async (key) => {
+    const presser = fakePresser();
+    const lacking = !PHYSICAL_DEVICE_KEY_NAMES.some((name) => name === key);
+    await expect(new PressKey([catalog([phone])], presser).execute({ device: PHONE_ID, key })).rejects.toMatchObject({
+      code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE',
+      hint: lacking ? expect.stringContaining('never imitated') as unknown : expect.stringContaining('not available yet') as unknown,
+    });
+    expect(presser.calls).toEqual([]);
+  });
+
+  it('still rejects an invalid key on a Physical Device with INVALID_ARGUMENT', async () => {
+    const presser = fakePresser();
+    await expect(new PressKey([catalog([phone])], presser).execute({ device: PHONE_ID, key: 'menu' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 });

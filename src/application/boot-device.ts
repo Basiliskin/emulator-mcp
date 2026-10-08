@@ -3,7 +3,7 @@ import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { bootedAt, isRemote, isRunning } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
 import { nameOrAddress, toDeviceDto, type DeviceDto } from './device-dto.js';
-import { lookUpDevice } from './device-lookup.js';
+import { lookUpDevice, refuseOnPhysicalDevice } from './device-lookup.js';
 
 export class BootDevice {
   constructor(
@@ -16,6 +16,7 @@ export class BootDevice {
     options: { readonly signal?: AbortSignal | undefined } = {},
   ): Promise<{ device: DeviceDto }> {
     const found = await lookUpDevice(this.catalogs, input.device);
+    refuseOnPhysicalDevice(found, 'device_boot', 'A phone is never powered on by this server; unlock it and plug it in by USB.');
     if (isRemote(found)) {
       throw new DomainError(
         'DEVICE_NOT_MANAGED',

@@ -374,3 +374,5 @@
 - 2026-10-08 | horizon 30 | Device model | RunningDevice.name is DeviceId (no spaces), DTO name is name ?? address, every use case gets [catalog]; no HTTP client or Appium code exists [src/domain/device/device.ts]
 - 2026-10-08 | horizon 30 | devicectl | Owner name is also in non-deprecated properties.state.name (live capture); parser reads it first, then deviceProperties.name, then marketingName; '--quiet --json-output -' gives clean stdout [live capture]
 - 2026-10-08 | horizon 30 | devicectl | A paired phone stays 'connected' after USB unplug when transportType is localNetwork; descriptions saying 'connected by USB' are too narrow [live smoke]
+- 2026-10-08 | horizon 31 | Refusal pattern | Remote refusal is isRemote right after lookUpDevice, tested with port calls equal []; only ListDevices/GetDeviceStatus get iosCatalog [src/application/boot-device.ts; src/interface/main.ts]
+- 2026-10-08 | horizon 31 | device_connect | ConnectDevice takes host and port only, no device lookup, so a Physical Device can never reach it [src/application/connect-device.ts]

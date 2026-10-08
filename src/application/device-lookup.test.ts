@@ -3,7 +3,7 @@ import type { DeviceCatalog } from '../domain/device/device-catalog.js';
 import { DeviceId } from '../domain/device/device-id.js';
 import type { Device } from '../domain/device/device.js';
 import { DomainError } from '../domain/shared/errors.js';
-import { lookUpBootedDevice, lookUpDevice } from './device-lookup.js';
+import { lookUpBootedDevice, lookUpDevice, refuseOnPhysicalDevice } from './device-lookup.js';
 
 const NAME = DeviceId.parse('Medium_Phone_API_36.1');
 const ADDRESS = DeviceId.parse('emulator-5554');
@@ -116,5 +116,26 @@ describe('Remote Device lookup', () => {
     const error = await failure(lookUpDevice([catalog(remoteDevice)], '10.0.0.6:5555'));
 
     expect(error.code).toBe('DEVICE_NOT_FOUND');
+  });
+});
+
+describe('refuseOnPhysicalDevice', () => {
+  const physicalDevice: Device = {
+    platform: 'ios',
+    type: 'physical',
+    name: undefined,
+    displayName: 'Sergey Phone',
+    address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+    state: 'booted',
+  };
+
+  it('throws for a Physical Device, naming the Tool and carrying the hint', () => {
+    expect(() => refuseOnPhysicalDevice(physicalDevice, 'device_boot', 'use USB')).toThrowError(
+      expect.objectContaining({ code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE', message: 'device_boot does not work on 00008110-001A2B3C4D5E801E, a Physical Device', hint: 'use USB' }) as Error,
+    );
+  });
+
+  it.each([bootedDevice, remoteDevice, shutdownDevice])('returns for an emulator or Remote Device', (device) => {
+    expect(() => refuseOnPhysicalDevice(device, 'device_boot', 'x')).not.toThrow();
   });
 });

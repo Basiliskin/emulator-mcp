@@ -34,6 +34,16 @@ function installApp(state: Device['state'], installer: AppInstaller): InstallApp
   return new InstallApp([catalog([device(state)])], installer);
 }
 
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+const PHONE_ID = '00008110-001A2B3C4D5E801E';
+
 describe('InstallApp', () => {
   it.each([NAME, SERIAL])('installs on a booted device found by %s, passing its Address and the file', async (id) => {
     const installer = fakeInstaller();
@@ -74,5 +84,11 @@ describe('InstallApp', () => {
 
   it('propagates an unexpected installer error unchanged', async () => {
     await expect(installApp('booted', fakeInstaller(new Error('boom'))).execute({ device: NAME, path: FILE })).rejects.toThrow('boom');
+  });
+
+  it('refuses a Physical Device before parsing the path, and never installs', async () => {
+    const installer = fakeInstaller();
+    await expect(new InstallApp([catalog([phone])], installer).execute({ device: PHONE_ID, path: 'app.apk' })).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE' });
+    expect(installer.calls).toEqual([]);
   });
 });

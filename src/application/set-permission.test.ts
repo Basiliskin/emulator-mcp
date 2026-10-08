@@ -44,6 +44,16 @@ function setPermission(state: Device['state'], setter: PermissionSetter): SetPer
 
 const valid = { device: NAME, appId: APP, permission: PERMISSION, action: 'grant' };
 
+const phone: Device = {
+  platform: 'ios',
+  type: 'physical',
+  name: undefined,
+  displayName: 'Sergey Phone',
+  address: DeviceId.parse('00008110-001A2B3C4D5E801E'),
+  state: 'booted',
+};
+const PHONE_ID = '00008110-001A2B3C4D5E801E';
+
 describe('SetPermission', () => {
   it.each([NAME, SERIAL])('sets a permission on a booted device found by %s, passing its Address', async (id) => {
     const setter = fakeSetter();
@@ -144,5 +154,11 @@ describe('SetPermission', () => {
 
   it('propagates an unexpected setter error unchanged', async () => {
     await expect(setPermission('booted', fakeSetter(new Error('boom'))).execute(valid)).rejects.toThrow('boom');
+  });
+
+  it('refuses a Physical Device before parsing the permission, and never sets', async () => {
+    const setter = fakeSetter();
+    await expect(new SetPermission([catalog([phone])], setter).execute({ ...valid, device: PHONE_ID, permission: 'a;b' })).rejects.toMatchObject({ code: 'UNSUPPORTED_ON_PHYSICAL_DEVICE' });
+    expect(setter.calls).toEqual([]);
   });
 });
