@@ -161,11 +161,11 @@ The position on the real device screen, in real screen pixels from 0 up to the S
 _Avoid_: image point, raw coordinate
 
 **Tap**:
-One touch at a single Screen Point on a Booted Device, pressed and released straight away.
+One touch at a single Screen Point on a Booted Device or a Physical Device (where the Screen Point is in points), pressed and released straight away.
 _Avoid_: click, press
 
 **Swipe**:
-A touch that starts at one Screen Point and slides to another over a set duration on a Booted Device, for example to scroll a list.
+A touch that starts at one Screen Point and slides to another over a set duration on a Booted Device or a Physical Device, for example to scroll a list.
 _Avoid_: scroll, drag, gesture
 
 **Shrink**:

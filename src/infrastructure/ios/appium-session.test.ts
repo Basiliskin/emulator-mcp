@@ -197,3 +197,68 @@ describe('AppiumSession.pageSource', () => {
     expect(error.hint).not.toBe('');
   });
 });
+
+describe('AppiumSession gestures', () => {
+  const done: Reply = { body: { value: null } };
+  const sent = (calls: { body?: string }[], index: number): unknown => JSON.parse(calls[index]?.body ?? 'null');
+
+  it('sends a tap as mobile: tap with x and y', async () => {
+    const { session, calls } = scripted([opened('s1'), done]);
+    await session.tap(UDID, 120, 340);
+    expect(calls[1]).toMatchObject({ method: 'POST', url: 'http://127.0.0.1:4723/session/s1/execute/sync' });
+    expect(sent(calls, 1)).toEqual({ script: 'mobile: tap', args: [{ x: 120, y: 340 }] });
+  });
+
+  it('sends a swipe as mobile: dragFromToForDuration with the duration in seconds', async () => {
+    const { session, calls } = scripted([opened('s1'), done]);
+    await session.swipe(UDID, 10, 20, 30, 40, 800);
+    expect(sent(calls, 1)).toEqual({
+      script: 'mobile: dragFromToForDuration',
+      args: [{ fromX: 10, fromY: 20, toX: 30, toY: 40, duration: 0.8 }],
+    });
+  });
+
+  it('shares one session between a screenshot, a tap and a swipe', async () => {
+    const { session, calls } = scripted([opened('s1'), shot, done, done]);
+    await session.screenshot(UDID);
+    await session.tap(UDID, 1, 2);
+    await session.swipe(UDID, 1, 2, 3, 4, 300);
+    expect(calls.filter((c) => c.url.endsWith('/session'))).toHaveLength(1);
+  });
+
+  it('re-opens once on an invalid session id and repeats the tap', async () => {
+    const { session, calls } = scripted([opened('s1'), done, invalid, opened('s2'), done]);
+    await session.tap(UDID, 1, 2);
+    await session.tap(UDID, 3, 4);
+    expect(calls.map((c) => c.url).slice(2)).toEqual([
+      'http://127.0.0.1:4723/session/s1/execute/sync',
+      'http://127.0.0.1:4723/session',
+      'http://127.0.0.1:4723/session/s2/execute/sync',
+    ]);
+    expect(sent(calls, 4)).toEqual({ script: 'mobile: tap', args: [{ x: 3, y: 4 }] });
+  });
+
+  it('turns an Appium error reply into GESTURE_FAILED with a hint', async () => {
+    const { session } = scripted([
+      opened('s1'),
+      { status: 500, body: { value: { error: 'unknown error', message: 'device locked' } } },
+    ]);
+    const error = (await session.tap(UDID, 1, 2).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('GESTURE_FAILED');
+    expect(error.message).toContain('device locked');
+    expect(error.hint).toContain('Unlock the phone');
+  });
+
+  it('turns a second invalid session id into GESTURE_FAILED', async () => {
+    const { session } = scripted([opened('s1'), done, invalid, opened('s2'), invalid]);
+    await session.tap(UDID, 1, 2);
+    await expect(session.swipe(UDID, 1, 2, 3, 4, 300)).rejects.toMatchObject({ code: 'GESTURE_FAILED' });
+  });
+
+  it('keeps APPIUM_UNAVAILABLE when Appium is unreachable', async () => {
+    const { session } = scripted([new TypeError('fetch failed: ECONNREFUSED')]);
+    const error = (await session.swipe(UDID, 1, 2, 3, 4, 300).catch((e: unknown) => e)) as DomainError;
+    expect(error.code).toBe('APPIUM_UNAVAILABLE');
+    expect(error.hint).toContain('appium');
+  });
+});

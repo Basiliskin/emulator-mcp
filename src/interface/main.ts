@@ -29,6 +29,8 @@ import { AppiumSession } from '../infrastructure/ios/appium-session.js';
 import { readAppiumSettings } from '../infrastructure/ios/appium-settings.js';
 import { IosPhysicalDeviceCatalog } from '../infrastructure/ios/ios-physical-device-catalog.js';
 import { IosScreenCapturer } from '../infrastructure/ios/ios-screen-capturer.js';
+import { IosScreenSwiper } from '../infrastructure/ios/ios-screen-swiper.js';
+import { IosScreenTapper } from '../infrastructure/ios/ios-screen-tapper.js';
 import { IosUiTreeReader } from '../infrastructure/ios/ios-ui-tree-reader.js';
 import { Adb } from '../infrastructure/android/adb.js';
 import { AndroidAppDataClearer } from '../infrastructure/android/android-app-data-clearer.js';
@@ -53,6 +55,8 @@ import { AndroidTextTyper } from '../infrastructure/android/android-text-typer.j
 import { AndroidUrlOpener } from '../infrastructure/android/android-url-opener.js';
 import { FileScreenshotStore } from '../infrastructure/artifact/file-screenshot-store.js';
 import { PngScreenshotShrinker } from '../infrastructure/image/png-screenshot-shrinker.js';
+import { PlatformScreenSwiper } from '../infrastructure/input/platform-screen-swiper.js';
+import { PlatformScreenTapper } from '../infrastructure/input/platform-screen-tapper.js';
 import { PlatformScreenCapturer } from '../infrastructure/screen/platform-screen-capturer.js';
 import { PlatformUiTreeReader } from '../infrastructure/ui/platform-ui-tree-reader.js';
 import { NodeCommandRunner } from '../infrastructure/command/node-command-runner.js';
@@ -121,8 +125,8 @@ async function main(): Promise<void> {
   );
   const screenshotStore = new FileScreenshotStore({ artifactsDirectory: join(tmpdir(), 'emulator-mcp'), now });
   const screenshotShrinker = new PngScreenshotShrinker();
-  const screenTapper = new AndroidScreenTapper(adb);
-  const screenSwiper = new AndroidScreenSwiper(adb);
+  const screenTapper = new PlatformScreenTapper(new IosScreenTapper(appiumSession), new AndroidScreenTapper(adb));
+  const screenSwiper = new PlatformScreenSwiper(new IosScreenSwiper(appiumSession), new AndroidScreenSwiper(adb));
   const uiTreeReader = new AndroidUiTreeReader(adb);
   const dumpUiTreeReader = new PlatformUiTreeReader(new IosUiTreeReader(appiumSession), uiTreeReader);
   const urlOpener = new AndroidUrlOpener(adb);
@@ -146,9 +150,9 @@ async function main(): Promise<void> {
     ...permissionTools({ setPermission: new SetPermission([catalog, iosCatalog], permissionSetter) }),
     ...textTools({ typeText: new TypeText([catalog], textTyper) }),
     ...screenTools({ takeScreenshot: new TakeScreenshot([catalog, iosCatalog], screenCapturer, screenshotStore, screenshotShrinker) }),
-    ...gestureTools({ tap: new TapScreen([catalog], screenTapper), swipe: new SwipeScreen([catalog], screenSwiper) }),
+    ...gestureTools({ tap: new TapScreen([catalog, iosCatalog], screenTapper), swipe: new SwipeScreen([catalog, iosCatalog], screenSwiper) }),
     ...dumpTools({ dumpUi: new DumpUi([catalog, iosCatalog], dumpUiTreeReader) }),
-    ...elementTools({ tapElement: new TapElement([catalog], uiTreeReader, screenTapper) }),
+    ...elementTools({ tapElement: new TapElement([catalog, iosCatalog], dumpUiTreeReader, screenTapper) }),
     ...urlTools({ openUrl: new OpenUrl([catalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog], uiTreeReader, foregroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog], uiTreeReader, foregroundAppReader) }),

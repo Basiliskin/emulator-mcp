@@ -1,0 +1,102 @@
+{
+  "roadmapFile": "docs/roadmaps/emulator-mcp/horizons/horizon-34-physical-iphone-tap-swipe-roadmap.json",
+  "roadmapTask": "Plan horizon 34: ui_tap and ui_swipe on the Physical iPhone through Appium, in point coordinates",
+  "createdAt": "2026-10-08T07:04:53Z",
+  "updatedAt": "2026-10-08T07:14:05Z",
+  "roadmapRevision": 0,
+  "phases": [
+    {
+      "phaseId": "appium-gesture-client",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "da6c7db734a055403c65c562293bb52d7acb1e3d",
+      "baseDirty": true,
+      "startedAt": "2026-10-08T07:04:53Z",
+      "notes": "Files: src/domain/shared/errors.ts, src/infrastructure/ios/appium-session.ts, appium-session.test.ts. Adds AppiumSession.tap/swipe (mobile: tap, mobile: dragFromToForDuration, ms->s) and GESTURE_FAILED. Pre-dirty: docs/roadmaps memory + horizon-34 files.",
+      "gateRun": "npm run check (typecheck, lint, vitest): pass",
+      "completedAt": "2026-10-08T07:06:22Z",
+      "gradeResult": {
+        "phaseId": "appium-gesture-client",
+        "dimensionScores": [
+          {
+            "dimensionId": "request-bodies-exact",
+            "score": 9,
+            "pass": true,
+            "evidence": "full tap and swipe bodies asserted; 800ms->0.8"
+          },
+          {
+            "dimensionId": "existing-reads-unchanged",
+            "score": 9,
+            "pass": true,
+            "evidence": "earlier tests unchanged; shared session path reused"
+          },
+          {
+            "dimensionId": "failure-codes",
+            "score": 9,
+            "pass": true,
+            "evidence": "GESTURE_FAILED and APPIUM_UNAVAILABLE covered, with hints"
+          }
+        ],
+        "overallPass": true
+      },
+      "compensation": "known: revert new methods and GESTURE_FAILED"
+    },
+    {
+      "phaseId": "ios-gesture-routing",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "da6c7db734a055403c65c562293bb52d7acb1e3d",
+      "baseDirty": true,
+      "startedAt": "2026-10-08T07:08:19Z",
+      "notes": "Files (all new): ios-screen-tapper(.test).ts, ios-screen-swiper(.test).ts, input/platform-screen-tapper.ts, platform-screen-swiper.ts, platform-gesture-routing.test.ts. IosScreenTapper/Swiper forward udid+points+ms to AppiumSession-shaped ports; Platform routers choose by isPhysical. Pre-dirty: docs memory, appium-session files from phase 1.",
+      "completedAt": "2026-10-08T07:08:44Z",
+      "gateRun": "npm run check (typecheck, lint, vitest): pass",
+      "compensation": "known: delete the new files",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "routing-by-device",
+            "score": 9
+          },
+          {
+            "id": "points-pass-through",
+            "score": 9
+          },
+          {
+            "id": "layer-direction",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    },
+    {
+      "phaseId": "ios-gesture-wiring-smoke",
+      "status": "done",
+      "attempts": 1,
+      "baseRef": "da6c7db734a055403c65c562293bb52d7acb1e3d",
+      "baseDirty": true,
+      "startedAt": "2026-10-08T07:14:05Z",
+      "completedAt": "2026-10-08T07:14:05Z",
+      "notes": "Files: main.ts, gesture-tools.ts, element-tools.ts, tool-definitions.test.ts, GLOSSARY.md, docs/physical-iphone-setup.md, docs/smoke/horizon-34-...-smoke.md (new). Server instructions left unchanged (1500-char cap; already say points on iPhone). Smoke ran on the real phone. Red gate fixed in-turn: instructions length test.",
+      "gateRun": "npm run check: pass",
+      "gradeResult": {
+        "dimensions": [
+          {
+            "id": "only-three-use-cases-change",
+            "score": 9
+          },
+          {
+            "id": "docs-match-behaviour",
+            "score": 8
+          },
+          {
+            "id": "smoke-honest",
+            "score": 9
+          }
+        ],
+        "overallPass": true
+      }
+    }
+  ]
+}

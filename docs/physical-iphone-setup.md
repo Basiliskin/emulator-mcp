@@ -144,4 +144,6 @@ The server takes a screenshot of the phone (`screen_screenshot`) and reads its U
 
 Missing variables or an unreachable Appium give `APPIUM_UNAVAILABLE`. Servers without an iPhone start and work unchanged.
 
+`ui_tap`, `ui_tap_element` and `ui_swipe` also work on the phone (same variables, Appium running): coordinates are points, so pass `screen_width` and `screen_height` from the `screenSize` of `ui_dump`. See the [smoke run](smoke/horizon-34-physical-iphone-tap-swipe-smoke.md).
+
 A screenshot of the phone is in pixels, which are larger than the point coordinates a later tap uses. Measured on an iPhone 13 Pro: the image is 960 x 2078 pixels for a 390 x 844 point screen, about 2.46 pixels per point (not 3).

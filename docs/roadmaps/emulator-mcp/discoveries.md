@@ -384,3 +384,5 @@
 - 2026-10-08 | horizon 33 | Routing | Only DumpUi will get iosCatalog; TapElement, WaitForScreenChange, GetScreenInfo, TypeSecret stay [catalog] so the phone still gets DEVICE_NOT_FOUND there [src/interface/main.ts]
 - 2026-10-08 | horizon 33 | Descriptions | SERVER_INSTRUCTIONS says UI Tools are Android only and ui_dump bounds are real pixels; tool-definitions.test.ts pins ui_dump keywords [src/interface/mcp/]
 - 2026-10-08 | horizon 33 | Stale WDA xcodebuild gives XCTDaemon Code=41; kill it so Appium starts a fresh WDA. No SecureTextField captured; mapper must not assume its type.
+- 2026-10-08 | horizon 34 | Routing | PlatformScreenCapturer routes isPhysical devices to Appium; tapper and swiper get the same shape [src/infrastructure/screen/platform-screen-capturer.ts]
+- 2026-10-08 | horizon 34 | Appium client | AppiumSession sends only reads; its failure-code type allows SCREENSHOT_FAILED and UI_DUMP_FAILED only [src/infrastructure/ios/appium-session.ts]

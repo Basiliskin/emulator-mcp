@@ -19,13 +19,13 @@ interface WebDriverReply {
 
 const INVALID_SESSION = 'invalid session id';
 
-type ReadFailureCode = 'SCREENSHOT_FAILED' | 'UI_DUMP_FAILED';
+type ReadFailureCode = 'SCREENSHOT_FAILED' | 'UI_DUMP_FAILED' | 'GESTURE_FAILED';
 
 type ReadResult = { kind: 'value'; value: unknown } | { kind: 'invalid-session'; message: string };
 
 /**
- * Reads a physical iPhone through a running Appium server: screenshots, the lock state and the page source. Sends only
- * session creation and those reads; it never deletes a session or asks Appium to reset anything on the phone.
+ * Drives a physical iPhone through a running Appium server: reads screenshots, the lock state and the page source, and
+ * sends taps and swipes in point coordinates. It never deletes a session or asks Appium to reset anything on the phone.
  */
 export class AppiumSession {
   private readonly sessions = new Map<string, string>();
@@ -66,6 +66,24 @@ export class AppiumSession {
     return value;
   }
 
+  async tap(udid: string, x: number, y: number): Promise<void> {
+    await this.gesture(udid, { script: 'mobile: tap', args: [{ x, y }] });
+  }
+
+  async swipe(udid: string, fromX: number, fromY: number, toX: number, toY: number, durationMs: number): Promise<void> {
+    await this.gesture(udid, {
+      script: 'mobile: dragFromToForDuration',
+      args: [{ fromX, fromY, toX, toY, duration: durationMs / 1000 }],
+    });
+  }
+
+  private async gesture(udid: string, command: { script: string; args: unknown[] }): Promise<void> {
+    const body = JSON.stringify(command);
+    await this.withSession(udid, 'GESTURE_FAILED', (settings, sessionId) =>
+      this.read(settings, sessionId, 'GESTURE_FAILED', 'POST', '/execute/sync', body),
+    );
+  }
+
   private async withSession(
     udid: string,
     code: ReadFailureCode,
@@ -82,7 +100,11 @@ export class AppiumSession {
     const reply = await run(settings, sessionId);
     if (reply.kind === 'value') return reply.value;
     this.sessions.delete(udid);
-    throw new DomainError(code, `Appium lost the session for ${udid} again: ${reply.message}`, retryHint);
+    throw new DomainError(
+      code,
+      `Appium lost the session for ${udid} again: ${reply.message}`,
+      code === 'GESTURE_FAILED' ? gestureHint : retryHint,
+    );
   }
 
   private async openSession(settings: AppiumSettings, udid: string): Promise<string> {
@@ -156,11 +178,12 @@ export class AppiumSession {
 }
 
 const retryHint = 'Unlock the phone, keep it connected, and try again.';
+const gestureHint = 'Unlock the phone, keep it connected, and look at the screen; a gesture may have been refused.';
 
 const failure = (code: ReadFailureCode | 'APPIUM_UNAVAILABLE', message: string, detail: string): DomainError =>
   new DomainError(code, `${message}: ${detail}`, code === 'APPIUM_UNAVAILABLE'
     ? 'Check the phone is connected, unlocked and trusts this Mac, and read the Appium log; see docs/physical-iphone-setup.md.'
-    : retryHint);
+    : code === 'GESTURE_FAILED' ? gestureHint : retryHint);
 
 const describeFailure = (status: number, reply: WebDriverReply): string => {
   const value = reply.value;

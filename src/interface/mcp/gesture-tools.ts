@@ -10,22 +10,29 @@ const SIZE_ARGUMENTS =
   'and `screen_width` and `screen_height` are its `screenSize`; the server keeps no state, so pass them on every call. ' +
   `Points are ${IMAGE_POINT_RULE}. The server maps them to the real screen. `;
 
+const IPHONE =
+  'On a Physical iPhone (`device` is its UDID) Appium must be running and configured as in docs/physical-iphone-setup.md ' +
+  '(APPIUM_URL, APPIUM_XCODE_ORG_ID, APPIUM_WDA_BUNDLE_ID), and the screen unit is points, not pixels: pass ' +
+  '`screen_width` and `screen_height` from the `screenSize` of ui_dump, never from a screenshot, whose pixels are about ' +
+  '2.5 times larger. A tap can open a purchase or send dialog: never confirm one, hand over. Errors there: ' +
+  'APPIUM_UNAVAILABLE, GESTURE_FAILED. ';
+
 const ERRORS =
   'Errors: INVALID_ARGUMENT (a point outside the image or a bad size, whose hint names the rule), DEVICE_NOT_FOUND, ' +
   'COMMAND_FAILED, COMMAND_TIMEOUT, ADB_NOT_FOUND, and DEVICE_NOT_BOOTED on a shut-down or still-booting device — ' +
   'call device_boot, then retry.';
 
 const UI_TAP_DESCRIPTION =
-  'Taps one point on the screen of a booted Android device. `device` is the AVD name or adb serial; `x` and `y` ' +
-  `locate the point in the image screen_screenshot returned. ${SIZE_ARGUMENTS}` +
+  'Taps one point on the screen of a booted Android device or a Physical iPhone. `device` is the AVD name, adb serial or iPhone UDID; `x` and `y` ' +
+  `locate the point in the image screen_screenshot returned. ${SIZE_ARGUMENTS}${IPHONE}` +
   'Returns `{ imagePoint, screenPoint }`, the point you gave and the real-screen point that was tapped. Success ' +
   'means the device accepted the command, not that anything reacted: take a new screenshot to check. ' +
   ERRORS;
 
 const UI_SWIPE_DESCRIPTION =
-  'Swipes from one point to another on the screen of a booted Android device, for example to scroll a list. ' +
-  '`device` is the AVD name or adb serial; `start_x`, `start_y`, `end_x` and `end_y` locate the two points in the ' +
-  `image screen_screenshot returned. ${SIZE_ARGUMENTS}` +
+  'Swipes from one point to another on the screen of a booted Android device or a Physical iPhone, for example to scroll a list. ' +
+  '`device` is the AVD name, adb serial or iPhone UDID; `start_x`, `start_y`, `end_x` and `end_y` locate the two points in the ' +
+  `image screen_screenshot returned. ${SIZE_ARGUMENTS}${IPHONE}` +
   `\`duration_ms\` is optional: ${SWIPE_DURATION_RULE}. Returns \`{ from, to, durationMs }\`, the real-screen points ` +
   'and the duration used. Success means the device accepted the command, not that anything moved: take a new ' +
   'screenshot to check. ' +

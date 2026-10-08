@@ -1,0 +1,353 @@
+{
+  "task": "Plan horizon 34: ui_tap and ui_swipe on the Physical iPhone through Appium, in point coordinates",
+  "analysis": {
+    "objective": "Make ui_tap (by point and by element) and ui_swipe work on the USB-connected Physical iPhone through Appium, in point coordinates.",
+    "successDefinition": "Done when: (1) AppiumSession sends a tap and a swipe and maps failures to GESTURE_FAILED or APPIUM_UNAVAILABLE; (2) iPhone tapper and swiper classes exist and a router sends Physical Devices to them and all others to adb; (3) ui_tap, ui_tap by element and ui_swipe accept the iPhone's UDID and say how to pass point-based screen sizes; (4) a smoke document records a real run or says it was not run; other UI Tools still do not accept the phone.",
+    "assumptions": [
+      "Appium's `mobile: tap` and `mobile: dragFromToForDuration` work on this xcuitest driver; unverified until the smoke run, and if wrong a phase amendment changes the command.",
+      "The agent gets the iPhone screen size in points from ui_dump (horizon 33), so the existing tap math (image pixels to screen points) already works with no new conversion code.",
+      "ui_tap by element is included because ui_dump already reads the iPhone, so it needs only wiring; its selector rule text is Android flavoured but matches on text and id, which the iPhone tree fills.",
+      "The iPhone Key set question in blockers.md stays open; it belongs to the press-key horizon.",
+      "Planned with the lite path: critic gate not run; stages done inline, as in horizons 30-33."
+    ],
+    "risks": [
+      "The tap or swipe command may be rejected by the phone; the smoke phase would then need an amendment.",
+      "A tap on a real phone with real accounts can trigger a purchase or message; the smoke run uses harmless targets only and the Handover rule stays in the instructions.",
+      "Real-phone smoke may not run if the phone is offline, as in horizons 31 and 32."
+    ],
+    "outOfScope": [
+      "ui_type, ui_press_key, ui_wait_for, ui_assert, screen_info, screen_wait_for_change on the iPhone",
+      "Long press, pinch, multi-finger gestures",
+      "Scrolling to an element",
+      "Starting Appium for the user",
+      "Any reset of the phone"
+    ],
+    "ubiquitousLanguage": [
+      {
+        "term": "Point",
+        "definition": "The iPhone's own screen unit; the screenshot is about 2.5 times more pixels than there are points."
+      },
+      {
+        "term": "Appium Session",
+        "definition": "One signed-in Appium connection to one Physical Device, kept in memory."
+      },
+      {
+        "term": "Handover",
+        "definition": "The agent stops and asks the user before confirming a purchase, send, post, call or delete."
+      }
+    ],
+    "domainShape": "business",
+    "domainShapeReason": "Same bounded context as earlier iPhone horizons: devices, gestures and the per-platform capability matrix."
+  },
+  "discoveryFindings": [
+    {
+      "area": "Tap and swipe today",
+      "finding": "TapScreen and SwipeScreen look up devices in [catalog] only and call a ScreenTapper/ScreenSwiper port; the only implementations are AndroidScreenTapper/AndroidScreenSwiper (adb shell input).",
+      "filePath": "src/application/tap-screen.ts; src/application/swipe-screen.ts; src/infrastructure/android/android-screen-tapper.ts",
+      "implication": "Add iPhone implementations and a router; the use cases do not change."
+    },
+    {
+      "area": "Routing pattern",
+      "finding": "PlatformScreenCapturer sends isPhysical devices to the Appium capturer and others to adb; main.ts builds both and the platform class.",
+      "filePath": "src/infrastructure/screen/platform-screen-capturer.ts; src/interface/main.ts",
+      "implication": "Copy this shape for tapper and swiper."
+    },
+    {
+      "area": "Appium client",
+      "finding": "AppiumSession has screenshot, pageSource and isLocked over a shared withSession path with one retry; it sends no gesture today and its failure-code type allows only SCREENSHOT_FAILED and UI_DUMP_FAILED.",
+      "filePath": "src/infrastructure/ios/appium-session.ts",
+      "implication": "Add tap and swipe and a new GESTURE_FAILED code."
+    },
+    {
+      "area": "Tap math",
+      "finding": "TapScreen converts a point in the screenshot's pixels to the screen's points using image size and screen size passed by the caller; ui_dump on the iPhone reports screenSize in points (decision, horizon 33).",
+      "filePath": "src/application/tap-screen.ts; docs/roadmaps/emulator-mcp/decisions.md",
+      "implication": "No conversion code; descriptions must tell the agent to take screen size from ui_dump."
+    },
+    {
+      "area": "Element tap",
+      "finding": "TapElement takes a UiTreeReader and ScreenTapper; main.ts already builds a platform ui reader (dumpUiTreeReader) that reads the iPhone.",
+      "filePath": "src/application/tap-element.ts; src/interface/main.ts",
+      "implication": "Wire the platform reader and tapper; no use-case change."
+    }
+  ],
+  "repoGuards": [
+    {
+      "id": "g1",
+      "mechanism": "lint-rule",
+      "source": "eslint.config.js",
+      "trigger": "npm run lint (part of npm run check)",
+      "effect": "blocks",
+      "enforces": "Domain may not import application, infrastructure, interface, child_process or fs; application may not import infrastructure, interface, child_process or fs; infrastructure may not import interface",
+      "paths": [
+        "src/**"
+      ]
+    }
+  ],
+  "requiredMaterials": [],
+  "phases": [
+    {
+      "id": "appium-gesture-client",
+      "order": 0,
+      "name": "Add tap and swipe commands to the Appium client",
+      "goal": "AppiumSession can send one tap and one swipe to the iPhone in point coordinates, reusing and recovering its session like the screenshot and page-source reads.",
+      "rationale": "The Appium client is the only code that talks to the phone, and today it only reads. Tapping and swiping are the first commands that change the phone, so they get their own small step, with their own failure code, before anything uses them.",
+      "filesAffected": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/domain/shared/errors.ts",
+        "src/domain/shared/errors.test.ts (only if a test lists every code)"
+      ],
+      "changes": [
+        "errors.ts: add the error code GESTURE_FAILED to the code list (hint: unlock the phone, keep it connected, and look at the screen; a gesture may have been refused).",
+        "appium-session.ts: add `tap(udid, x, y)` sending `POST /session/<id>/execute/sync` with `{script: 'mobile: tap', args: [{x, y}]}` and `swipe(udid, fromX, fromY, toX, toY, durationMs)` sending `mobile: dragFromToForDuration` with `{fromX, fromY, toX, toY, duration}` where `duration` is seconds (durationMs / 1000). Both use the existing session reuse and one-retry-on-invalid-session path; failures map to GESTURE_FAILED, and a missing or unreachable Appium keeps mapping to APPIUM_UNAVAILABLE. Widen the private failure-code type so it allows GESTURE_FAILED. Update the class comment: it now also sends taps and swipes, still never deletes a session or resets the phone.",
+        "appium-session.test.ts: with the existing faked fetch, assert the exact request body for a tap and for a swipe (including milliseconds converted to seconds), session reuse on a second call, recovery from an invalid session, GESTURE_FAILED on an Appium error reply and APPIUM_UNAVAILABLE when the fetch throws.",
+        "These two commands are the usual XCUITest ones but have not been run on this phone; if the phone rejects either in the smoke phase, change the command (for example to W3C pointer actions) by phase amendment, not by guessing now."
+      ],
+      "boundedContext": "Device",
+      "layer": "infrastructure",
+      "blastRadius": "small",
+      "inputs": [
+        "src/infrastructure/ios/appium-session.ts",
+        "src/infrastructure/ios/appium-session.test.ts",
+        "src/domain/shared/errors.ts"
+      ],
+      "expectedResult": "AppiumSession.tap and AppiumSession.swipe send the expected requests to a faked Appium and fail with GESTURE_FAILED or APPIUM_UNAVAILABLE",
+      "dependsOn": [],
+      "guardNotes": [
+        "g1: src/application may import only src/domain; src/domain imports nothing outward; infrastructure may not import interface — eslint.config.js, run by npm run lint; main.ts is the only place that builds infrastructure objects"
+      ],
+      "rubric": [
+        {
+          "id": "request-bodies-exact",
+          "label": "Requests match the Appium commands",
+          "ruleStatement": "tap sends mobile: tap with x and y, and swipe sends mobile: dragFromToForDuration with from/to points and duration in seconds. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "A test asserts the full JSON body of one tap request and one swipe request.",
+            "A swipe of 800 ms is sent with duration 0.8."
+          ],
+          "failureExamples": [
+            "Duration sent as 800, so the phone waits 13 minutes.",
+            "x and y swapped or sent as strings."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "existing-reads-unchanged",
+          "label": "Screenshot, page source and lock reads still pass",
+          "ruleStatement": "The new commands share the session path without changing it; the existing reads behave as before. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "appium-session tests written before this phase pass unchanged.",
+            "`npm run check` passes."
+          ],
+          "failureExamples": [
+            "The retry helper was edited so a failed read now opens two sessions.",
+            "A screenshot failure now reports GESTURE_FAILED."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "failure-codes",
+          "label": "Failures use the right code",
+          "ruleStatement": "A rejected gesture is GESTURE_FAILED; a missing Appium is APPIUM_UNAVAILABLE; neither leaks a raw stack. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Tests cover an Appium error reply and a thrown fetch.",
+            "Each error carries a hint."
+          ],
+          "failureExamples": [
+            "Every failure reported as COMMAND_FAILED, whose hint talks about adb.",
+            "GESTURE_FAILED added to the type but missing from the code list used by the error mapper."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If mobile: dragFromToForDuration cannot be expressed with the faked fetch, keep the request-body test and leave the rest to the smoke phase.",
+      "compensation": "Revert the new methods and the GESTURE_FAILED code; no device state is touched."
+    },
+    {
+      "id": "ios-gesture-routing",
+      "order": 1,
+      "name": "Send taps and swipes on the iPhone through Appium",
+      "goal": "A tapper and a swiper exist for the Physical iPhone, and the ones the server uses pick Appium for a Physical Device and adb for everything else.",
+      "rationale": "Tap and swipe use cases talk to a small interface (a tapper and a swiper); today only the Android versions exist. The iPhone needs its own, and something must choose between them by device kind, the same way screenshots already do, so the Android code is never touched.",
+      "filesAffected": [
+        "src/infrastructure/ios/ios-screen-tapper.ts (new)",
+        "src/infrastructure/ios/ios-screen-tapper.test.ts (new)",
+        "src/infrastructure/ios/ios-screen-swiper.ts (new)",
+        "src/infrastructure/ios/ios-screen-swiper.test.ts (new)",
+        "src/infrastructure/input/platform-screen-tapper.ts (new)",
+        "src/infrastructure/input/platform-screen-swiper.ts (new)",
+        "src/infrastructure/input/platform-gesture-routing.test.ts (new)"
+      ],
+      "changes": [
+        "ios-screen-tapper.ts: `IosScreenTapper implements ScreenTapper`; `tap(device, point)` calls `AppiumSession.tap(device.address, point.x, point.y)`. ios-screen-swiper.ts: `IosScreenSwiper implements ScreenSwiper`; `swipe(device, from, to, durationMs)` calls `AppiumSession.swipe` with the duration's millisecond value. First check how IosScreenCapturer and PlatformScreenCapturer read the UDID from the device and copy that; put the two Platform classes beside the existing platform ones (src/infrastructure/screen/platform-screen-capturer.ts) unless a better shared folder already exists.",
+        "platform-screen-tapper.ts and platform-screen-swiper.ts: same shape as PlatformScreenCapturer — `isPhysical(device)` goes to the iPhone one, everything else to the other.",
+        "Tests: each iPhone class passes the right numbers to a fake AppiumSession; the routing test asserts, for an emulator, a Remote Device and a Physical Device, which fake was called. AndroidScreenTapper and AndroidScreenSwiper are not edited."
+      ],
+      "boundedContext": "Device",
+      "layer": "infrastructure",
+      "blastRadius": "small",
+      "inputs": [
+        "src/infrastructure/ios/ios-screen-capturer.ts",
+        "src/infrastructure/screen/platform-screen-capturer.ts",
+        "src/domain/input/screen-tapper.ts",
+        "src/domain/input/screen-swiper.ts",
+        "src/domain/input/swipe-duration.ts"
+      ],
+      "expectedResult": "IosScreenTapper, IosScreenSwiper and the two Platform routers exist with tests proving each device kind reaches its own implementation",
+      "dependsOn": [
+        "appium-gesture-client"
+      ],
+      "guardNotes": [
+        "g1: src/application may import only src/domain; src/domain imports nothing outward; infrastructure may not import interface — eslint.config.js, run by npm run lint; main.ts is the only place that builds infrastructure objects"
+      ],
+      "rubric": [
+        {
+          "id": "routing-by-device",
+          "label": "Each device kind reaches its own implementation",
+          "ruleStatement": "The routers send isPhysical devices to Appium and all others to adb. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "A test per router for emulator, Remote Device and Physical Device asserts which fake was called.",
+            "`git diff` shows no edit to the Android tapper or swiper files."
+          ],
+          "failureExamples": [
+            "Routing keyed on platform === 'ios', so a future simulator is sent to Appium.",
+            "The Android tapper now checks for a Physical Device itself."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "points-pass-through",
+          "label": "Points reach Appium unchanged",
+          "ruleStatement": "The iPhone tapper and swiper pass the ScreenPoint values and the duration straight on; conversion from the screenshot already happened in the use case. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "Tests assert x, y and durationMs given to the fake session.",
+            "No scaling or rounding is added in these classes."
+          ],
+          "failureExamples": [
+            "A second pixel-to-point division here, so taps land at a third of the place.",
+            "Duration passed as a SwipeDuration object instead of a number."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "layer-direction",
+          "label": "Imports respect the layers",
+          "ruleStatement": "Infrastructure imports domain only (and other infrastructure); nothing imports interface. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`npm run lint` passes.",
+            "Files import types from src/domain/input and src/domain/device."
+          ],
+          "failureExamples": [
+            "Importing the use case to reuse a type.",
+            "A domain type redefined locally."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the UDID is read differently by IosScreenCapturer than assumed, follow that class; do not invent a new accessor.",
+      "compensation": "Delete the new files; the existing Android path is unchanged."
+    },
+    {
+      "id": "ios-gesture-wiring-smoke",
+      "order": 2,
+      "name": "Let ui_tap and ui_swipe reach the iPhone and smoke-test them",
+      "goal": "ui_tap (point and element) and ui_swipe accept the iPhone's UDID, the descriptions say how to use them there, and a smoke document records a real run or says it was not run.",
+      "rationale": "Until the use cases are given the iPhone catalog they answer DEVICE_NOT_FOUND for the phone. Agents also need to know the iPhone's coordinates differ from the screenshot's pixels, and the project rule is that each Tool is verified on the real phone separately.",
+      "filesAffected": [
+        "src/interface/main.ts",
+        "src/interface/mcp/gesture-tools.ts",
+        "src/interface/mcp/element-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "src/interface/mcp/tool-definitions.test.ts",
+        "GLOSSARY.md",
+        "docs/physical-iphone-setup.md",
+        "docs/smoke/horizon-34-physical-iphone-tap-swipe-smoke.md (new)"
+      ],
+      "changes": [
+        "main.ts: build the Platform tapper and swiper from the Android ones and the iPhone ones; give TapScreen and SwipeScreen `[catalog, iosCatalog]` and TapElement `[catalog, iosCatalog]` with the platform ui reader (`dumpUiTreeReader`, already built for ui_dump) and the platform tapper. WaitForScreenChange, GetScreenInfo and TypeSecret keep `[catalog]` only.",
+        "Descriptions (gesture-tools.ts, element-tools.ts, server-instructions.ts): say that on a Physical iPhone Appium must be running, the screen unit is points, `screen_width` and `screen_height` come from the `screenSize` of ui_dump (a screenshot's pixels are about 2.5 times larger), and that a tap can open purchase or send dialogs the agent must never confirm (Handover rule already in the instructions). Remove or reword any line that says UI Tools are Android only for tap and swipe.",
+        "tool-definitions.test.ts: pin the new keywords (iPhone, points, ui_dump) in the three descriptions. GLOSSARY.md: extend the Tap Screen and Swipe Screen terms to cover a Physical Device. docs/physical-iphone-setup.md: one line per Tool now working.",
+        "Smoke document (format of docs/smoke/horizon-33-physical-iphone-ui-dump-smoke.md): with the phone and Appium up, run ui_dump, ui_tap on a harmless target (for example the Settings icon on the home screen) using screen size from ui_dump, ui_tap by text, ui_swipe to scroll a list, then ui_tap with Appium stopped and with the phone locked; record results and what a screenshot showed after each. If the phone is not reachable, write 'not run' and why. If the phone rejects the tap or swipe command, stop the phase blocked and amend phase 1, never fake the result."
+      ],
+      "boundedContext": "Device",
+      "layer": "interface",
+      "blastRadius": "medium",
+      "inputs": [
+        "src/interface/main.ts",
+        "src/interface/mcp/gesture-tools.ts",
+        "src/interface/mcp/element-tools.ts",
+        "src/interface/mcp/server-instructions.ts",
+        "docs/smoke/horizon-33-physical-iphone-ui-dump-smoke.md (format)",
+        "GLOSSARY.md"
+      ],
+      "expectedResult": "ui_tap and ui_swipe list the iPhone catalog and are described for it, and a smoke document records a real run or states it was not run",
+      "dependsOn": [
+        "ios-gesture-routing"
+      ],
+      "guardNotes": [
+        "g1: src/application may import only src/domain; src/domain imports nothing outward; infrastructure may not import interface — eslint.config.js, run by npm run lint; main.ts is the only place that builds infrastructure objects"
+      ],
+      "rubric": [
+        {
+          "id": "only-three-use-cases-change",
+          "label": "Only the tap and swipe use cases gain the phone",
+          "ruleStatement": "main.ts adds iosCatalog to TapScreen, SwipeScreen and TapElement and to no other use case. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "`git diff src/interface/main.ts` shows iosCatalog added to those three constructors only.",
+            "`npm run check` passes."
+          ],
+          "failureExamples": [
+            "iosCatalog also given to WaitForScreenChange, which then reads Android-only data.",
+            "The Android tapper wired directly into TapElement, bypassing the router."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "docs-match-behaviour",
+          "label": "Descriptions state the real requirements",
+          "ruleStatement": "The three descriptions and the setup doc name Appium, the points unit and where screen size comes from. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "tool-definitions.test.ts pins iPhone, points and ui_dump.",
+            "No description still says tap or swipe is Android only."
+          ],
+          "failureExamples": [
+            "Says screen size comes from screen_screenshot, so taps land at 40% of the intended place.",
+            "Mentions Appium but not the environment variables."
+          ],
+          "minScore": 7
+        },
+        {
+          "id": "smoke-honest",
+          "label": "Smoke record is honest",
+          "ruleStatement": "The smoke document states what ran, on which phone, with results, or says 'not run' and why. 10 means no reviewer could ask for more; 8 is a competent, complete implementation; 7 is acceptable.",
+          "passCriteria": [
+            "File exists at docs/smoke/horizon-34-physical-iphone-tap-swipe-smoke.md.",
+            "Every case is marked ran or not run."
+          ],
+          "failureExamples": [
+            "Cases written as passed without a run.",
+            "Only the happy case recorded."
+          ],
+          "minScore": 7
+        }
+      ],
+      "healerHint": "If the phone is not reachable, record the smoke as not run, as horizons 31 and 32 did; do not block the code phases.",
+      "compensation": "Revert main.ts and the description edits; the Tools return to Android only."
+    }
+  ],
+  "successCriteria": [
+    "Done when: (1) AppiumSession sends a tap and a swipe and maps failures to GESTURE_FAILED or APPIUM_UNAVAILABLE; (2) iPhone tapper and swiper classes exist and a router sends Physical Devices to them and all others to adb; (3) ui_tap, ui_tap by element and ui_swipe accept the iPhone's UDID and say how to pass point-based screen sizes; (4) a smoke document records a real run or says it was not run; other UI Tools still do not accept the phone.",
+    "Add tap and swipe commands to the Appium client: AppiumSession.tap and AppiumSession.swipe send the expected requests to a faked Appium and fail with GESTURE_FAILED or APPIUM_UNAVAILABLE",
+    "Send taps and swipes on the iPhone through Appium: IosScreenTapper, IosScreenSwiper and the two Platform routers exist with tests proving each device kind reaches its own implementation",
+    "Let ui_tap and ui_swipe reach the iPhone and smoke-test them: ui_tap and ui_swipe list the iPhone catalog and are described for it, and a smoke document records a real run or states it was not run"
+  ],
+  "deferred": [
+    "ui_type, ui_press_key, ui_wait_for, ui_assert, screen_info, screen_wait_for_change on the iPhone",
+    "Long press, pinch, multi-finger gestures",
+    "Scrolling to an element",
+    "Starting Appium for the user",
+    "Any reset of the phone"
+  ],
+  "revision": 0
+}

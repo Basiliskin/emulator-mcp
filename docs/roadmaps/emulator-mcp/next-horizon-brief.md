@@ -1,17 +1,16 @@
-# Planning brief for the next horizon (horizon 33)
+# Planning brief for the next horizon (horizon 35)
 
-Written by horizon 32's planning run. A scope hint, not a phase list.
+Written by horizon 34's planning run. A scope hint, not a phase list.
 
 ## Recommended scope
 
-ui_dump on the Physical Device via Appium page source (iOS XML to the existing UI Tree shape), then tap/swipe with point-vs-pixel conversion.
+ui_type and ui_press_key on the Physical iPhone (any character, max length only; Keys home, volume_up, volume_down), confirming the Key set on the phone.
 
 ## Unknowns
 
-- Can the iOS page source map to the existing UI Tree and selector model, or does it need its own parser?
-- Point vs pixel: screenshot is pixels (3x), taps are points.
-- Is the iPhone Key set confirmed (blockers.md)?
+- Does the Key set in blockers.md (home, volume_up, volume_down) match what Appium's `mobile: pressButton` accepts on this phone?
+- Did `mobile: tap` / `mobile: dragFromToForDuration` work on the phone (horizon 34 smoke)?
 
 ## Artifacts to inspect
 
-src/application/dump-ui.ts; src/infrastructure/android UI tree reader; horizon 32 smoke document.
+src/application/type-text.ts; src/application/press-key.ts; horizon 34 smoke document.
