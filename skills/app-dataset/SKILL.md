@@ -56,13 +56,13 @@ The user provides them as environment variables of the emulator-mcp server: `APP
 5. Take no `screen_screenshot` between the first `ui_type_secret` and the sign-in or confirm tap, and no `ui_dump` either: a screenshot or the dump can show the typed value or the code (the dump returned a Wi-Fi password field's text unmasked). Never pass a username, password or seed as an argument to any Tool.
 6. After signing in, run `screen_info` and record the next screen as usual.
 
-**iPhone:** no Secret exists on the iPhone. `ui_type_secret` is not available there (it answered `DEVICE_NOT_FOUND` and typed nothing), so every login is a Handover. How the phone reacts on a login screen or a password field was not tested.
+**iPhone:** the same Secrets work on the iPhone, set the same way in the server environment by the person (`APP_USER_<BUNDLE_ID>` and `APP_PASS_<BUNDLE_ID>`, the bundle id upper-cased with dots as underscores). Focus the field with `ui_tap_element`, then `ui_type_secret`, then sign in. The keyboard must be up. For `password` there must be exactly one secure field on the screen; for `user` exactly one non-secure text field, or it fails with `FIELD_NOT_READY` (a username field next to a password field is fine; two non-secure text fields on one screen, such as a name and an email, are not: hand over). A password-autofill sheet over the keyboard also fails it: dismiss the sheet with `ui_tap_element` and try again. `WRONG_FOREGROUND_APP` right after `app_launch` or `open_url` means wait and call again. With no Secret set (`SECRET_NOT_SET`) the login is a Handover. Take no `screen_screenshot` and no `ui_dump` between typing and the sign-in tap. Not tested: a `totp` Secret on the iPhone, a locked phone during typing, a real Secret from the environment, and whether a masked character count is shown.
 
 ## Hand over to the user
 
 Stop and ask the user to act, then wait until they say they are done, at:
 
-- Google account sign-in, or an app login with no Secret set; on the iPhone every login,
+- Google account sign-in, or an app login with no Secret set,
 - account creation,
 - a one-time code (SMS, email, authenticator) when no `totp` Secret is set; SMS and email codes always,
 - a payment or purchase, a priced app, a subscription,

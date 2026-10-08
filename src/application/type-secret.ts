@@ -1,4 +1,5 @@
 import type { DeviceCatalog } from '../domain/device/device-catalog.js';
+import { isPhysical } from '../domain/device/device.js';
 import { AppId } from '../domain/app/app-id.js';
 import type { TextTyper } from '../domain/input/text-typer.js';
 import { TypedText, TYPED_TEXT_RULE } from '../domain/input/typed-text.js';
@@ -26,6 +27,8 @@ const TOTP_MIN_REMAINING_MS = 3000;
 const TOTP_STEP_MARGIN_MS = 50;
 
 const isEditable = (element: UiElement): boolean => element.password === true || element.type.includes('EditText');
+
+const IPHONE_FIELD_TYPES = new Set(['XCUIElementTypeTextField', 'XCUIElementTypeSecureTextField', 'XCUIElementTypeTextView', 'XCUIElementTypeSearchField']);
 
 export class TypeSecret {
   constructor(
@@ -58,13 +61,11 @@ export class TypeSecret {
       );
     }
 
-    const focused = (await this.uiTreeReader.read(device)).elements.filter((element) => element.focused === true);
-    if (focused.length !== 1 || !isEditable(focused[0] as UiElement)) {
-      throw new DomainError(
-        'FIELD_NOT_READY',
-        `Expected exactly one focused editable field, found ${String(focused.length)} focused element(s)${focused.length === 1 ? ' that is not editable' : ''}, so nothing was typed`,
-        'Tap the sign-in field with ui_tap_element or ui_tap, then call ui_type_secret again.',
-      );
+    const elements = (await this.uiTreeReader.read(device)).elements;
+    if (isPhysical(device)) {
+      this.requireIphoneField(elements, input.kind);
+    } else {
+      this.requireAndroidField(elements);
     }
 
     const text = totpSeed === undefined ? (typedValue as TypedText) : await this.freshCode(totpSeed);
@@ -74,6 +75,30 @@ export class TypeSecret {
       throw new DomainError('COMMAND_FAILED', 'The device could not type the Secret', 'Check the device and the focused field, then try again.');
     }
     return { ok: true, length: text.length };
+  }
+
+  private requireAndroidField(elements: readonly UiElement[]): void {
+    const focused = elements.filter((element) => element.focused === true);
+    if (focused.length !== 1 || !isEditable(focused[0] as UiElement)) {
+      throw new DomainError(
+        'FIELD_NOT_READY',
+        `Expected exactly one focused editable field, found ${String(focused.length)} focused element(s)${focused.length === 1 ? ' that is not editable' : ''}, so nothing was typed`,
+        'Tap the sign-in field with ui_tap_element or ui_tap, then call ui_type_secret again.',
+      );
+    }
+  }
+
+  private requireIphoneField(elements: readonly UiElement[], kind: string): void {
+    const wantsSecure = kind === 'password';
+    const focusedFields = elements.filter((element) => element.focused === true && IPHONE_FIELD_TYPES.has(element.type));
+    const matching = focusedFields.filter((element) => (element.password === true) === wantsSecure);
+    if (matching.length === 1) return;
+    const wanted = wantsSecure ? 'secure text field' : 'text field that is not a secure one';
+    throw new DomainError(
+      'FIELD_NOT_READY',
+      `Expected exactly one ${wanted} with the keyboard up, found ${String(matching.length)} (${String(focusedFields.length)} input(s) with the keyboard up), so nothing was typed`,
+      'Tap the sign-in field, dismiss any autofill sheet over the keyboard, then call ui_type_secret again.',
+    );
   }
 
   private parseSeed(key: SecretKey, value: string): TotpSeed {

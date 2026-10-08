@@ -70,6 +70,7 @@ import { PlatformUrlOpener } from '../infrastructure/url/platform-url-opener.js'
 import { PlatformAppInspector } from '../infrastructure/app/platform-app-inspector.js';
 import { IosAppInspector } from '../infrastructure/ios/ios-app-inspector.js';
 import { PlatformAppTerminator } from '../infrastructure/app/platform-app-terminator.js';
+import { PlatformTextTyper } from '../infrastructure/input/platform-text-typer.js';
 import { PlatformKeyPresser } from '../infrastructure/input/platform-key-presser.js';
 import { PlatformScreenSwiper } from '../infrastructure/input/platform-screen-swiper.js';
 import { PlatformScreenTapper } from '../infrastructure/input/platform-screen-tapper.js';
@@ -177,7 +178,7 @@ async function main(): Promise<void> {
     ...urlTools({ openUrl: new OpenUrl([catalog, iosCatalog], urlOpener) }),
     ...waitTools({ waitForScreenChange: new WaitForScreenChange([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader, sleep, now) }),
     ...screenInfoTools({ getScreenInfo: new GetScreenInfo([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader) }),
-    ...secretTools({ typeSecret: new TypeSecret([catalog], uiTreeReader, foregroundAppReader, new EnvironmentSecretStore(process.env), textTyper, sleep, now) }),
+    ...secretTools({ typeSecret: new TypeSecret([catalog, iosCatalog], dumpUiTreeReader, platformForegroundAppReader, new EnvironmentSecretStore(process.env), new PlatformTextTyper(new IosTextTyper(appiumSession), textTyper), sleep, now) }),
     ...connectTools({ connectDevice: new ConnectDevice(new AndroidDeviceConnector(adb, connectedNetworkDevices)) }),
   ]);
   await server.connect(new StdioServerTransport());

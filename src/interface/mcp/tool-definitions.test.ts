@@ -106,7 +106,7 @@ describe('Server instructions', () => {
   });
 
   it('lists screen_info and screen_wait_for_change among the Tools an iPhone supports', () => {
-    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, app_info, app_launch, app_terminate, app_uninstall, app_install_from_store, open_url and ui_press_key (home, volume_up, volume_down)');
+    expect(SERVER_INSTRUCTIONS).toContain('An iPhone supports screen_screenshot, screen_info, screen_wait_for_change, ui_dump, ui_tap, ui_tap_element, ui_swipe, ui_type, ui_type_secret, app_info, app_launch, app_terminate, app_uninstall, app_install_from_store, open_url and ui_press_key (home, volume_up, volume_down)');
   });
 
   it('tells the agent a Physical Device is refused and not to retry', () => {
@@ -126,6 +126,12 @@ describe('Server instructions', () => {
   it('describes the free App Store install and the way back on an iPhone', () => {
     expect(SERVER_INSTRUCTIONS).toContain('app_install_from_store; the person confirms on the phone; no password typed');
     expect(SERVER_INSTRUCTIONS).toContain('ui_tap_element id BackButton, else a fast 150 ms swipe from x=4; slow swipes do nothing');
+  });
+
+  it('tells the agent to take no screenshot or ui_dump between typing a Secret and the sign-in tap, and when to hand over', () => {
+    expect(SERVER_INSTRUCTIONS).toContain('no screenshot or ui_dump between typing and the sign-in tap');
+    expect(SERVER_INSTRUCTIONS).toContain('Hand over: Google sign-in, SMS or email codes, payment, no Secret.');
+    expect(SERVER_INSTRUCTIONS).toContain('the Secret the person set in the server env');
   });
 
   it('name ui_type_secret exactly once', () => {

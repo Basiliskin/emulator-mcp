@@ -83,3 +83,5 @@
 - 2026-10-08 | horizon 40 | completed | 3 phases | app_install_from_store on the iPhone (Get tap, person confirms on phone, new bundle id by app-list diff); smoke not run, no person at the phone — see horizon-40 roadmap.md
 - 2026-10-08 | horizon 41 | planned | 3 phases (probe walking an iPhone app; rules in server instructions; iPhone path in dataset skill); no critic gate — see horizon-41 roadmap.md
 - 2026-10-08 | horizon 41 | completed | 3 phases | iPhone walk probe, iPhone rules in server instructions, iPhone path in app-dataset skill; login, dialogs, priced apps untested — see horizon-41 roadmap.md
+- 2026-10-08 | horizon 42 | planned | 4 phases (probe iPhone text and secure fields; type Secrets on the iPhone; rules, skill and docs; optional smoke); template of horizon 41; no critic gate — see horizon-42 roadmap.md
+- 2026-10-08 | horizon 42 | completed | 4 phases: ui_type_secret works on the Physical iPhone (user/password kinds, length-only); smoke on Settings fields; TOTP and third-party fields untested

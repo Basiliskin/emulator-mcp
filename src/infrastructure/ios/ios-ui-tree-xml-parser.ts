@@ -7,7 +7,6 @@ export type IosUiTreeOutcome =
 
 const APPLICATION = "XCUIElementTypeApplication";
 const KEYBOARD = "XCUIElementTypeKeyboard";
-// Never captured on a phone (probe doc); the name comes from Appium's documentation.
 const SECURE_FIELD = "XCUIElementTypeSecureTextField";
 const TEXT_INPUTS = new Set([
   "XCUIElementTypeTextField",

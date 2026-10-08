@@ -133,6 +133,112 @@ describe('TypeSecret', () => {
     await expect(useCase.execute({ device: SERIAL, appId: 'com.my_app', kind: 'user' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
   });
 
+  describe('on a Physical iPhone', () => {
+    const UDID = '00008110-000C65C82132801E';
+    const phone: Device = { platform: 'ios', type: 'physical', name: undefined, displayName: 'Sergey Phone', address: DeviceId.parse(UDID), state: 'booted' };
+    const iosCatalog: DeviceCatalog = { listDevices: () => Promise.resolve([phone]) };
+    const field = (extra: Partial<UiElement> = {}): UiElement => element({ type: 'XCUIElementTypeTextField', password: false, ...extra });
+    const secure = (extra: Partial<UiElement> = {}): UiElement => field({ type: 'XCUIElementTypeSecureTextField', password: true, ...extra });
+    const loginForm = treeOf(field(), secure());
+    const IPHONE_APP = 'com.google.chrome.ios';
+
+    const iphone = (setup: Setup = {}, kind = 'password') => {
+      const typed: string[] = [];
+      const store: SecretStore = { read: () => ('value' in setup ? setup.value : VALUE) };
+      const reader: UiTreeReader = { read: () => Promise.resolve(setup.tree ?? loginForm) };
+      const foreground: ForegroundAppReader = {
+        read: () => Promise.resolve('foreground' in setup ? (setup.foreground ?? null) : { package: IPHONE_APP, activity: '' }),
+      };
+      const typer: TextTyper = {
+        type: (_device, text) => {
+          typed.push(text);
+          return setup.typerError ? Promise.reject(setup.typerError) : Promise.resolve();
+        },
+      };
+      const useCase = new TypeSecret([catalog, iosCatalog], reader, foreground, store, typer, () => Promise.resolve(), () => 0);
+      return { typed, promise: useCase.execute({ device: UDID, appId: IPHONE_APP, kind }) };
+    };
+
+    const iphoneRefusal = async (setup: Setup, kind = 'password'): Promise<DomainError> => {
+      const { typed, promise } = iphone(setup, kind);
+      const error = await promise.then(() => undefined, (e: unknown) => e);
+      expect(error).toBeInstanceOf(DomainError);
+      expect(typed).toEqual([]);
+      expect(JSON.stringify(error)).not.toContain(VALUE);
+      return error as DomainError;
+    };
+
+    it('types a password into the secure field of a two-field login form and returns only ok and length', async () => {
+      const { typed, promise } = iphone();
+      const result = await promise;
+      expect(result).toStrictEqual({ ok: true, length: VALUE.length });
+      expect(typed).toEqual([VALUE]);
+    });
+
+    it('types a user name into the text field of a two-field login form (probe R17, R25)', async () => {
+      const { typed, promise } = iphone({}, 'user');
+      await expect(promise).resolves.toMatchObject({ ok: true });
+      expect(typed).toEqual([VALUE]);
+    });
+
+    it('accepts a single focused search field for a user name (probe R22)', async () => {
+      const { promise } = iphone({ tree: treeOf(field({ type: 'XCUIElementTypeSearchField' })) }, 'user');
+      await expect(promise).resolves.toMatchObject({ ok: true });
+    });
+
+    it('refuses a focused element that is not a field (probe Decisions 2)', async () => {
+      const tree = treeOf(field({ type: 'XCUIElementTypeButton' }));
+      expect((await iphoneRefusal({ tree })).code).toBe('FIELD_NOT_READY');
+      expect((await iphoneRefusal({ tree }, 'user')).code).toBe('FIELD_NOT_READY');
+    });
+
+    it('refuses with no keyboard up, so nothing is focused (probe R14, R15)', async () => {
+      const tree = treeOf(field({ focused: false }), secure({ focused: false }));
+      expect((await iphoneRefusal({ tree })).code).toBe('FIELD_NOT_READY');
+    });
+
+    it('refuses a password when the form has no secure field, and a user name when it has two text fields', async () => {
+      expect((await iphoneRefusal({ tree: treeOf(field()) })).code).toBe('FIELD_NOT_READY');
+      expect((await iphoneRefusal({ tree: treeOf(field(), field()) }, 'user')).code).toBe('FIELD_NOT_READY');
+    });
+
+    it('refuses a user name when only a secure field is focused', async () => {
+      expect((await iphoneRefusal({ tree: treeOf(secure()) }, 'user')).code).toBe('FIELD_NOT_READY');
+    });
+
+    it('refuses when a different app is in front', async () => {
+      expect((await iphoneRefusal({ foreground: { package: 'com.apple.springboard', activity: '' } })).code).toBe('WRONG_FOREGROUND_APP');
+      expect((await iphoneRefusal({ foreground: null })).code).toBe('WRONG_FOREGROUND_APP');
+    });
+
+    it('refuses a missing variable naming only the variable', async () => {
+      const error = await iphoneRefusal({ value: undefined });
+      expect(error.code).toBe('SECRET_NOT_SET');
+      expect(error.message).toContain('APP_PASS_COM_GOOGLE_CHROME_IOS');
+    });
+
+    it('refuses a value that breaks the ui_type rule without echoing it', async () => {
+      const bad = "it's-a-Secret-with-quote";
+      const error = await iphoneRefusal({ value: bad });
+      expect(error.code).toBe('INVALID_ARGUMENT');
+      expect(JSON.stringify(error)).not.toContain(bad);
+    });
+
+    it('refuses an invalid TOTP seed without echoing it', async () => {
+      const bad = 'not-a-seed-1089';
+      const error = await iphoneRefusal({ value: bad }, 'totp');
+      expect(error.code).toBe('INVALID_ARGUMENT');
+      expect(JSON.stringify(error)).not.toContain(bad);
+    });
+
+    it('hides typer output that echoes the typed text when typing fails', async () => {
+      const { promise } = iphone({ typerError: new DomainError('COMMAND_FAILED', `appium: error typing ${VALUE}`, `hint ${VALUE}`) });
+      const error = await promise.then(() => undefined, (e: unknown) => e);
+      expect((error as DomainError).code).toBe('COMMAND_FAILED');
+      expect(JSON.stringify(error)).not.toContain(VALUE);
+    });
+  });
+
   describe('totp kind', () => {
     const SEED_TEXT = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
     const SEED = TotpSeed.parse(SEED_TEXT);
