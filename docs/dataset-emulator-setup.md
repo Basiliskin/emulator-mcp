@@ -4,7 +4,7 @@ How to build the one dedicated emulator used for dataset work (driving Play Stor
 
 Terms: the **Dataset Emulator** is one local Play Store AVD (Android Virtual Device, an emulator profile) signed in to a dedicated Google account. The **Baseline** is its saved good state, kept in two forms: a named snapshot and a cold archive copy of the AVD.
 
-Assumes the Android SDK is installed and `ANDROID_HOME`, `platform-tools`, `emulator` and `cmdline-tools/latest/bin` are on your `PATH` (see [onboarding-setup.md](onboarding-setup.md)).
+Assumes the Android SDK is installed and `ANDROID_HOME`, `platform-tools`, `emulator` and `cmdline-tools/latest/bin` are on your `PATH` (see [mac-toolchain-setup.md](../notes/mac-toolchain-setup.md)).
 
 ## Rules that apply to every step
 

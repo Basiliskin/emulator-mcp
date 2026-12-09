@@ -2,6 +2,7 @@
   "name": "emulator-mcp",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "bin": {
     "emulator-mcp": "dist/interface/main.js"
